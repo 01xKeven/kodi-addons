@@ -9,12 +9,19 @@ class ItemCache:
         from tmdbhelper.lib.files.bcache import BasicCache
         self.cache = BasicCache(filename=filename)
 
+    @staticmethod
+    def get_cacheable_response(function, instance, *args, **kwargs):
+        response = function(instance, *args, **kwargs)
+        if not response or not response.get('items'):
+            return  # Don't cache empty item lists
+        return response
+
     def __call__(self, function):
         def wrapper(instance, *args, **kwargs):
             kwargs['cache_days'] = instance.cache_days
             kwargs['cache_name'] = instance.cache_name
             kwargs['cache_combine_name'] = True
-            return self.cache.use_cache(function, instance, *args, **kwargs)
+            return self.cache.use_cache(self.get_cacheable_response, function, instance, *args, **kwargs)
         return wrapper
 
 
@@ -119,7 +126,10 @@ class ListProperties:
 
     @cached_property
     def unconfigured_item_data(self):
-        return self.get_cached_items() or {}
+        item_data = self.get_cached_items()
+        if item_data and not item_data.get('items'):
+            return self.get_uncached_items() or {}
+        return item_data or {}
 
     @cached_property
     def items(self):
