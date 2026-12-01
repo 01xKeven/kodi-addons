@@ -109,8 +109,8 @@
                 <enable>false</enable>
             </control>
             <control type="button" id="3000">
-                <left>1395</left><top>100</top>
-                <width>486</width><height>924</height>
+                <left>1380</left><top>0</top>
+                <width>540</width><height>1080</height>
                 <texturefocus colordiffuse="00FFFFFF">white.png</texturefocus>
                 <texturenofocus colordiffuse="00FFFFFF">white.png</texturenofocus>
                 <label>-</label>

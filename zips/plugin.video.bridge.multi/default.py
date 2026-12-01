@@ -17445,9 +17445,34 @@ class _FloatingLinksDialog(xbmcgui.WindowXMLDialog):
         elif controlId == 3000:
             return
 
+    def _is_right_panel_mouse_event(self, action):
+        try:
+            if self.getFocusId() == 3000:
+                return True
+        except Exception:
+            pass
+        try:
+            if xbmc.getCondVisibility('Control.HasFocus(3000)'):
+                return True
+        except Exception:
+            pass
+        try:
+            w = float(self.getWidth() or 0)
+            ax = float(action.getAmount1() or 0) if hasattr(action, 'getAmount1') else 0.0
+            if w > 0 and ax > 0 and (ax / w) >= (1380.0 / 1920.0):
+                return True
+        except Exception:
+            pass
+        return False
+
     def onAction(self, action):
         aid = action.getId()
-        if aid in (117, 101, 11):  # Menu contextual / Info
+        if aid == 101 and self._is_right_panel_mouse_event(action):
+            self.selected = -1
+            self.close()
+            return
+
+        if aid in (117, 101, 11):  # Menu contextual (tecla C/Menu / click derecho sobre enlaces) / Info
             if getattr(self, '_cm_open', False):
                 return
             if time.time() - self.last_cm_time < 0.8:
