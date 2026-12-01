@@ -1518,6 +1518,9 @@ def _save_active_link_identity(link_obj, media_key='', fallback_idx=-1):
             qual = _format_quality(link_obj) or ''
             w.setProperty('BridgeMulti.CurrentLinkServer', str(srv))
             w.setProperty('BridgeMulti.CurrentLinkQuality', str(qual))
+            w.setProperty('BridgeMulti.CurrentIsCaptcha', 'true' if (not is_tor and _is_web_captcha_server(srv, link_obj)) else 'false')
+        else:
+            w.setProperty('BridgeMulti.CurrentIsCaptcha', 'false')
     except Exception:
         pass
 
@@ -2349,6 +2352,7 @@ def start_playback_monitor(media_key, title_str="", seek_to_time=0, current_link
             try:
                 xbmcgui.Window(10000).clearProperty('BridgeMulti.CurrentMediaKey')
                 xbmcgui.Window(10000).clearProperty('BridgeMulti.CurrentPlayingIndex')
+                xbmcgui.Window(10000).clearProperty('BridgeMulti.CurrentIsCaptcha')
                 xbmcgui.Window(10000).clearProperty('TMDbHelper.ListItem.ClearLogo')
                 xbmcgui.Window(10000).clearProperty('TMDbHelper.ListItem.CropImage')
                 xbmcgui.Window(10000).clearProperty('TMDbHelper.Player.ClearLogo')
@@ -12960,6 +12964,10 @@ def _try_play_cached_captcha_stream(cached_entry, meta, handle_id, seek_to_time=
             pass
         if cand is not None:
             _save_active_link_identity(cand, media_key=media_key, fallback_idx=0)
+        try:
+            xbmcgui.Window(10000).setProperty('BridgeMulti.CurrentIsCaptcha', 'true')
+        except Exception:
+            pass
         start_playback_monitor(media_key, title_str=(meta or {}).get('title', ''), seek_to_time=seek_to_time, current_link_index=0, meta=meta)
         wait_for_playback_monitor()
         return True
@@ -15729,6 +15737,8 @@ def _notify_preferred_captcha_if_needed(meta, my_token, p, mon):
         if xbmcgui.Window(10000).getProperty('bridge.in_autoplay') != 'true':
             return
         if _bridge_addon.getSetting('hide_captcha_links') == 'true':
+            return
+        if xbmcgui.Window(10000).getProperty('BridgeMulti.CurrentIsCaptcha') == 'true':
             return
         if xbmcgui.Window(10000).getProperty('BridgeMulti.CaptchaNotifiedToken') == str(my_token):
             return
