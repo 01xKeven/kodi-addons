@@ -741,35 +741,28 @@ class AndroidCaptchaHTTPHandler(http.server.BaseHTTPRequestHandler):
                 iframe_shim = f"""<script>
 (function() {{
     try {{
-        var origPostMessage = Window.prototype.postMessage;
-        Window.prototype.postMessage = function(msg, targetOrigin, transfer) {{
-            if (typeof targetOrigin === 'string' && targetOrigin !== '*') {{
-                targetOrigin = '*';
-            }}
-            return origPostMessage.call(this, msg, targetOrigin, transfer);
+        var _wrapPM = function(origFn) {{
+            return function(msg, targetOrigin, transfer) {{
+                if (Array.isArray(targetOrigin)) {{
+                    return origFn.call(this, msg, '*', targetOrigin);
+                }}
+                if (targetOrigin && typeof targetOrigin === 'object' && 'targetOrigin' in targetOrigin) {{
+                    return origFn.call(this, msg, Object.assign({{}}, targetOrigin, {{targetOrigin: '*'}}));
+                }}
+                if (arguments.length >= 3 && transfer !== undefined) {{
+                    return origFn.call(this, msg, '*', transfer);
+                }}
+                return origFn.call(this, msg, '*');
+            }};
         }};
+        var origPostMessage = Window.prototype.postMessage;
+        if (typeof origPostMessage === 'function') {{
+            Window.prototype.postMessage = _wrapPM(origPostMessage);
+        }}
     }} catch(e) {{}}
     try {{
         var targetOriginVal = {json.dumps(shim_target_origin)};
         if (targetOriginVal) {{
-            var origOriginDesc = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'origin');
-            if (origOriginDesc && origOriginDesc.get) {{
-                Object.defineProperty(MessageEvent.prototype, 'origin', {{
-                    get: function() {{
-                        var o = origOriginDesc.get.call(this);
-                        try {{
-                            if (o && o.indexOf(window.location.origin) === 0) {{
-                                if (this.source === window.parent || this.source === window.top) {{
-                                    return targetOriginVal;
-                                }}
-                                return 'https://www.google.com';
-                            }}
-                        }} catch(ex) {{}}
-                        return o;
-                    }},
-                    configurable: true
-                }});
-            }}
             try {{
                 Object.defineProperty(document, 'referrer', {{
                     get: function() {{ return targetOriginVal + '/'; }},
@@ -795,12 +788,12 @@ class AndroidCaptchaHTTPHandler(http.server.BaseHTTPRequestHandler):
                     js_str = _rewrite_recaptcha_urls(js_str)
                 elif is_gstatic or is_api2 or is_enterprise or is_api:
                     js_str = _rewrite_recaptcha_urls(js_str)
-                    pattern_pm = r'm\.postMessage\(([^,]+),\s*w\[\d+\]\([^)]+\)\s*,\s*(\[[^\]]+\])\)'
-                    js_str = re.sub(pattern_pm, r'm.postMessage(\1,"*",\2)', js_str)
+                    pattern_pm = r'([\w$.\[\]]+)\.postMessage\(([^,()]+),\s*([\w$.\[\]]+\([^)]*\)|[^,()]+),\s*(\[[^\]]+\])\)'
+                    js_str = re.sub(pattern_pm, r'\1.postMessage(\2,"*",\4)', js_str)
                 else:
                     js_str = _rewrite_recaptcha_urls(js_str)
-                    pattern_pm = r'm\.postMessage\(([^,]+),\s*w\[\d+\]\([^)]+\)\s*,\s*(\[[^\]]+\])\)'
-                    js_str = re.sub(pattern_pm, r'm.postMessage(\1,"*",\2)', js_str)
+                    pattern_pm = r'([\w$.\[\]]+)\.postMessage\(([^,()]+),\s*([\w$.\[\]]+\([^)]*\)|[^,()]+),\s*(\[[^\]]+\])\)'
+                    js_str = re.sub(pattern_pm, r'\1.postMessage(\2,"*",\4)', js_str)
 
                 resp_bytes = js_str.encode("utf-8")
                 self.wfile.write(resp_bytes)
@@ -903,13 +896,24 @@ class AndroidCaptchaHTTPHandler(http.server.BaseHTTPRequestHandler):
             } catch(e) {}
 
             try {
-                var origPostMessage = Window.prototype.postMessage;
-                Window.prototype.postMessage = function(msg, targetOrigin, transfer) {
-                    if (typeof targetOrigin === 'string' && targetOrigin !== '*') {
-                        targetOrigin = '*';
-                    }
-                    return origPostMessage.call(this, msg, targetOrigin, transfer);
+                var _wrapPM = function(origFn) {
+                    return function(msg, targetOrigin, transfer) {
+                        if (Array.isArray(targetOrigin)) {
+                            return origFn.call(this, msg, '*', targetOrigin);
+                        }
+                        if (targetOrigin && typeof targetOrigin === 'object' && 'targetOrigin' in targetOrigin) {
+                            return origFn.call(this, msg, Object.assign({}, targetOrigin, {targetOrigin: '*'}));
+                        }
+                        if (arguments.length >= 3 && transfer !== undefined) {
+                            return origFn.call(this, msg, '*', transfer);
+                        }
+                        return origFn.call(this, msg, '*');
+                    };
                 };
+                var origPostMessage = Window.prototype.postMessage;
+                if (typeof origPostMessage === 'function') {
+                    Window.prototype.postMessage = _wrapPM(origPostMessage);
+                }
             } catch(e) {}
 
             try {
@@ -923,12 +927,7 @@ class AndroidCaptchaHTTPHandler(http.server.BaseHTTPRequestHandler):
                                 try {
                                     cw.__postMessageHooked = true;
                                     var origPM = cw.postMessage;
-                                    cw.postMessage = function(msg, targetOrigin, transfer) {
-                                        if (typeof targetOrigin === 'string' && targetOrigin !== '*') {
-                                            targetOrigin = '*';
-                                        }
-                                        return origPM.call(this, msg, targetOrigin, transfer);
-                                    };
+                                    cw.postMessage = _wrapPM(origPM);
                                 } catch(e) {}
                             }
                             return cw;

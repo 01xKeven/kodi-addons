@@ -409,6 +409,7 @@ BOOKMARKS_FILE = os.path.join(BRIDGE_DATA_PATH, 'bridge_multi_bookmarks.json')
 CONTINUE_WATCHING_FILE = os.path.join(BRIDGE_DATA_PATH, 'bridge_multi_continue_watching.json')
 COMPLETED_ITEMS_FILE = os.path.join(BRIDGE_DATA_PATH, 'bridge_multi_completed.json')
 PRELOADED_NEXT_EP_FILE = os.path.join(BRIDGE_DATA_PATH, 'bridge_multi_preloaded_next_ep.json')
+CAPTCHA_CACHE_FILE = os.path.join(BRIDGE_DATA_PATH, 'bridge_multi_captcha_cache.json')
 CLOUD_SYNC_FILE = os.path.join(BRIDGE_DATA_PATH, 'cloud_sync_info.json')
 CHANNELS_JSON_FILE = os.path.join(BRIDGE_DATA_PATH, 'channels.json')
 SEARCH_LOCK_FILE = os.path.join(BRIDGE_DATA_PATH, 'bridge_search.lock')
@@ -11476,7 +11477,9 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                     if cached_links:
                         xbmc.log("Multi Bridge Fast Autoplay: reutilizando %d enlaces desde caché RAM" % len(cached_links), xbmc.LOGINFO)
             if not cached_links and os.path.exists(SEARCH_CACHE_FILE):
-                _c_data = _read_search_cache_atomic()
+                _sc_max_age = _get_captcha_cache_max_age_secs()
+                _sc_fresh = (_sc_max_age > 0 and (time.time() - os.path.getmtime(SEARCH_CACHE_FILE)) < _sc_max_age)
+                _c_data = _read_search_cache_atomic() if _sc_fresh else None
                 if _c_data and isinstance(_c_data, dict):
                     c_meta = _c_data.get('meta', {}) or {}
                     if _is_same_media_item(c_meta, meta):
@@ -11524,12 +11527,25 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                     save_bookmark(_pre_mk_global, 0, 0, title=_ttl_g)
                 _global_resume_prompted = True
 
+    if _pre_mk_global:
+        _cached_cap_only = _get_cached_captcha_stream(media_key=_pre_mk_global, require_captcha_only=True)
+        if _cached_cap_only:
+            xbmc.log("Multi Bridge Fast Autoplay: stream CAPTCHA-only en caché detectado para %s -> reproduciendo directamente" % _pre_mk_global, xbmc.LOGINFO)
+            if _try_play_cached_captcha_stream(_cached_cap_only, meta, handle, seek_to_time=_global_seek_time, matched_item=cached_item, engine=engine, all_links=cached_links):
+                return True
+
     if cached_links:
         sorted_cached = _filter_and_sort_links(cached_links)
         normal_cached = [
             l for l in sorted_cached
             if not _is_torrent_link(l) and not _is_web_captcha_server(_get_link_server_name(l), l)
         ]
+        if not normal_cached:
+            normal_cached = [
+                l for l in sorted_cached
+                if _is_web_captcha_server(_get_link_server_name(l), l)
+                and _get_cached_captcha_stream(page_url=getattr(l, 'url', ''))
+            ]
         if normal_cached:
             xbmc.log("Multi Bridge Fast Autoplay: evaluando %d enlaces en caché..." % len(normal_cached), xbmc.LOGINFO)
             _extra_info = _get_single_genre(meta) or ('%s' % (meta.get('year') or ''))
@@ -11585,7 +11601,11 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                 def _do_res_cached(c=cand):
                     with silenced_dialogs():
                         try:
-                            _r_ok, _r_li = _resolve_link_to_listitem(c, engine, cached_item)
+                            _allow_cap = bool(
+                                _is_web_captcha_server(_get_link_server_name(c), c)
+                                and _get_cached_captcha_stream(page_url=getattr(c, 'url', ''))
+                            )
+                            _r_ok, _r_li = _resolve_link_to_listitem(c, engine, cached_item, allow_captcha=_allow_cap)
                             _res_box[0] = _r_ok
                             _res_box[1] = _r_li
                         except: pass
@@ -11755,6 +11775,8 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
 
                 xbmc.log("Multi Bridge Fast Autoplay: candidato en caché [%s] falló al arrancar -> limpiando y probando siguiente..." % srv_name, xbmc.LOGWARNING)
                 cached_failed_urls.add(cand_u_key)
+                if _is_web_captcha_server(srv_name, cand):
+                    _invalidate_cached_captcha_stream(page_url=getattr(cand, 'url', ''), media_key=media_key)
                 _record_session_failed_link(cand, media_key=media_key, meta=meta)
                 _stop_player_cleanly(player)
 
@@ -12065,6 +12087,27 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                     'cache_ver': 2
                 })
             except Exception: pass
+
+            # Si solo hay enlaces captcha/torrents y ya existe un stream CAPTCHA vigente en caché, reproducirlo directamente
+            if xbmcgui.Window(10000).getProperty("bridge.autoplay_canceled") != "true":
+                _has_direct_http_fb = any(
+                    not _is_torrent_link(l) and not _is_web_captcha_server(_get_link_server_name(l), l)
+                    for l in fallback_batch
+                )
+                for _fb_l in fallback_batch:
+                    if _is_web_captcha_server(_get_link_server_name(_fb_l), _fb_l):
+                        _fb_cap_entry = _get_cached_captcha_stream(page_url=getattr(_fb_l, 'url', ''))
+                        if _fb_cap_entry:
+                            if not _has_direct_http_fb:
+                                _mark_media_captcha_only(meta_fb)
+                            if _try_play_cached_captcha_stream(_fb_cap_entry, meta_fb, handle, seek_to_time=_global_seek_time, cand=_fb_l, matched_item=matched_item_holder[0], engine=engine, all_links=fallback_batch):
+                                return True
+                if not _has_direct_http_fb and _pre_mk_global:
+                    _fb_cap_mk = _get_cached_captcha_stream(media_key=_pre_mk_global)
+                    if _fb_cap_mk:
+                        _mark_media_captcha_only(meta_fb)
+                        if _try_play_cached_captcha_stream(_fb_cap_mk, meta_fb, handle, seek_to_time=_global_seek_time, matched_item=matched_item_holder[0], engine=engine, all_links=fallback_batch):
+                            return True
 
             # Si el usuario no cancelo explicitamente, abrir la lista normal de enlaces (ej. si solo habia captchas o fallaron los directos)
             if xbmcgui.Window(10000).getProperty("bridge.autoplay_canceled") != "true":
@@ -12557,12 +12600,244 @@ def _clean_dialog_text(text):
 
 
 
-def _capture_web_captcha_listitem(link, meta=None, seek_to_time=0):
-    page_url = getattr(link, 'url', '') or ''
+_CAPTCHA_CACHE_LOCK = threading.Lock()
+
+
+def _get_captcha_cache_max_age_secs():
+    """Devuelve la duración máxima en segundos de caché según cache_links_timeout (0 = desactivada)."""
+    mins = _get_int_setting('cache_links_timeout', 60)
+    return max(0, int(mins) * 60)
+
+
+def _norm_captcha_page_url(url):
+    return str(url or '').split('|')[0].strip()
+
+
+def _load_captcha_cache_data(max_age=None):
+    data = {'by_url': {}, 'by_media': {}}
+    if not os.path.exists(CAPTCHA_CACHE_FILE):
+        return data
+    try:
+        with open(CAPTCHA_CACHE_FILE, 'r', encoding='utf-8') as f:
+            raw = json.load(f)
+        if not isinstance(raw, dict):
+            return data
+        now_t = time.time()
+        by_url = {}
+        for k, v in (raw.get('by_url') or {}).items():
+            if not isinstance(v, dict) or not v.get('url'):
+                continue
+            saved_ts = float(v.get('saved_ts', 0) or 0)
+            if max_age is not None and (now_t - saved_ts) >= max_age:
+                continue
+            by_url[k] = v
+        by_media = {
+            mk: u for mk, u in (raw.get('by_media') or {}).items()
+            if u in by_url
+        }
+        return {'by_url': by_url, 'by_media': by_media}
+    except Exception:
+        return data
+
+
+def _save_captcha_cache_data(data):
+    try:
+        _tmp = CAPTCHA_CACHE_FILE + '.tmp'
+        with open(_tmp, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        os.replace(_tmp, CAPTCHA_CACHE_FILE)
+    except Exception as _ce:
+        xbmc.log(f"Multi Bridge CaptchaCache save error: {_ce}", xbmc.LOGDEBUG)
+
+
+def _save_cached_captcha_stream(page_url, data, meta=None, server_name='', captcha_only=False):
+    """Guarda el stream resuelto de un CAPTCHA respetando cache_links_timeout."""
+    max_age = _get_captcha_cache_max_age_secs()
+    norm_u = _norm_captcha_page_url(page_url)
+    if max_age <= 0 or not norm_u or not isinstance(data, dict) or not data.get('url'):
+        return False
+    mk = _get_media_key(meta) if isinstance(meta, dict) and meta else ''
+    with _CAPTCHA_CACHE_LOCK:
+        cache = _load_captcha_cache_data(max_age=max_age)
+        prev = cache['by_url'].get(norm_u) or {}
+        cache['by_url'][norm_u] = {
+            'page_url': norm_u,
+            'media_key': mk or prev.get('media_key', ''),
+            'url': data.get('url'),
+            'headers': data.get('headers') or {},
+            'mime_type': data.get('mime_type') or '',
+            'server': server_name or prev.get('server', ''),
+            'captcha_only': bool(captcha_only or prev.get('captcha_only', False)),
+            'saved_ts': time.time(),
+        }
+        if mk:
+            cache['by_media'][mk] = norm_u
+        _save_captcha_cache_data(cache)
+    xbmc.log(f"Multi Bridge CaptchaCache: stream guardado ({norm_u}, media={mk}, ttl={max_age}s)", xbmc.LOGINFO)
+    return True
+
+
+def _mark_media_captcha_only(meta):
+    """Marca el stream CAPTCHA cacheado de este contenido como único medio disponible (sin HTTPS directos)."""
+    if _get_captcha_cache_max_age_secs() <= 0 or not isinstance(meta, dict) or not meta:
+        return
+    mk = _get_media_key(meta)
+    if not mk:
+        return
+    with _CAPTCHA_CACHE_LOCK:
+        cache = _load_captcha_cache_data(max_age=_get_captcha_cache_max_age_secs())
+        u = cache['by_media'].get(mk)
+        if u and u in cache['by_url']:
+            cache['by_url'][u]['captcha_only'] = True
+            _save_captcha_cache_data(cache)
+
+
+def _invalidate_cached_captcha_stream(page_url=None, media_key=None):
+    norm_u = _norm_captcha_page_url(page_url)
+    if not norm_u and not media_key:
+        return
+    with _CAPTCHA_CACHE_LOCK:
+        cache = _load_captcha_cache_data(max_age=None)
+        changed = False
+        if norm_u and norm_u in cache['by_url']:
+            cache['by_url'].pop(norm_u, None)
+            changed = True
+        if media_key and media_key in cache['by_media']:
+            target_u = cache['by_media'].pop(media_key, None)
+            if target_u and target_u in cache['by_url']:
+                cache['by_url'].pop(target_u, None)
+            changed = True
+        if changed:
+            cache['by_media'] = {mk: u for mk, u in cache['by_media'].items() if u in cache['by_url']}
+            _save_captcha_cache_data(cache)
+
+
+def _get_cached_captcha_stream(page_url=None, media_key=None, require_captcha_only=False):
+    """Recupera un stream de CAPTCHA guardado si sigue dentro de cache_links_timeout."""
+    max_age = _get_captcha_cache_max_age_secs()
+    if max_age <= 0:
+        return None
+    norm_u = _norm_captcha_page_url(page_url)
+    with _CAPTCHA_CACHE_LOCK:
+        cache = _load_captcha_cache_data(max_age=max_age)
+        entry = None
+        if norm_u:
+            entry = cache['by_url'].get(norm_u)
+        if not entry and media_key:
+            mapped_u = cache['by_media'].get(str(media_key))
+            if mapped_u:
+                entry = cache['by_url'].get(mapped_u)
+        if not entry or not entry.get('url'):
+            return None
+        if require_captcha_only and not entry.get('captcha_only'):
+            return None
+        if (time.time() - float(entry.get('saved_ts', 0) or 0)) >= max_age:
+            return None
+        return dict(entry)
+
+
+def _build_captcha_stream_playback_url(data):
+    """Construye playback_url, headers_str y tipos para el stream capturado."""
+    stream_url = str(data.get('url') or '')
+    headers = data.get('headers') or {}
+    mime_type = str(data.get('mime_type') or '')
+
+    if '/dash/' in stream_url.lower() and not stream_url.lower().endswith('.mpd'):
+        clean_base = stream_url.split('?')[0].rsplit('/', 1)[0]
+        query = ('?' + stream_url.split('?', 1)[1]) if '?' in stream_url else ''
+        stream_url = f'{clean_base}/manifest.mpd{query}'
+
+    ua = headers.get('user-agent') or headers.get('User-Agent') or ''
+    ref = headers.get('referer') or headers.get('Referer') or ''
+    cookie = headers.get('cookie') or headers.get('Cookie') or ''
+
+    pipe_args = []
+    if ua:
+        pipe_args.append(f'User-Agent={urllib.parse.quote(ua)}')
+    if ref:
+        pipe_args.append(f'Referer={urllib.parse.quote(ref)}')
+    if cookie:
+        pipe_args.append(f'Cookie={urllib.parse.quote(cookie)}')
+
+    headers_str = '&'.join(pipe_args)
+    playback_url = f'{stream_url}|{headers_str}' if headers_str else stream_url
+    return stream_url, playback_url, headers_str, mime_type
+
+
+def _verify_cached_captcha_stream_alive(entry):
+    """Verifica rápido si un stream CAPTCHA cacheado sigue vigente; si caducó lo invalida."""
+    if not isinstance(entry, dict) or not entry.get('url'):
+        return False
+    _, playback_url, _, _ = _build_captcha_stream_playback_url(entry)
+    ok, _ = _check_stream_url_playable(playback_url, server_name=entry.get('server', ''), timeout=3.0)
+    if not ok:
+        xbmc.log(f"Multi Bridge CaptchaCache: stream caducado/no disponible ({entry.get('page_url')}) -> invalidando caché", xbmc.LOGINFO)
+        _invalidate_cached_captcha_stream(page_url=entry.get('page_url'), media_key=entry.get('media_key'))
+        return False
+    return True
+
+
+def _build_captcha_stream_listitem(data, meta=None, seek_to_time=0):
+    stream_url, playback_url, headers_str, mime_type = _build_captcha_stream_playback_url(data)
+    item = xbmcgui.ListItem(path=playback_url)
+    is_dash = '.mpd' in stream_url.lower() or 'dash' in mime_type.lower() or '/dash/' in stream_url.lower()
+    is_hls = '.m3u8' in stream_url.lower() or 'mpegurl' in mime_type.lower()
+
+    if is_dash:
+        item.setProperty('inputstream', 'inputstream.adaptive')
+        item.setProperty('inputstream.adaptive.manifest_type', 'mpd')
+        if headers_str:
+            item.setProperty('inputstream.adaptive.manifest_headers', headers_str)
+            item.setProperty('inputstream.adaptive.stream_headers', headers_str)
+        item.setMimeType('application/dash+xml')
+        item.setContentLookup(False)
+    elif is_hls:
+        item.setProperty('inputstream', 'inputstream.adaptive')
+        item.setProperty('inputstream.adaptive.manifest_type', 'hls')
+        if headers_str:
+            item.setProperty('inputstream.adaptive.manifest_headers', headers_str)
+            item.setProperty('inputstream.adaptive.stream_headers', headers_str)
+        item.setMimeType('application/vnd.apple.mpegurl')
+        item.setContentLookup(False)
+    else:
+        item.setMimeType('video/mp4')
+        item.setContentLookup(False)
+
+    item.setProperty('IsPlayable', 'true')
+    sync_tmdbhelper_playerstring(meta)
+    if meta:
+        set_listitem_info(item, meta=meta)
+
+    if seek_to_time > 0:
+        item.setProperty('StartOffset', str(float(seek_to_time)))
+        item.setProperty('ResumeTime', str(float(seek_to_time)))
+        try:
+            vt = item.getVideoInfoTag()
+            if vt:
+                vt.setResumePoint(float(seek_to_time))
+        except Exception:
+            pass
+    else:
+        item.setProperty('StartOffset', '0')
+
+    return item
+
+
+def _capture_web_captcha_listitem(link, meta=None, seek_to_time=0, use_cache=True):
+    page_url = _norm_captcha_page_url(getattr(link, 'url', ''))
     if not page_url:
         return None
 
-    page_url = page_url.split('|')[0]
+    srv_name = _get_link_server_name(link)
+    if use_cache:
+        cached_entry = _get_cached_captcha_stream(page_url=page_url)
+        if cached_entry and _verify_cached_captcha_stream_alive(cached_entry):
+            xbmc.log(f"Multi Bridge CaptchaCache: HIT directo para {page_url}", xbmc.LOGINFO)
+            try:
+                xbmcgui.Dialog().notification('Multi Bridge', 'Stream de Captcha en caché recuperado', xbmcgui.NOTIFICATION_INFO, 2500)
+            except Exception:
+                pass
+            return _build_captcha_stream_listitem(cached_entry, meta=meta, seek_to_time=seek_to_time)
 
     addon_path = ADDON_PATH if ADDON_PATH else xbmcvfs.translatePath(_bridge_addon.getAddonInfo('path'))
     lib_path = os.path.join(addon_path, 'resources', 'lib')
@@ -12616,73 +12891,9 @@ def _capture_web_captcha_listitem(link, meta=None, seek_to_time=0):
         xbmcgui.Dialog().notification('Multi Bridge', msg[:60], '', 4000)
         return None
 
-    # Stream capturado correctamente
-    stream_url = data.get("url")
-    headers = data.get("headers", {})
-    mime_type = data.get("mime_type", "")
-
-    if "/dash/" in stream_url.lower() and not stream_url.lower().endswith(".mpd"):
-        clean_base = stream_url.split("?")[0].rsplit("/", 1)[0]
-        query = ("?" + stream_url.split("?", 1)[1]) if "?" in stream_url else ""
-        stream_url = f"{clean_base}/manifest.mpd{query}"
-
-    ua = headers.get("user-agent") or headers.get("User-Agent") or ""
-    ref = headers.get("referer") or headers.get("Referer") or ""
-    cookie = headers.get("cookie") or headers.get("Cookie") or ""
-
-    pipe_args = []
-    if ua:
-        pipe_args.append(f"User-Agent={urllib.parse.quote(ua)}")
-    if ref:
-        pipe_args.append(f"Referer={urllib.parse.quote(ref)}")
-    if cookie:
-        pipe_args.append(f"Cookie={urllib.parse.quote(cookie)}")
-
-    playback_url = stream_url
-    if pipe_args:
-        playback_url += "|" + "&".join(pipe_args)
-
-    item = xbmcgui.ListItem(path=playback_url)
-    headers_str = "&".join(pipe_args)
-    is_dash = ".mpd" in stream_url.lower() or "dash" in mime_type.lower() or "/dash/" in stream_url.lower()
-    is_hls = ".m3u8" in stream_url.lower() or "mpegurl" in mime_type.lower()
-
-    if is_dash:
-        item.setProperty('inputstream', 'inputstream.adaptive')
-        item.setProperty('inputstream.adaptive.manifest_type', 'mpd')
-        if headers_str:
-            item.setProperty('inputstream.adaptive.manifest_headers', headers_str)
-            item.setProperty('inputstream.adaptive.stream_headers', headers_str)
-        item.setMimeType('application/dash+xml')
-        item.setContentLookup(False)
-    elif is_hls:
-        item.setProperty('inputstream', 'inputstream.adaptive')
-        item.setProperty('inputstream.adaptive.manifest_type', 'hls')
-        if headers_str:
-            item.setProperty('inputstream.adaptive.manifest_headers', headers_str)
-            item.setProperty('inputstream.adaptive.stream_headers', headers_str)
-        item.setMimeType('application/vnd.apple.mpegurl')
-        item.setContentLookup(False)
-    else:
-        item.setMimeType('video/mp4')
-        item.setContentLookup(False)
-
-    item.setProperty('IsPlayable', 'true')
-    sync_tmdbhelper_playerstring(meta)
-    if meta:
-        set_listitem_info(item, meta=meta)
-
-    if seek_to_time > 0:
-        item.setProperty('StartOffset', str(float(seek_to_time)))
-        item.setProperty('ResumeTime', str(float(seek_to_time)))
-        try:
-            vt = item.getVideoInfoTag()
-            if vt: vt.setResumePoint(float(seek_to_time))
-        except Exception: pass
-    else:
-        item.setProperty('StartOffset', '0')
-
-    return item
+    # Guardar stream obtenido en caché respetando cache_links_timeout (Android y PC)
+    _save_cached_captcha_stream(page_url, data, meta=meta, server_name=srv_name)
+    return _build_captcha_stream_listitem(data, meta=meta, seek_to_time=seek_to_time)
 
 
 def _resolve_and_play_web_captcha(link, meta=None, seek_to_time=0, resolve_handle=False):
@@ -12694,6 +12905,68 @@ def _resolve_and_play_web_captcha(link, meta=None, seek_to_time=0, resolve_handl
     playback_url = item.getPath()
     xbmc.Player().play(playback_url, item)
     return True
+
+
+def _try_play_cached_captcha_stream(cached_entry, meta, handle_id, seek_to_time=0.0, cand=None, matched_item=None, engine='balandro', all_links=None):
+    """Intenta reproducir directamente un stream CAPTCHA guardado en caché sin reabrir la UI de captura."""
+    if not cached_entry or not _verify_cached_captcha_stream_alive(cached_entry):
+        return False
+    li = _build_captcha_stream_listitem(cached_entry, meta=meta, seek_to_time=seek_to_time)
+    if not li or not li.getPath():
+        return False
+    srv_name = cached_entry.get('server') or (_get_link_server_name(cand) if cand else 'CaptchaCache')
+    media_key = _get_media_key(meta, cand)
+    if meta:
+        try:
+            xbmcgui.Window(10000).setProperty('MultiBridge.ActivePlaybackMeta', json.dumps(meta))
+            xbmcgui.Window(10000).setProperty('MultiBridge.ActivePlaybackTime', str(time.time()))
+            xbmcgui.Window(10000).clearProperty('MultiBridge.IsTorrentPlayback')
+        except Exception:
+            pass
+    try:
+        xbmcgui.Dialog().notification('Multi Bridge', 'Reproduciendo desde caché de Captcha (%s)' % srv_name, xbmcgui.NOTIFICATION_INFO, 2500)
+    except Exception:
+        pass
+    player = xbmc.Player()
+    mon = xbmc.Monitor()
+    resolved = False
+    try:
+        if handle_id is not None and int(handle_id) >= 0 and not _HANDLE_RESOLVED:
+            resolved = _resolve_plugin_handle(handle_id, li)
+    except Exception:
+        resolved = False
+    if not resolved:
+        try:
+            xbmc.executebuiltin('Dialog.Close(okdialog,true)')
+        except Exception:
+            pass
+        player.play(li.getPath(), li)
+
+    watchdog_timeout = max(10, min(16, _get_int_setting('autoplay_resolve_timeout', 12)))
+    video_started = _wait_for_playback_progress(
+        player=player,
+        mon=mon,
+        timeout=watchdog_timeout,
+        seek_to_time=seek_to_time,
+        server_name=srv_name,
+    )
+    if mon.abortRequested():
+        return True
+    if video_started and player.isPlayingVideo() and not _is_kodi_modal_dialog_open():
+        try:
+            xbmc.executebuiltin('Dialog.Close(busydialog,true)')
+            xbmc.executebuiltin('Dialog.Close(progressdialog,true)')
+        except Exception:
+            pass
+        if cand is not None:
+            _save_active_link_identity(cand, media_key=media_key, fallback_idx=0)
+        start_playback_monitor(media_key, title_str=(meta or {}).get('title', ''), seek_to_time=seek_to_time, current_link_index=0, meta=meta)
+        wait_for_playback_monitor()
+        return True
+
+    _invalidate_cached_captcha_stream(page_url=cached_entry.get('page_url'), media_key=media_key)
+    _stop_player_cleanly(player)
+    return False
 
 
 def sync_captcha_servers():
@@ -17522,6 +17795,16 @@ def _play_link_from_dialog_impl(chosen_idx, links, meta, matched_item=None, engi
     if played in ('cancel', 'no_client'):
         return played
     if played:
+        try:
+            if _is_web_captcha_server(_get_link_server_name(chosen), chosen):
+                _has_http_dlg = any(
+                    not _is_torrent_link(x) and not _is_web_captcha_server(_get_link_server_name(x), x)
+                    for x in (links or [])
+                )
+                if not _has_http_dlg:
+                    _mark_media_captcha_only(meta)
+        except Exception:
+            pass
         mon_idx = global_idx if global_idx is not None else chosen_idx
         _save_active_link_identity(chosen, media_key=media_key, fallback_idx=mon_idx)
         if _is_tor:
@@ -18562,7 +18845,7 @@ def main():
                 if os.path.exists(SEARCH_CACHE_FILE): os.remove(SEARCH_CACHE_FILE)
                 if os.path.exists(SEARCH_CACHE_FILE + '.bak'): os.remove(SEARCH_CACHE_FILE + '.bak')
             except Exception: pass
-        _cache_timeout_mins = _get_int_setting('cache_links_timeout', 10)
+        _cache_timeout_mins = _get_int_setting('cache_links_timeout', 60)
         _cache_max_age_secs = max(0, _cache_timeout_mins * 60)
 
         _use_cache = False
