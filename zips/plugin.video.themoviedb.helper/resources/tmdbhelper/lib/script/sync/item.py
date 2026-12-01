@@ -322,8 +322,16 @@ class ItemSync:
     def display_dialog(self):
         if not self.dialog_message:
             return
+        import re
         from xbmcgui import NOTIFICATION_ERROR, NOTIFICATION_INFO
-        msg = ' - '.join(line.strip() for line in str(self.dialog_message).splitlines() if line.strip())
+        id_pat = re.compile(r'^(?:movie|tv|episode|season|person|collection)?\s*id\s+\S+\s*$', re.I)
+        inline_id_pat = re.compile(r'\s*[-–—]?\s*\b(?:movie|tv|episode|season|person|collection)\s+id\s+\S+\s*$', re.I)
+        clean_lines = []
+        for raw_line in str(self.dialog_message).splitlines():
+            line = inline_id_pat.sub('', raw_line.strip()).strip()
+            if line and not id_pat.match(line):
+                clean_lines.append(line)
+        msg = ' - '.join(clean_lines) or str(self.item_name or '')
         icon = NOTIFICATION_INFO if self.is_successful_sync else NOTIFICATION_ERROR
         Dialog().notification(str(self.dialog_header or 'Trakt'), msg, icon=icon, time=4000)
 
