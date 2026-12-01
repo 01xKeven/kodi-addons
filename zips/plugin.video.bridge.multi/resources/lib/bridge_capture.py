@@ -564,6 +564,7 @@ class AndroidCaptchaHTTPHandler(http.server.BaseHTTPRequestHandler):
         is_gstatic = "/gstatic/" in path or "/releases/" in path
         is_api2 = "/api2/" in path
         is_enterprise = "/enterprise/" in path and not path.endswith("/enterprise.js")
+        is_api = "/api/" in path and not is_api2 and not path.endswith("/api.js")
         is_apijs = path.endswith("/api.js") or "/api.js" in path
         is_enterprisejs = path.endswith("/enterprise.js")
 
@@ -585,6 +586,11 @@ class AndroidCaptchaHTTPHandler(http.server.BaseHTTPRequestHandler):
         elif is_enterprise:
             sub = path.split("/enterprise/", 1)[1]
             target_url = f"https://www.google.com/recaptcha/enterprise/{sub}"
+            if parsed_req.query:
+                target_url += f"?{parsed_req.query}"
+        elif is_api:
+            sub = path.split("/api/", 1)[1]
+            target_url = f"https://www.google.com/recaptcha/api/{sub}"
             if parsed_req.query:
                 target_url += f"?{parsed_req.query}"
         elif is_apijs:
@@ -626,10 +632,10 @@ class AndroidCaptchaHTTPHandler(http.server.BaseHTTPRequestHandler):
                     "Referer": target_origin + "/",
                     "Origin": target_origin
                 }
-            elif is_api2 or is_enterprise:
+            elif is_api2 or is_enterprise or is_api:
                 k_val = q_dict.get("k", [""])[0]
                 v_val = q_dict.get("v", [""])[0]
-                prefix = "api2" if is_api2 else "enterprise"
+                prefix = "api2" if is_api2 else ("enterprise" if is_enterprise else "api")
                 headers = {
                     "User-Agent": req_ua,
                     "Referer": f"https://www.google.com/recaptcha/{prefix}/anchor?ar=1&k={k_val}&co={target_co}&hl=es&v={v_val}&size=normal",
@@ -646,9 +652,6 @@ class AndroidCaptchaHTTPHandler(http.server.BaseHTTPRequestHandler):
             for ch in client_hints:
                 if ch in self.headers:
                     headers[ch] = self.headers[ch]
-
-            if "Cookie" in self.headers:
-                headers["Cookie"] = self.headers["Cookie"]
 
             if is_post:
                 if post_data is None:
@@ -692,6 +695,7 @@ class AndroidCaptchaHTTPHandler(http.server.BaseHTTPRequestHandler):
                     if h_name.lower() == "set-cookie":
                         clean_c = re.sub(r';\s*Domain=[^;]+', '', h_val, flags=re.I)
                         clean_c = re.sub(r';\s*Secure', '', clean_c, flags=re.I)
+                        clean_c = re.sub(r';\s*SameSite=[^;]+', '', clean_c, flags=re.I)
                         self.send_header("Set-Cookie", clean_c)
 
             self.end_headers()
@@ -710,14 +714,29 @@ class AndroidCaptchaHTTPHandler(http.server.BaseHTTPRequestHandler):
             elif "bframe" in path:
                 AndroidCaptchaHTTPHandler.record_log(f"GET bframe -> {status_code}")
 
+            def _rewrite_recaptcha_urls(txt):
+                for dom in ("www.google.com", "google.com", "www.recaptcha.net", "recaptcha.net"):
+                    for sch in ("https://", "http://", "//"):
+                        txt = txt.replace(f"{sch}{dom}/recaptcha/api2/", f"{self.local_base}/recaptcha_proxy/api2/")
+                        txt = txt.replace(f"{sch}{dom}/recaptcha/enterprise/", f"{self.local_base}/recaptcha_proxy/enterprise/")
+                        txt = txt.replace(f"{sch}{dom}/recaptcha/api/", f"{self.local_base}/recaptcha_proxy/api/")
+                        txt = txt.replace(f"{sch}{dom}/recaptcha/api.js", f"{self.local_base}/recaptcha_proxy/api.js")
+                        txt = txt.replace(f"{sch}{dom}/recaptcha/enterprise.js", f"{self.local_base}/recaptcha_proxy/enterprise.js")
+                    esc_dom = dom.replace(".", "\\.")
+                    txt = txt.replace(f"https:\\/\\/{dom}/recaptcha/api2/", f"{self.local_base}/recaptcha_proxy/api2/".replace("/", "\\/"))
+                    txt = txt.replace(f"https:\\/\\/{dom}/recaptcha/enterprise/", f"{self.local_base}/recaptcha_proxy/enterprise/".replace("/", "\\/"))
+                    txt = txt.replace(f"https:\\/\\/{dom}/recaptcha/api/", f"{self.local_base}/recaptcha_proxy/api/".replace("/", "\\/"))
+                for sch in ("https://", "http://", "//"):
+                    txt = txt.replace(f"{sch}www.gstatic.com/recaptcha/", f"{self.local_base}/recaptcha_proxy/gstatic/")
+                    txt = txt.replace(f"{sch}gstatic.com/recaptcha/", f"{self.local_base}/recaptcha_proxy/gstatic/")
+                txt = txt.replace("https:\\/\\/www.gstatic.com\\/recaptcha\\/", f"{self.local_base}/recaptcha_proxy/gstatic/".replace("/", "\\/"))
+                return txt
+
+            parsed_shim_origin = urllib.parse.urlsplit(self.target_info.get("target_url", target_url))
+            shim_target_origin = f"{parsed_shim_origin.scheme}://{parsed_shim_origin.netloc}" if parsed_shim_origin.netloc else ""
+
             if "text/html" in c_type:
-                html_str = content.decode("utf-8", errors="ignore")
-                html_str = html_str.replace("https://www.google.com/recaptcha/api2/", f"{self.local_base}/recaptcha_proxy/api2/")
-                html_str = html_str.replace("//www.google.com/recaptcha/api2/", f"{self.local_base}/recaptcha_proxy/api2/")
-                html_str = html_str.replace("https://www.google.com/recaptcha/enterprise/", f"{self.local_base}/recaptcha_proxy/enterprise/")
-                html_str = html_str.replace("//www.google.com/recaptcha/enterprise/", f"{self.local_base}/recaptcha_proxy/enterprise/")
-                html_str = html_str.replace("https://www.gstatic.com/recaptcha/", f"{self.local_base}/recaptcha_proxy/gstatic/")
-                html_str = html_str.replace("//www.gstatic.com/recaptcha/", f"{self.local_base}/recaptcha_proxy/gstatic/")
+                html_str = _rewrite_recaptcha_urls(content.decode("utf-8", errors="ignore"))
 
                 iframe_shim = f"""<script>
 (function() {{
@@ -729,6 +748,35 @@ class AndroidCaptchaHTTPHandler(http.server.BaseHTTPRequestHandler):
             }}
             return origPostMessage.call(this, msg, targetOrigin, transfer);
         }};
+    }} catch(e) {{}}
+    try {{
+        var targetOriginVal = {json.dumps(shim_target_origin)};
+        if (targetOriginVal) {{
+            var origOriginDesc = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'origin');
+            if (origOriginDesc && origOriginDesc.get) {{
+                Object.defineProperty(MessageEvent.prototype, 'origin', {{
+                    get: function() {{
+                        var o = origOriginDesc.get.call(this);
+                        try {{
+                            if (o && o.indexOf(window.location.origin) === 0) {{
+                                if (this.source === window.parent || this.source === window.top) {{
+                                    return targetOriginVal;
+                                }}
+                                return 'https://www.google.com';
+                            }}
+                        }} catch(ex) {{}}
+                        return o;
+                    }},
+                    configurable: true
+                }});
+            }}
+            try {{
+                Object.defineProperty(document, 'referrer', {{
+                    get: function() {{ return targetOriginVal + '/'; }},
+                    configurable: true
+                }});
+            }} catch(ex2) {{}}
+        }}
     }} catch(e) {{}}
 }})();
 </script>"""
@@ -744,30 +792,13 @@ class AndroidCaptchaHTTPHandler(http.server.BaseHTTPRequestHandler):
                 if is_apijs or is_enterprisejs:
                     js_str = re.sub(r'po\.integrity\s*=\s*["\'][^"\']*["\'];?', 'po.integrity="";', js_str)
                     js_str = re.sub(r'po\.crossOrigin\s*=\s*["\'][^"\']*["\'];?', '', js_str)
-                    js_str = js_str.replace("https://www.gstatic.com/recaptcha/", f"{self.local_base}/recaptcha_proxy/gstatic/")
-                    js_str = js_str.replace("//www.gstatic.com/recaptcha/", f"{self.local_base}/recaptcha_proxy/gstatic/")
-                    js_str = js_str.replace("w['__recaptcha_api']='https://www.google.com/recaptcha/api2/';",
-                                            f"w['__recaptcha_api']='{self.local_base}/recaptcha_proxy/api2/';")
-                    js_str = js_str.replace("w['__recaptcha_api']='https://www.google.com/recaptcha/enterprise/';",
-                                            f"w['__recaptcha_api']='{self.local_base}/recaptcha_proxy/enterprise/';")
-                    js_str = js_str.replace("https://www.google.com/recaptcha/api2/", f"{self.local_base}/recaptcha_proxy/api2/")
-                    js_str = js_str.replace("//www.google.com/recaptcha/api2/", f"{self.local_base}/recaptcha_proxy/api2/")
-                    js_str = js_str.replace("https://www.google.com/recaptcha/enterprise/", f"{self.local_base}/recaptcha_proxy/enterprise/")
-                    js_str = js_str.replace("//www.google.com/recaptcha/enterprise/", f"{self.local_base}/recaptcha_proxy/enterprise/")
-                elif is_gstatic or is_api2:
-                    js_str = js_str.replace("https://www.gstatic.com/recaptcha/", f"{self.local_base}/recaptcha_proxy/gstatic/")
-                    js_str = js_str.replace("//www.gstatic.com/recaptcha/", f"{self.local_base}/recaptcha_proxy/gstatic/")
-                    js_str = js_str.replace("https://www.google.com/recaptcha/api2/", f"{self.local_base}/recaptcha_proxy/api2/")
-                    js_str = js_str.replace("//www.google.com/recaptcha/api2/", f"{self.local_base}/recaptcha_proxy/api2/")
-                    js_str = js_str.replace("https://www.recaptcha.net/recaptcha/api2/", f"{self.local_base}/recaptcha_proxy/api2/")
-                    js_str = js_str.replace("//www.recaptcha.net/recaptcha/api2/", f"{self.local_base}/recaptcha_proxy/api2/")
+                    js_str = _rewrite_recaptcha_urls(js_str)
+                elif is_gstatic or is_api2 or is_enterprise or is_api:
+                    js_str = _rewrite_recaptcha_urls(js_str)
                     pattern_pm = r'm\.postMessage\(([^,]+),\s*w\[\d+\]\([^)]+\)\s*,\s*(\[[^\]]+\])\)'
                     js_str = re.sub(pattern_pm, r'm.postMessage(\1,"*",\2)', js_str)
                 else:
-                    js_str = js_str.replace("https://www.google.com/recaptcha/api2/", f"{self.local_base}/recaptcha_proxy/api2/")
-                    js_str = js_str.replace("//www.google.com/recaptcha/api2/", f"{self.local_base}/recaptcha_proxy/api2/")
-                    js_str = js_str.replace("https://www.recaptcha.net/recaptcha/api2/", f"{self.local_base}/recaptcha_proxy/api2/")
-                    js_str = js_str.replace("//www.recaptcha.net/recaptcha/api2/", f"{self.local_base}/recaptcha_proxy/api2/")
+                    js_str = _rewrite_recaptcha_urls(js_str)
                     pattern_pm = r'm\.postMessage\(([^,]+),\s*w\[\d+\]\([^)]+\)\s*,\s*(\[[^\]]+\])\)'
                     js_str = re.sub(pattern_pm, r'm.postMessage(\1,"*",\2)', js_str)
 
@@ -840,13 +871,13 @@ class AndroidCaptchaHTTPHandler(http.server.BaseHTTPRequestHandler):
             return f"{self.local_base}/recaptcha_proxy/{fname}{query}"
 
         html_str = re.sub(
-            r'https?://(?:www\.)?google\.com/recaptcha/(?:api|enterprise)\.js(?:\?[^"\'<>\s]*)?',
+            r'https?://(?:www\.)?(?:google\.com|recaptcha\.net)/recaptcha/(?:api|enterprise)\.js(?:\?[^"\'<>\s]*)?',
             rewrite_recaptcha_script,
             html_str,
             flags=re.I
         )
         html_str = re.sub(
-            r'//(?:www\.)?google\.com/recaptcha/(?:api|enterprise)\.js(?:\?[^"\'<>\s]*)?',
+            r'//(?:www\.)?(?:google\.com|recaptcha\.net)/recaptcha/(?:api|enterprise)\.js(?:\?[^"\'<>\s]*)?',
             rewrite_recaptcha_script,
             html_str,
             flags=re.I
@@ -1119,11 +1150,16 @@ class AndroidCaptchaHTTPHandler(http.server.BaseHTTPRequestHandler):
                                 vids[i].play().catch(function() {});
                             }
                         }
-                        var playBtns = document.querySelectorAll('.player-play-button, .vjs-big-play-button, [data-player] button, .play-wrapper, [class*="play"], [id*="play"]');
-                        for (var j = 0; j < playBtns.length; j++) {
-                            var b = playBtns[j];
-                            if (b.offsetParent !== null && b.id !== 'btn_download' && b.type !== 'submit') {
-                                b.click();
+                        var hasCaptchaWidget = !!(document.querySelector('.g-recaptcha, #rcwp, [data-sitekey], iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="turnstile"]'));
+                        var taResp = document.querySelector('textarea[name="g-recaptcha-response"]');
+                        var captchaUnsolved = hasCaptchaWidget && !(taResp && taResp.value && taResp.value.length > 20);
+                        if (!captchaUnsolved) {
+                            var playBtns = document.querySelectorAll('.player-play-button, .vjs-big-play-button, [data-player] button, .play-wrapper, [class*="play"], [id*="play"]');
+                            for (var j = 0; j < playBtns.length; j++) {
+                                var b = playBtns[j];
+                                if (b.offsetParent !== null && b.id !== 'btn_download' && b.type !== 'submit') {
+                                    b.click();
+                                }
                             }
                         }
                     } catch(e) {}

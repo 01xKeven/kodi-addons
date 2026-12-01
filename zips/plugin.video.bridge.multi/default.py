@@ -194,6 +194,52 @@ import xbmcvfs
 import xbmcplugin
 import xbmcgui
 
+# Guardar la funcion real setResolvedUrl de Kodi y usar despacho por hilo (thread-local).
+# Evita que hilos concurrentes o con timeout de _resolve_link_to_listitem sobrescriban
+# globalmente xbmcplugin.setResolvedUrl e impidan resolver el handle real de Kodi (crash en Kodi 22).
+_REAL_XBMCPLUGIN_SET_RESOLVED_URL = xbmcplugin.setResolvedUrl
+_SRU_THREAD_LOCAL = threading.local()
+
+def _thread_aware_set_resolved_url(h_arg, succeeded, listitem):
+    _handler = getattr(_SRU_THREAD_LOCAL, 'handler', None)
+    if _handler is not None:
+        return _handler(h_arg, succeeded, listitem)
+    return _REAL_XBMCPLUGIN_SET_RESOLVED_URL(h_arg, succeeded, listitem)
+
+xbmcplugin.setResolvedUrl = _thread_aware_set_resolved_url
+
+_PT_THREAD_LOCAL = threading.local()
+_PT_HOOKED_IDS = set()
+_PT_HOOK_LOCK = threading.Lock()
+
+def _ensure_pt_thread_local(pt):
+    """Instala una sola vez wrappers thread-local en platformtools para que hilos concurrentes
+    no corrompan dialog_ok/dialog_notification/dialog_select entre sí."""
+    if pt is None:
+        return
+    pt_id = id(pt)
+    if pt_id in _PT_HOOKED_IDS:
+        return
+    with _PT_HOOK_LOCK:
+        if pt_id in _PT_HOOKED_IDS:
+            return
+        for attr in ('dialog_ok', 'dialog_notification', 'dialog_select'):
+            orig_fn = getattr(pt, attr, None)
+            if orig_fn is None:
+                continue
+            def _make_wrapper(_attr=attr, _orig=orig_fn):
+                def _wrapped(*args, **kwargs):
+                    ov = getattr(_PT_THREAD_LOCAL, _attr, None)
+                    if ov is not None:
+                        return ov(*args, **kwargs)
+                    return _orig(*args, **kwargs)
+                return _wrapped
+            try:
+                setattr(pt, attr, _make_wrapper())
+            except Exception:
+                pass
+        _PT_HOOKED_IDS.add(pt_id)
+
 # Guardar la clase Dialog original de Kodi de forma inmutable para diálogos interactivos seguros
 _KODI_ORIG_DIALOG = xbmcgui.Dialog
 
@@ -362,6 +408,7 @@ SEARCH_CACHE_FILE = os.path.join(BRIDGE_DATA_PATH, 'bridge_multi_search_cache.js
 BOOKMARKS_FILE = os.path.join(BRIDGE_DATA_PATH, 'bridge_multi_bookmarks.json')
 CONTINUE_WATCHING_FILE = os.path.join(BRIDGE_DATA_PATH, 'bridge_multi_continue_watching.json')
 COMPLETED_ITEMS_FILE = os.path.join(BRIDGE_DATA_PATH, 'bridge_multi_completed.json')
+PRELOADED_NEXT_EP_FILE = os.path.join(BRIDGE_DATA_PATH, 'bridge_multi_preloaded_next_ep.json')
 CLOUD_SYNC_FILE = os.path.join(BRIDGE_DATA_PATH, 'cloud_sync_info.json')
 CHANNELS_JSON_FILE = os.path.join(BRIDGE_DATA_PATH, 'channels.json')
 SEARCH_LOCK_FILE = os.path.join(BRIDGE_DATA_PATH, 'bridge_search.lock')
@@ -836,34 +883,118 @@ def _is_same_media_item(cached_meta, cur_meta):
         return False
 
 
-def get_bookmark(media_key, tmdb_id=None, is_series=False, season=None, episode=None):
-    xbmc.log(f"[BridgeMulti] get_bookmark called: media_key={media_key} tmdb_id={tmdb_id} is_series={is_series}", xbmc.LOGINFO)
+def _find_kodi_videodb_path():
+    try:
+        kodi_db_path = xbmcvfs.translatePath('special://userdata/Database/MyVideos150.db')
+        if os.path.exists(kodi_db_path):
+            return kodi_db_path
+        for _v in range(149, 100, -1):
+            _p = xbmcvfs.translatePath(f'special://userdata/Database/MyVideos{_v}.db')
+            if os.path.exists(_p):
+                return _p
+    except Exception:
+        pass
+    return ''
 
-    # 0. Kodi VideoDatabase — bookmark guardado por TMDb Helper (strFilename contiene tmdb_id).
+
+def _match_kodi_db_filename(filename, tmdb_id, is_series=False, season=None, episode=None):
+    """Comprueba coincidencia exacta de TMDB ID y (si es serie) temporada/episodio en strFilename de MyVideos.db."""
+    if not filename or not tmdb_id:
+        return False
+    try:
+        target_tmdb = str(int(tmdb_id))
+    except Exception:
+        return False
+    q_str = filename.split('?', 1)[1] if '?' in filename else filename
+    try:
+        qs = uparse.parse_qs(q_str, keep_blank_values=False)
+    except Exception:
+        return False
+    fn_tmdb = (qs.get('tmdb_id') or qs.get('tmdb') or [''])[0].strip()
+    try:
+        if not fn_tmdb or str(int(fn_tmdb)) != target_tmdb:
+            return False
+    except Exception:
+        return False
+    fn_type = ((qs.get('tmdb_type') or [''])[0] or '').strip().lower()
+    fn_s = (qs.get('season') or [None])[0]
+    fn_e = (qs.get('episode') or [None])[0]
+    if is_series:
+        if season is None or episode is None or fn_s is None or fn_e is None:
+            return False
+        if fn_type == 'movie':
+            return False
+        try:
+            return int(fn_s) == int(season) and int(fn_e) == int(episode)
+        except Exception:
+            return False
+    if fn_type in ('tv', 'episode', 'season') or fn_s is not None or fn_e is not None:
+        return False
+    return True
+
+
+def _clear_kodi_db_bookmarks_for_media(tmdb_id=None, is_series=False, season=None, episode=None):
+    """Elimina de MyVideos*.db el bookmark del elemento exacto al hacer cambio explícito de episodio."""
+    if not tmdb_id:
+        return 0
+    try:
+        tid_int = int(tmdb_id)
+    except Exception:
+        return 0
+    kodi_db_path = _find_kodi_videodb_path()
+    if not kodi_db_path:
+        return 0
+    removed = 0
+    try:
+        _conn = sqlite3.connect(kodi_db_path, timeout=5.0)
+        _c = _conn.cursor()
+        _pat1 = '%tmdb_id={}%'.format(tid_int)
+        _pat2 = '%tmdb={}%'.format(tid_int)
+        _c.execute('''SELECT b.idBookmark, f.strFilename
+                      FROM bookmark b
+                      JOIN files f ON b.idFile = f.idFile
+                      WHERE (f.strFilename LIKE ? OR f.strFilename LIKE ?) AND b.type = 1''', (_pat1, _pat2))
+        _rows = _c.fetchall()
+        _del_ids = [r[0] for r in _rows if _match_kodi_db_filename(r[1], tid_int, is_series=is_series, season=season, episode=episode)]
+        if _del_ids:
+            _placeholders = ','.join(['?'] * len(_del_ids))
+            _c.execute(f'DELETE FROM bookmark WHERE idBookmark IN ({_placeholders})', _del_ids)
+            _conn.commit()
+            removed = len(_del_ids)
+        _conn.close()
+    except Exception as _e:
+        xbmc.log(f"[BridgeMulti] _clear_kodi_db_bookmarks_for_media error: {_e}", xbmc.LOGWARNING)
+    return removed
+
+
+def get_bookmark(media_key, tmdb_id=None, is_series=False, season=None, episode=None):
+    xbmc.log(f"[BridgeMulti] get_bookmark called: media_key={media_key} tmdb_id={tmdb_id} is_series={is_series} s={season} e={episode}", xbmc.LOGINFO)
+
+    # 0. Kodi VideoDatabase — bookmark guardado por TMDb Helper (strFilename contiene tmdb_id + season/episode exactos).
     #    Este es el origen del "Reanudar desde HH:MM:SS" del menú contextual de TMDb Helper.
     if tmdb_id:
         try:
-            kodi_db_path = xbmcvfs.translatePath('special://userdata/Database/MyVideos150.db')
-            if not os.path.exists(kodi_db_path):
-                for _v in range(149, 100, -1):
-                    _p = xbmcvfs.translatePath(f'special://userdata/Database/MyVideos{_v}.db')
-                    if os.path.exists(_p): kodi_db_path = _p; break
-            if os.path.exists(kodi_db_path):
+            kodi_db_path = _find_kodi_videodb_path()
+            if kodi_db_path and os.path.exists(kodi_db_path):
+                _tid_int = int(tmdb_id)
                 _conn = sqlite3.connect(kodi_db_path)
                 _c = _conn.cursor()
-                _pat = '%tmdb_id={}%'.format(int(tmdb_id))
-                _c.execute('''SELECT b.timeInSeconds, b.totalTimeInSeconds
+                _pat1 = '%tmdb_id={}%'.format(_tid_int)
+                _pat2 = '%tmdb={}%'.format(_tid_int)
+                _c.execute('''SELECT b.timeInSeconds, b.totalTimeInSeconds, f.strFilename
                               FROM bookmark b
                               JOIN files f ON b.idFile = f.idFile
-                              WHERE f.strFilename LIKE ? AND b.type = 1
-                              ORDER BY b.idBookmark DESC LIMIT 1''', (_pat,))
-                _row = _c.fetchone()
+                              WHERE (f.strFilename LIKE ? OR f.strFilename LIKE ?) AND b.type = 1
+                              ORDER BY b.idBookmark DESC LIMIT 50''', (_pat1, _pat2))
+                _rows = _c.fetchall()
                 _conn.close()
-                if _row:
-                    _r_time, _t_time = float(_row[0]), float(_row[1])
-                    xbmc.log(f"[BridgeMulti] get_bookmark KodiDB: resume={_r_time:.1f}s total={_t_time:.1f}s", xbmc.LOGINFO)
-                    if _r_time > 20 and (_t_time == 0 or (_r_time / _t_time < 0.95)):
-                        return {'resume_time': _r_time, 'total_time': _t_time, 'source': 'kodi_db'}
+                for _row in _rows:
+                    if _match_kodi_db_filename(_row[2], _tid_int, is_series=is_series, season=season, episode=episode):
+                        _r_time, _t_time = float(_row[0]), float(_row[1])
+                        xbmc.log(f"[BridgeMulti] get_bookmark KodiDB: resume={_r_time:.1f}s total={_t_time:.1f}s ({_row[2]})", xbmc.LOGINFO)
+                        if _r_time > 20 and (_t_time == 0 or (_r_time / _t_time < 0.95)):
+                            return {'resume_time': _r_time, 'total_time': _t_time, 'source': 'kodi_db'}
+                        break
         except Exception as _e:
             xbmc.log(f"[BridgeMulti] get_bookmark KodiDB error: {_e}", xbmc.LOGWARNING)
 
@@ -895,11 +1026,13 @@ def get_bookmark(media_key, tmdb_id=None, is_series=False, season=None, episode=
                 try:
                     conn = sqlite3.connect(db_path)
                     c = conn.cursor()
+                    row = None
                     if is_series and season is not None and episode is not None:
                         c.execute("SELECT playback_progress, runtime, title FROM simplecache WHERE tmdb_id = ? AND season_number = ? AND episode_number = ? AND item_type = 'episode' AND playback_progress > 0;", (int(tmdb_id), int(season), int(episode)))
-                    else:
+                        row = c.fetchone()
+                    elif not is_series:
                         c.execute("SELECT playback_progress, runtime, title FROM simplecache WHERE tmdb_id = ? AND item_type = 'movie' AND playback_progress > 0;", (int(tmdb_id),))
-                    row = c.fetchone()
+                        row = c.fetchone()
                     conn.close()
                     xbmc.log(f"[BridgeMulti] get_bookmark Trakt query tmdb_id={tmdb_id} row={row}", xbmc.LOGINFO)
                     if row:
@@ -998,6 +1131,47 @@ def remove_continue_watching_record(media_key):
             os.replace(_tmp, CONTINUE_WATCHING_FILE)
     except Exception as e:
         xbmc.log(f"Multi Bridge: remove_continue_watching_record error: {e}", xbmc.LOGWARNING)
+
+
+def _clear_episode_resume_state(meta=None, media_key=None):
+    """Limpia el estado de reanudación y Continuar viendo del elemento activo al cambiar de episodio explícitamente."""
+    keys = []
+    for k in (media_key,):
+        if k and k not in keys:
+            keys.append(str(k))
+    try:
+        cur_k = xbmcgui.Window(10000).getProperty('BridgeMulti.CurrentMediaKey') or ''
+        if cur_k and cur_k not in keys:
+            keys.append(str(cur_k))
+    except Exception:
+        pass
+    if isinstance(meta, dict) and meta:
+        try:
+            mk_m = _get_media_key(meta)
+            if mk_m and mk_m not in keys:
+                keys.append(str(mk_m))
+        except Exception:
+            pass
+    for k in keys:
+        try:
+            remove_continue_watching_record(k)
+        except Exception:
+            pass
+        try:
+            save_bookmark(k, 0, 0)
+        except Exception:
+            pass
+    try:
+        _clear_playing_episode_resume()
+    except Exception:
+        pass
+    if isinstance(meta, dict) and (meta.get('tmdb') or meta.get('tmdb_id')):
+        _clear_kodi_db_bookmarks_for_media(
+            tmdb_id=meta.get('tmdb') or meta.get('tmdb_id'),
+            is_series=bool(meta.get('season') is not None and meta.get('episode') is not None),
+            season=meta.get('season'),
+            episode=meta.get('episode'),
+        )
 
 def clear_all_continue_watching():
     try:
@@ -1564,11 +1738,17 @@ def _run_pause_prompt_flow(media_key='', active_idx=-1, cur_time=0.0, monitor_to
             if ans == 1 and p.isPlayingVideo():
                 open_links = True
             elif ans == 2 and next_ep_info:
+                try:
+                    xbmcgui.Window(10000).setProperty('BridgeMulti.SwitchingNextEpisode', str(time.time() + 20.0))
+                except Exception:
+                    pass
+                _clear_episode_resume_state(meta=c_meta, media_key=media_key)
                 if ui_only:
                     try:
                         xbmcgui.Window(10000).setProperty('BridgeMulti.PendingNextEpisode', json.dumps(next_ep_info))
                     except Exception:
                         pass
+                    _set_global_monitor_token('next_ep_switch_' + str(time.time()))
                     _set_dialog_active_global(False)
                     with _floating_dialog_lock:
                         _floating_dialog_active = False
@@ -1576,9 +1756,9 @@ def _run_pause_prompt_flow(media_key='', active_idx=-1, cur_time=0.0, monitor_to
                     return 'dispatched_next_ep'
                 _begin_playback_transition()
                 try:
-                    # Limpiar resume del episodio actual antes del switch para no dejarlo en "Continuar viendo"
-                    _clear_playing_episode_resume()
+                    _set_global_monitor_token('next_ep_switch_' + str(time.time()))
                     _prepare_clean_switch_transition()
+                    _clear_episode_resume_state(meta=c_meta, media_key=media_key)
                     _play_next_episode(c_meta, next_ep_info)
                 finally:
                     _end_playback_transition()
@@ -2138,7 +2318,10 @@ def start_playback_monitor(media_key, title_str="", seek_to_time=0, current_link
                     now = time.time()
                     if now > pause_cooldown and cur_time >= 0.5 and not _floating_dialog_active and not _is_dialog_active_global():
                         _p_res = _run_pause_prompt_flow(media_key=media_key, active_idx=active_idx, cur_time=cur_time, monitor_token=my_token)
-                        if _p_res in ('switched_episode', 'switched_torrent', 'switched_http', 'aborted'):
+                        if _p_res in ('switched_episode', 'dispatched_next_ep'):
+                            _clear_episode_resume_state(meta=meta, media_key=media_key)
+                            return
+                        if _p_res in ('switched_torrent', 'switched_http', 'aborted'):
                             return
                         if _p_res == 'resumed':
                             is_paused = False
@@ -2178,6 +2361,18 @@ def start_playback_monitor(media_key, title_str="", seek_to_time=0, current_link
                 xbmcgui.Window(10000).clearProperty('MultiBridge.Director')
                 xbmcgui.Window(10000).clearProperty('script.trakt.ids')
             except Exception: pass
+
+        _switching_next_ep = False
+        try:
+            _sw_ts = float(xbmcgui.Window(10000).getProperty('BridgeMulti.SwitchingNextEpisode') or '0')
+            _switching_next_ep = (_sw_ts > time.time())
+        except Exception:
+            _switching_next_ep = False
+        if _switching_next_ep:
+            xbmc.log("Multi Bridge: monitor finalizado limpiamente por cambio al siguiente episodio.", xbmc.LOGINFO)
+            _clear_episode_resume_state(meta=_m_dict, media_key=media_key)
+            _clear_session_failed_links(media_key)
+            return
 
         if last_saved_time > 0 or tot_time > 0:
             save_bookmark(media_key, last_saved_time, tot_time, title=title_str)
@@ -10206,9 +10401,6 @@ def _resolve_link_to_listitem(link, engine, matched_item=None, allow_captcha=Fal
     _resolved_li = [None]
     _result       = [False]
 
-    import xbmcplugin as _xp
-    _orig_sru = getattr(_xp, 'setResolvedUrl', None)
-
     def _capture(h, succeeded, listitem):
         if succeeded and listitem:
             _resolved_li[0] = listitem
@@ -10235,8 +10427,8 @@ def _resolve_link_to_listitem(link, engine, matched_item=None, allow_captcha=Fal
             return best_idx
         return 0
 
-    try:    _xp.setResolvedUrl = _capture
-    except: pass
+    _prev_sru_handler = getattr(_SRU_THREAD_LOCAL, 'handler', None)
+    _SRU_THREAD_LOCAL.handler = _capture
 
     try:
         if engine == 'balandro':
@@ -10244,57 +10436,45 @@ def _resolve_link_to_listitem(link, engine, matched_item=None, allow_captcha=Fal
             if not mods: return False, None
             pt = mods['platformtools']
             parent = matched_item or prep
-            _orig_ok = getattr(pt, 'dialog_ok', None)
-            _orig_notif = getattr(pt, 'dialog_notification', None)
-            _orig_sel = getattr(pt, 'dialog_select', None)
+            _ensure_pt_thread_local(pt)
+            _prev_ok = getattr(_PT_THREAD_LOCAL, 'dialog_ok', None)
+            _prev_notif = getattr(_PT_THREAD_LOCAL, 'dialog_notification', None)
+            _prev_sel = getattr(_PT_THREAD_LOCAL, 'dialog_select', None)
             try:
-                pt.dialog_ok = _cap_ok
-                pt.dialog_notification = _cap_notif
-                pt.dialog_select = _cap_sel
+                _PT_THREAD_LOCAL.dialog_ok = _cap_ok
+                _PT_THREAD_LOCAL.dialog_notification = _cap_notif
+                _PT_THREAD_LOCAL.dialog_select = _cap_sel
                 _set_sys_argv_handle('1')
                 res = pt.play_video(prep, parent, autoplay=False)
                 if res is True and _resolved_li[0] is not None:
                     _result[0] = True
             finally:
-                if _orig_ok is not None:
-                    try: pt.dialog_ok = _orig_ok
-                    except: pass
-                if _orig_notif is not None:
-                    try: pt.dialog_notification = _orig_notif
-                    except: pass
-                if _orig_sel is not None:
-                    try: pt.dialog_select = _orig_sel
-                    except: pass
+                _PT_THREAD_LOCAL.dialog_ok = _prev_ok
+                _PT_THREAD_LOCAL.dialog_notification = _prev_notif
+                _PT_THREAD_LOCAL.dialog_select = _prev_sel
         else:  # alfa
             mods = _get_alfa_modules()
             if not mods: return False, None
             pt = mods['platformtools']
-            _orig_ok = getattr(pt, 'dialog_ok', None)
-            _orig_notif = getattr(pt, 'dialog_notification', None)
-            _orig_sel = getattr(pt, 'dialog_select', None)
+            _ensure_pt_thread_local(pt)
+            _prev_ok = getattr(_PT_THREAD_LOCAL, 'dialog_ok', None)
+            _prev_notif = getattr(_PT_THREAD_LOCAL, 'dialog_notification', None)
+            _prev_sel = getattr(_PT_THREAD_LOCAL, 'dialog_select', None)
             try:
-                pt.dialog_ok = _cap_ok
-                pt.dialog_notification = _cap_notif
-                pt.dialog_select = _cap_sel
+                _PT_THREAD_LOCAL.dialog_ok = _cap_ok
+                _PT_THREAD_LOCAL.dialog_notification = _cap_notif
+                _PT_THREAD_LOCAL.dialog_select = _cap_sel
                 _set_sys_argv_handle('1')
                 pt.play_video(prep, autoplay=True)
             finally:
-                if _orig_ok is not None:
-                    try: pt.dialog_ok = _orig_ok
-                    except: pass
-                if _orig_notif is not None:
-                    try: pt.dialog_notification = _orig_notif
-                    except: pass
-                if _orig_sel is not None:
-                    try: pt.dialog_select = _orig_sel
-                    except: pass
+                _PT_THREAD_LOCAL.dialog_ok = _prev_ok
+                _PT_THREAD_LOCAL.dialog_notification = _prev_notif
+                _PT_THREAD_LOCAL.dialog_select = _prev_sel
     except Exception as _ex:
         xbmc.log('Multi Bridge _resolve_link error: ' + str(_ex), xbmc.LOGINFO)
         _result[0] = False
     finally:
-        if _orig_sru is not None:
-            try:    _xp.setResolvedUrl = _orig_sru
-            except: pass
+        _SRU_THREAD_LOCAL.handler = _prev_sru_handler
 
     if _result[0] and _resolved_li[0] is not None:
         return True, _resolved_li[0]
@@ -10443,7 +10623,7 @@ def _autoplay_with_fallback(links, handle, engine, matched_item=None,
         if real_res and not _is_cam_quality(link):
             link.real_quality = real_res
             link.quality = real_res
-            try: _res_li[0].setInfo('video', {'quality': real_res})
+            try: _res_li[0].setProperty('quality', str(real_res))
             except: pass
 
         _qual_show = _format_quality(link)
@@ -10791,6 +10971,7 @@ def _stop_player_cleanly(player=None):
 
 
 _HANDLE_RESOLVED = False
+_NO_LINKS_SIGNALED = False
 
 
 def _close_busy_dialogs():
@@ -10818,7 +10999,7 @@ def _resolve_plugin_handle(h, listitem):
         pass
     _close_busy_dialogs()
     try:
-        xbmcplugin.setResolvedUrl(h_int, True, listitem)
+        _REAL_XBMCPLUGIN_SET_RESOLVED_URL(h_int, True, listitem)
         xbmc.log("Multi Bridge: handle=%d resuelto nativamente con setResolvedUrl(True)" % h_int, xbmc.LOGINFO)
         return True
     except Exception as _re:
@@ -10858,7 +11039,7 @@ def _absorb_plugin_handle(handle, wait_ms=250):
         # Con True + sin path, Kodi no muestra el dialog de error "not playable"
         # pero tampoco inicia ninguna reproducción (ListItem sin path = noop silencioso).
         _silent_li = xbmcgui.ListItem()
-        xbmcplugin.setResolvedUrl(h_int, True, _silent_li)
+        _REAL_XBMCPLUGIN_SET_RESOLVED_URL(h_int, True, _silent_li)
     except Exception:
         pass
     xbmc.sleep(int(wait_ms))
@@ -11441,7 +11622,7 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                 if real_res and not _is_cam_quality(cand):
                     cand.real_quality = real_res
                     cand.quality = real_res
-                    try: li.setInfo('video', {'quality': real_res})
+                    try: li.setProperty('quality', str(real_res))
                     except: pass
                 _ensure_playback_headers_on_item(li, server_name=srv_name, page_url=getattr(cand, 'url', '') or '')
                 try:
@@ -11787,7 +11968,7 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                         if real_res and not _is_cam_quality(cand):
                             cand.real_quality = real_res
                             cand.quality = real_res
-                            try: li.setInfo('video', {'quality': real_res})
+                            try: li.setProperty('quality', str(real_res))
                             except: pass
                         # Asegurar cabeceras de reproduccion en el listitem
                         _ensure_playback_headers_on_item(li, server_name=srv_name, page_url=cand_u or '')
@@ -11921,6 +12102,8 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
             _w_sig.setProperty('BridgeMulti.NoLinksEpisode', _ep_disp)
         except Exception:
             pass
+        global _NO_LINKS_SIGNALED
+        _NO_LINKS_SIGNALED = True
         xbmcgui.Window(10000).setProperty('BridgeMulti.ShowNoLinksDialog', '1')
         _dismiss_plugin_handle(handle, wait_ms=200)
         return False
@@ -12158,7 +12341,7 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                     if real_res and not _is_cam_quality(cand):
                         cand.real_quality = real_res
                         cand.quality = real_res
-                        try: li.setInfo('video', {'quality': real_res})
+                        try: li.setProperty('quality', str(real_res))
                         except: pass
                     _ensure_playback_headers_on_item(li, server_name=_get_link_server_name(cand), page_url=getattr(cand, 'url', '') or '')
                     next_resolved_link = cand
@@ -12284,9 +12467,6 @@ def _autoplay_link(link, handle, engine, matched_item=None):
         _result      = [None]   # True=ok, False=fail, 'cancel'=user cancelled
 
         def _do_resolve():
-            import xbmcplugin as _xp
-            _orig = getattr(_xp, 'setResolvedUrl', None)
-
             def _capture(h, succeeded, listitem):
                 if succeeded:
                     _resolved_li[0] = listitem
@@ -12294,8 +12474,8 @@ def _autoplay_link(link, handle, engine, matched_item=None):
                 else:
                     _result[0] = False
 
-            try:    _xp.setResolvedUrl = _capture
-            except: pass
+            _prev_sru = getattr(_SRU_THREAD_LOCAL, 'handler', None)
+            _SRU_THREAD_LOCAL.handler = _capture
 
             try:
                 _set_sys_argv_handle(handle)
@@ -12307,9 +12487,7 @@ def _autoplay_link(link, handle, engine, matched_item=None):
                 xbmc.log('Multi Bridge _autoplay_link Balandro error: ' + str(_ex), xbmc.LOGINFO)
                 _result[0] = False
             finally:
-                if _orig is not None:
-                    try:    _xp.setResolvedUrl = _orig
-                    except: pass
+                _SRU_THREAD_LOCAL.handler = _prev_sru
 
         _t = threading.Thread(target=_do_resolve, daemon=True)
         _t.start()
@@ -12803,16 +12981,17 @@ def _play_link_safely(link, engine='alfa', matched_item=None, meta=None, is_swit
             return 0
 
         def _do_resolve():
-            _orig_sru = getattr(_xp, 'setResolvedUrl', None)
-            _orig_ok = getattr(platformtools, 'dialog_ok', None)
-            _orig_notif = getattr(platformtools, 'dialog_notification', None)
-            _orig_sel = getattr(platformtools, 'dialog_select', None)
+            _ensure_pt_thread_local(platformtools)
+            _prev_sru = getattr(_SRU_THREAD_LOCAL, 'handler', None)
+            _prev_ok = getattr(_PT_THREAD_LOCAL, 'dialog_ok', None)
+            _prev_notif = getattr(_PT_THREAD_LOCAL, 'dialog_notification', None)
+            _prev_sel = getattr(_PT_THREAD_LOCAL, 'dialog_select', None)
 
             try:
-                _xp.setResolvedUrl = _cap_sru
-                platformtools.dialog_ok = _cap_ok
-                platformtools.dialog_notification = _cap_notif
-                platformtools.dialog_select = _cap_sel
+                _SRU_THREAD_LOCAL.handler = _cap_sru
+                _PT_THREAD_LOCAL.dialog_ok = _cap_ok
+                _PT_THREAD_LOCAL.dialog_notification = _cap_notif
+                _PT_THREAD_LOCAL.dialog_select = _cap_sel
                 _set_sys_argv_handle(handle)
                 xbmc.log(f"Multi Bridge: conectando a {server_name} en Balandro (url={str(getattr(prepared, 'url', ''))[:60]})", xbmc.LOGINFO)
                 res = platformtools.play_video(prepared, parent, autoplay=False)
@@ -12828,18 +13007,10 @@ def _play_link_safely(link, engine='alfa', matched_item=None, meta=None, is_swit
                     _fail_reason[0] = str(_ex)
                 _result[0] = False
             finally:
-                if _orig_sru is not None:
-                    try: _xp.setResolvedUrl = _orig_sru
-                    except: pass
-                if _orig_ok is not None:
-                    try: platformtools.dialog_ok = _orig_ok
-                    except: pass
-                if _orig_notif is not None:
-                    try: platformtools.dialog_notification = _orig_notif
-                    except: pass
-                if _orig_sel is not None:
-                    try: platformtools.dialog_select = _orig_sel
-                    except: pass
+                _SRU_THREAD_LOCAL.handler = _prev_sru
+                _PT_THREAD_LOCAL.dialog_ok = _prev_ok
+                _PT_THREAD_LOCAL.dialog_notification = _prev_notif
+                _PT_THREAD_LOCAL.dialog_select = _prev_sel
 
         _t = threading.Thread(target=_do_resolve, daemon=True)
         _t.start()
@@ -13015,8 +13186,6 @@ def _play_link_safely(link, engine='alfa', matched_item=None, meta=None, is_swit
             _use_native_alfa = (not is_switch and handle > 0 and not _HANDLE_RESOLVED)
             _alfa_li_box = [None]
             _alfa_res_ok = [False]
-            import xbmcplugin as _xp_alfa
-            _orig_alfa_sru = getattr(_xp_alfa, 'setResolvedUrl', None)
 
             def _cap_alfa_sru(h, succeeded, listitem):
                 if succeeded and listitem:
@@ -13025,10 +13194,11 @@ def _play_link_safely(link, engine='alfa', matched_item=None, meta=None, is_swit
                 else:
                     _alfa_res_ok[0] = False
 
+            _prev_alfa_sru = getattr(_SRU_THREAD_LOCAL, 'handler', None)
             try:
-                if _use_native_alfa and _orig_alfa_sru is not None:
+                if _use_native_alfa:
                     _set_sys_argv_handle(handle)
-                    _xp_alfa.setResolvedUrl = _cap_alfa_sru
+                    _SRU_THREAD_LOCAL.handler = _cap_alfa_sru
                 platformtools.dialog_select = _smart_alfa_select
                 platformtools.play_video(prepared, force_direct=True)
                 if _use_native_alfa and _alfa_res_ok[0] and _alfa_li_box[0] is not None:
@@ -13042,8 +13212,7 @@ def _play_link_safely(link, engine='alfa', matched_item=None, meta=None, is_swit
                             _avt = _a_li.getVideoInfoTag()
                             if _avt: _avt.setResumePoint(float(seek_to_time))
                         except Exception: pass
-                    if _orig_alfa_sru is not None:
-                        _xp_alfa.setResolvedUrl = _orig_alfa_sru
+                    _SRU_THREAD_LOCAL.handler = _prev_alfa_sru
                     if _resolve_plugin_handle(handle, _a_li):
                         return True
                     _a_url = _a_li.getPath()
@@ -13062,9 +13231,7 @@ def _play_link_safely(link, engine='alfa', matched_item=None, meta=None, is_swit
                 except Exception:
                     pass
             finally:
-                if _use_native_alfa and _orig_alfa_sru is not None:
-                    try: _xp_alfa.setResolvedUrl = _orig_alfa_sru
-                    except Exception: pass
+                _SRU_THREAD_LOCAL.handler = _prev_alfa_sru
                 if orig_select:
                     platformtools.dialog_select = orig_select
 
@@ -15213,7 +15380,7 @@ def _run_phase2_next_episode_preloader(meta, my_token, p, mon):
     _auto_v_p2 = (_bridge_addon.getSetting('auto_verify_links') == 'true')
     if not _auto_v_p2:
         next_meta['verified_only'] = False
-        _PRELOADED_NEXT_EPISODE_CACHE[cache_key] = {
+        _p2_entry = {
             'links': list(sorted_links),
             'all_links': sorted_links,
             'matched_item': matched_item,
@@ -15222,6 +15389,8 @@ def _run_phase2_next_episode_preloader(meta, my_token, p, mon):
             'next_ep': next_ep,
             'time': time.time()
         }
+        _PRELOADED_NEXT_EPISODE_CACHE[cache_key] = _p2_entry
+        _save_preloaded_next_ep_disk(cache_key, _p2_entry)
         try:
             xbmcgui.Window(10000).setProperty('BridgeMulti.PreloadedNextEpKey', str(cache_key))
         except Exception:
@@ -15246,7 +15415,7 @@ def _run_phase2_next_episode_preloader(meta, my_token, p, mon):
                 verified_top3.append(v_res[0])
                 xbmc.log("Multi Bridge Pipeline [Fase 2]: Enlace instantáneo verificado [%d/3]: %s" % (
                     len(verified_top3), _get_link_server_name(v_res[0])), xbmc.LOGINFO)
-                _PRELOADED_NEXT_EPISODE_CACHE[cache_key] = {
+                _p2_entry = {
                     'links': list(verified_top3),
                     'all_links': sorted_links,
                     'matched_item': matched_item,
@@ -15255,6 +15424,8 @@ def _run_phase2_next_episode_preloader(meta, my_token, p, mon):
                     'next_ep': next_ep,
                     'time': time.time()
                 }
+                _PRELOADED_NEXT_EPISODE_CACHE[cache_key] = _p2_entry
+                _save_preloaded_next_ep_disk(cache_key, _p2_entry)
                 try:
                     xbmcgui.Window(10000).setProperty('BridgeMulti.PreloadedNextEpKey', str(cache_key))
                 except Exception:
@@ -15268,6 +15439,7 @@ def _run_phase2_next_episode_preloader(meta, my_token, p, mon):
             len(verified_top3), cache_key), xbmc.LOGINFO)
     else:
         _PRELOADED_NEXT_EPISODE_CACHE.pop(cache_key, None)
+        _save_preloaded_next_ep_disk(cache_key, None)
         try:
             if xbmcgui.Window(10000).getProperty('BridgeMulti.PreloadedNextEpKey') == str(cache_key):
                 xbmcgui.Window(10000).setProperty('BridgeMulti.PreloadedNextEpKey', '')
@@ -15445,13 +15617,90 @@ def _start_playback_background_pipeline(meta, my_token):
         xbmc.log("Multi Bridge Pipeline: Error en Fase 2: %s" % str(e), xbmc.LOGWARNING)
 
 
+def _save_preloaded_next_ep_disk(cache_key, entry):
+    """Persiste o limpia en disco la precarga del siguiente episodio para compartirla entre procesos CPythonInvoker."""
+    if not cache_key:
+        return
+    try:
+        data = {}
+        if os.path.exists(PRELOADED_NEXT_EP_FILE):
+            try:
+                with open(PRELOADED_NEXT_EP_FILE, 'r', encoding='utf-8') as f:
+                    loaded = json.load(f)
+                    if isinstance(loaded, dict):
+                        data = loaded
+            except Exception:
+                data = {}
+        now_t = time.time()
+        # Purgar entradas expiradas (> 2h) para mantener el archivo pequeño
+        data = {
+            k: v for k, v in data.items()
+            if isinstance(v, dict) and (now_t - float(v.get('time', 0) or 0)) < 7200
+        }
+        if entry and isinstance(entry, dict):
+            eng = entry.get('engine') or 'balandro'
+            data[str(cache_key)] = {
+                'links': [s for s in (_serialize_item(l) for l in (entry.get('links') or [])) if s],
+                'all_links': [s for s in (_serialize_item(l) for l in (entry.get('all_links') or [])) if s],
+                'matched_item': _serialize_item(entry.get('matched_item')),
+                'meta': entry.get('meta') or {},
+                'engine': eng,
+                'next_ep': entry.get('next_ep') or {},
+                'time': float(entry.get('time') or now_t),
+            }
+        else:
+            data.pop(str(cache_key), None)
+        _tmp = PRELOADED_NEXT_EP_FILE + '.tmp'
+        with open(_tmp, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False)
+        os.replace(_tmp, PRELOADED_NEXT_EP_FILE)
+    except Exception as _pe:
+        xbmc.log("Multi Bridge Pipeline: error guardando precarga en disco: %s" % str(_pe), xbmc.LOGDEBUG)
+
+
+def _load_preloaded_next_ep(cache_key):
+    """Obtiene la entrada precargada del siguiente episodio desde RAM o disco."""
+    if not cache_key:
+        return None
+    ck = str(cache_key)
+    now_t = time.time()
+    mem_entry = _PRELOADED_NEXT_EPISODE_CACHE.get(ck)
+    if isinstance(mem_entry, dict) and mem_entry.get('links') and (now_t - float(mem_entry.get('time', now_t) or 0)) < 7200:
+        return mem_entry
+    if os.path.exists(PRELOADED_NEXT_EP_FILE):
+        try:
+            with open(PRELOADED_NEXT_EP_FILE, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+            disk_entry = data.get(ck) if isinstance(data, dict) else None
+            if isinstance(disk_entry, dict) and disk_entry.get('links') and (now_t - float(disk_entry.get('time', 0) or 0)) < 7200:
+                eng = disk_entry.get('engine') or 'balandro'
+                links = [it for it in (_deserialize_item(d, engine=eng) for d in (disk_entry.get('links') or [])) if it is not None]
+                all_links = [it for it in (_deserialize_item(d, engine=eng) for d in (disk_entry.get('all_links') or [])) if it is not None]
+                matched_it = _deserialize_item(disk_entry.get('matched_item'), engine=eng)
+                if links:
+                    hydrated = {
+                        'links': links,
+                        'all_links': all_links or links,
+                        'matched_item': matched_it,
+                        'meta': disk_entry.get('meta') or {},
+                        'engine': eng,
+                        'next_ep': disk_entry.get('next_ep') or {},
+                        'time': float(disk_entry.get('time') or now_t),
+                    }
+                    _PRELOADED_NEXT_EPISODE_CACHE[ck] = hydrated
+                    return hydrated
+        except Exception as _le:
+            xbmc.log("Multi Bridge Pipeline: error leyendo precarga desde disco: %s" % str(_le), xbmc.LOGDEBUG)
+    return None
+
+
 def _start_next_episode_preloader(meta, my_token):
     """Wrapper de compatibilidad: redirige al pipeline unificado de dos fases."""
     _start_playback_background_pipeline(meta, my_token)
 
 def _play_preloaded_episode(preloaded):
     """Reproduce instantáneamente el siguiente episodio usando los enlaces precargados.
-    Intenta reproducir los 3 enlaces uno por uno si alguno falla, supervisando la reproducción
+    Intenta reproducir los enlaces precargados uno por uno si alguno falla, supervisando la reproducción
     y aplicando todos los metadatos necesarios para Trakt, TMDb Helper y el reproductor."""
     links = [
         l for l in preloaded.get('links', [])
@@ -15467,14 +15716,17 @@ def _play_preloaded_episode(preloaded):
         return False
 
     player = xbmc.Player()
+    prev_file = ''
     try:
-        if player.isPlayingVideo():
-            # Limpiar resume del episodio anterior para que no aparezca en "Continuar viendo"
-            _clear_playing_episode_resume()
-            player.stop()
+        if player.isPlaying():
+            prev_file = player.getPlayingFile() or ''
+    except Exception:
+        prev_file = ''
+    try:
+        if player.isPlayingVideo() or xbmc.getCondVisibility("Player.HasMedia"):
+            _stop_player_cleanly(player)
     except Exception:
         pass
-    xbmc.sleep(250)
 
     ep_label = 'S%02dE%02d' % (int(next_ep.get('season') or meta.get('season') or 1),
                                int(next_ep.get('episode') or meta.get('episode') or 1))
@@ -15521,7 +15773,8 @@ def _play_preloaded_episode(preloaded):
         srv = _get_link_server_name(lnk)
         xbmc.log("Multi Bridge Instant Play: Probando enlace [%d/%d] (%s)..." % (idx+1, len(links), srv), xbmc.LOGINFO)
 
-        ok, li = _resolve_link_to_listitem(lnk, engine, matched_item)
+        with silenced_dialogs():
+            ok, li = _resolve_link_to_listitem(lnk, engine, matched_item)
         if not ok or not li:
             xbmc.log("Multi Bridge Instant Play: Enlace %d (%s) no resolvió URL" % (idx+1, srv), xbmc.LOGWARNING)
             continue
@@ -15536,8 +15789,19 @@ def _play_preloaded_episode(preloaded):
             xbmc.log("Multi Bridge Instant Play: Enlace %d (%s) URL vacía" % (idx+1, srv), xbmc.LOGWARNING)
             continue
 
+        media_key = _get_media_key(meta, lnk)
         try:
             media_url = _ensure_playback_headers_on_item(li, server_name=srv, page_url=getattr(lnk, 'url', '') or '') or li.getPath() or media_url
+            _BG_TASK_ABORT_EVENT.clear()
+            try:
+                _w_ip = xbmcgui.Window(10000)
+                _w_ip.setProperty('MultiBridge.ActivePlaybackMeta', json.dumps(meta))
+                _w_ip.setProperty('MultiBridge.ActivePlaybackTime', str(time.time()))
+                _w_ip.setProperty('BridgeMulti.HotSwitching', 'true')
+                _w_ip.setProperty('BridgeMulti.CurrentMediaKey', str(media_key or ''))
+                _w_ip.clearProperty('MultiBridge.IsTorrentPlayback')
+            except Exception:
+                pass
             sync_tmdbhelper_playerstring(meta)
             set_listitem_info(li, meta=meta)
             player.play(media_url, li)
@@ -15545,12 +15809,30 @@ def _play_preloaded_episode(preloaded):
             xbmc.log("Multi Bridge Instant Play: error en player.play: %s" % str(pe), xbmc.LOGWARNING)
             continue
 
-        started = _wait_for_playback_progress(player=player, mon=xbmc.Monitor(), timeout=12.0, seek_to_time=0.0, server_name=srv)
+        started = _wait_for_playback_progress(
+            player=player,
+            mon=xbmc.Monitor(),
+            timeout=16.0,
+            seek_to_time=0.0,
+            server_name=srv,
+            ignore_file=prev_file or None,
+        )
 
         if started:
             xbmc.log("Multi Bridge Instant Play: ¡Reproducción exitosa en enlace %d (%s)!" % (idx+1, srv), xbmc.LOGINFO)
+            try:
+                xbmcgui.Window(10000).clearProperty('BridgeMulti.SwitchingNextEpisode')
+            except Exception:
+                pass
+            try:
+                _tid_clr = str(meta.get('tmdb') or meta.get('tmdb_id') or '')
+                _ck_clr = '%s_S%02dE%02d' % (_tid_clr, int(next_ep.get('season') or meta.get('season') or 0), int(next_ep.get('episode') or meta.get('episode') or 0))
+                if _tid_clr:
+                    _PRELOADED_NEXT_EPISODE_CACHE.pop(_ck_clr, None)
+                    _save_preloaded_next_ep_disk(_ck_clr, None)
+            except Exception:
+                pass
             sync_tmdbhelper_playerstring(meta)
-            media_key = _get_media_key(meta, lnk)
             _save_active_link_identity(lnk, media_key=media_key, fallback_idx=idx)
             start_playback_monitor(media_key, title_str=meta.get('title', ''), current_link_index=idx, meta=meta)
             # Limpiar bandera de diálogo activo ANTES de bloquear en wait_for_playback_monitor,
@@ -15561,7 +15843,11 @@ def _play_preloaded_episode(preloaded):
             wait_for_playback_monitor()
             return True
         else:
-            xbmc.log("Multi Bridge Instant Play: Enlace %d (%s) no arrancó dentro de 10s. Deteniendo..." % (idx+1, srv), xbmc.LOGWARNING)
+            xbmc.log("Multi Bridge Instant Play: Enlace %d (%s) no arrancó dentro de timeout. Deteniendo..." % (idx+1, srv), xbmc.LOGWARNING)
+            try:
+                xbmc.executebuiltin('Dialog.Close(okdialog,true)')
+            except Exception:
+                pass
             _stop_player_cleanly(player)
 
     xbmc.log("Multi Bridge Instant Play: Los enlaces precargados no pudieron iniciar reproducción", xbmc.LOGWARNING)
@@ -15742,10 +16028,10 @@ def _play_next_episode(meta, next_ep):
         next_e = next_ep.get('episode')
         ep_title = next_ep.get('title') or ''
 
-        # Comprobar si hay enlaces precargados en memoria para este episodio
+        # Comprobar si hay enlaces precargados en memoria o disco para este episodio
         if tmdb_id and next_s is not None and next_e is not None:
             cache_key = '%s_S%02dE%02d' % (str(tmdb_id), int(next_s), int(next_e))
-            preloaded = _PRELOADED_NEXT_EPISODE_CACHE.get(cache_key)
+            preloaded = _load_preloaded_next_ep(cache_key)
             if preloaded and preloaded.get('links'):
                 valid_instant = [
                     l for l in preloaded.get('links', [])
@@ -15908,8 +16194,8 @@ class _PausePromptDialog(xbmcgui.WindowXMLDialog):
             next_e = self.next_ep.get('episode')
             if tmdb_id and next_s is not None and next_e is not None:
                 cache_key = '%s_S%02dE%02d' % (tmdb_id, int(next_s), int(next_e))
-                if cache_key in _PRELOADED_NEXT_EPISODE_CACHE:
-                    entry = _PRELOADED_NEXT_EPISODE_CACHE[cache_key]
+                entry = _load_preloaded_next_ep(cache_key)
+                if entry:
                     valid_instant = [
                         l for l in (entry.get('links') or [])
                         if not _is_torrent_link(l) and not _is_web_captcha_server(_get_link_server_name(l), l)
@@ -17984,6 +18270,11 @@ def main():
         w_ne = xbmcgui.Window(10000)
         raw_ne = w_ne.getProperty('BridgeMulti.PendingNextEpisode') or ''
         w_ne.clearProperty('BridgeMulti.PendingNextEpisode')
+        prev_mk = w_ne.getProperty('BridgeMulti.CurrentMediaKey') or ''
+        try:
+            w_ne.setProperty('BridgeMulti.SwitchingNextEpisode', str(time.time() + 20.0))
+        except Exception:
+            pass
         try:
             next_ep_info = json.loads(raw_ne) if raw_ne else None
         except Exception:
@@ -17992,7 +18283,10 @@ def main():
         if next_ep_info and c_meta:
             _begin_playback_transition()
             try:
+                _set_global_monitor_token('next_ep_switch_' + str(time.time()))
+                _clear_episode_resume_state(meta=c_meta, media_key=prev_mk)
                 _prepare_clean_switch_transition()
+                _clear_episode_resume_state(meta=c_meta, media_key=prev_mk)
                 _play_next_episode(c_meta, next_ep_info)
             finally:
                 _end_playback_transition()
@@ -18407,6 +18701,9 @@ def main():
                     xbmcgui.Window(10000).setProperty("bridge.autoplay_canceled", "")
                     xbmc.log("Multi Bridge: autoplay cancelado por el usuario, saliendo limpiamente sin notificaciones.", xbmc.LOGINFO)
                     _dismiss_plugin_handle(handle, wait_ms=200)
+                    return
+
+                if _NO_LINKS_SIGNALED:
                     return
 
                 # Autoplay no encontró ningún enlace reproducible.

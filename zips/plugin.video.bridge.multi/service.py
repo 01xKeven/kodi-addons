@@ -923,13 +923,39 @@ def run_service():
                     _no_links_dialog_ts[0] = _time.time()
 
                     def _show_no_links_dialog(_active_flag=_no_links_dialog_active):
+                        import threading as _th_ok
+                        _ok_stop = _th_ok.Event()
                         try:
-                            # Cerrar el okdialog de Kodi primero — sin miedo porque nuestra
-                            # ventana personalizada tiene su propio ID distinto a 12002.
+                            # Cerrar el okdialog de Kodi primero y también vigilar durante ~2.5s por si
+                            # Kodi C++ (CApplicationPlay::ResolvePath) lo abre 20-300ms DESPUÉS que no_links.xml.
+                            # Nuestro dialogo tiene su propio ID distinto a 12002 (okdialog), así que nunca se cierra.
+                            def _suppress_kodi_okdialog():
+                                _deadline = _time.time() + 2.8
+                                _closed_once = False
+                                while not _ok_stop.is_set() and _time.time() < _deadline:
+                                    try:
+                                        if xbmc.getCondVisibility("Window.IsVisible(okdialog)") or xbmc.getCondVisibility("Window.IsVisible(12002)"):
+                                            xbmc.executebuiltin('Dialog.Close(okdialog,true)')
+                                            xbmc.executebuiltin('Dialog.Close(12002,true)')
+                                            _closed_once = True
+                                        if xbmc.getCondVisibility("Window.IsVisible(busydialog)") or xbmc.getCondVisibility("Window.IsVisible(busydialognocancel)"):
+                                            xbmc.executebuiltin('Dialog.Close(busydialog,true)')
+                                            xbmc.executebuiltin('Dialog.Close(busydialognocancel,true)')
+                                        if _closed_once:
+                                            xbmc.executebuiltin('SetFocus(300)')
+                                            _closed_once = False
+                                    except Exception:
+                                        pass
+                                    _ok_stop.wait(0.025)
+
                             try: xbmc.executebuiltin('Dialog.Close(okdialog,true)')
                             except: pass
                             try: xbmc.executebuiltin('Dialog.Close(busydialog,true)')
                             except: pass
+                            try: xbmc.executebuiltin('Dialog.Close(busydialognocancel,true)')
+                            except: pass
+
+                            _th_ok.Thread(target=_suppress_kodi_okdialog, daemon=True, name='BridgeOkSuppressor').start()
 
                             _title   = _w.getProperty('BridgeMulti.NoLinksTitle') or ''
                             _poster  = _w.getProperty('BridgeMulti.NoLinksPoster') or ''
@@ -946,6 +972,7 @@ def run_service():
                         except Exception as _ex:
                             xbmc.log('BridgeMulti Service: error dialog sin resultados: ' + str(_ex), xbmc.LOGWARNING)
                         finally:
+                            _ok_stop.set()
                             _active_flag[0] = False
 
                     import threading as _t
