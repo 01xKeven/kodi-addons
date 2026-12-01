@@ -426,8 +426,6 @@ class _Video(_ListItem):
         return self.params
 
     def finalise_context_menu(self):
-        if not self.is_folder and self.params.get('info') == 'play':
-            self.context_menu.insert(0, self.context_menu_selectplayer)
         return super().finalise_context_menu()
 
     @property
@@ -470,7 +468,6 @@ class _Movie(_Video):
         return try_int(self.infolabels.get('playcount'), fallback=None)
 
     def finalise_context_menu(self):
-        self.context_menu.append(self.context_menu_choosedefault)
         return super().finalise_context_menu()
 
 
@@ -549,7 +546,6 @@ class _Tvshow(_Video):
         return self.params
 
     def finalise_context_menu(self):
-        self.context_menu.append(self.context_menu_choosedefault)
         return super().finalise_context_menu()
 
 
@@ -682,7 +678,6 @@ class _Episode(_Video):
         return params
 
     def finalise_context_menu(self):
-        self.context_menu.append(self.context_menu_choosedefault)
         return super().finalise_context_menu()
 
         # if (self.parent_params.get('info') == 'library_nextaired'

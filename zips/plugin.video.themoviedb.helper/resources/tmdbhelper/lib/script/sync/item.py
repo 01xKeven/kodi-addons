@@ -322,7 +322,10 @@ class ItemSync:
     def display_dialog(self):
         if not self.dialog_message:
             return
-        Dialog().ok(self.dialog_header, self.dialog_message)
+        from xbmcgui import NOTIFICATION_ERROR, NOTIFICATION_INFO
+        msg = ' - '.join(line.strip() for line in str(self.dialog_message).splitlines() if line.strip())
+        icon = NOTIFICATION_INFO if self.is_successful_sync else NOTIFICATION_ERROR
+        Dialog().notification(str(self.dialog_header or 'Trakt'), msg, icon=icon, time=4000)
 
     def sync(self):
         self.display_dialog()

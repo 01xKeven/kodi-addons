@@ -24,7 +24,8 @@ class ItemComments(ItemSync):
     def select_comment(self):
         """ Get a comment from a list of comments """
         if not self.itemlist:
-            Dialog().ok(get_localized(32305), get_localized(32306))
+            from xbmcgui import NOTIFICATION_INFO
+            Dialog().notification(get_localized(32305), get_localized(32306), icon=NOTIFICATION_INFO, time=3500)
             return
         x = Dialog().select(get_localized(32305), self.itemlist)
         if x != -1:

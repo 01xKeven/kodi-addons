@@ -37,10 +37,12 @@ class ItemUserList(ItemSync):
         if self.remove:
             return get_infolabel("ListItem.Property(param.list_id)")
         if self.lists is None:  # No API credentials
-            Dialog().ok('MDbList', f'{get_localized(32516)}\n{get_localized(32517)}')
+            from xbmcgui import NOTIFICATION_WARNING
+            Dialog().notification('MDbList', f'{get_localized(32516)} - {get_localized(32517)}', icon=NOTIFICATION_WARNING, time=4000)
             return
         if not self.lists:  # No static lists
-            Dialog().ok('MDbList', get_localized(32518))
+            from xbmcgui import NOTIFICATION_INFO
+            Dialog().notification('MDbList', get_localized(32518), icon=NOTIFICATION_INFO, time=3500)
             return
         names = [i.get('name', '') for i in self.lists]
         x = Dialog().select(get_localized(32133), names)
