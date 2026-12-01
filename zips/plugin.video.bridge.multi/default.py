@@ -8337,9 +8337,31 @@ class _AutoplayProgressWindow(xbmcgui.WindowXMLDialog):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.is_canceled = False
+        self._closed = False
+        self._close_lock = threading.Lock()
         self._last_toggle_time = 0
 
+    def _safe_close(self):
+        with self._close_lock:
+            if self._closed:
+                return
+            self._closed = True
+        try:
+            self.close()
+        except Exception:
+            pass
+
+    def _mark_canceled(self):
+        self.is_canceled = True
+        try:
+            xbmcgui.Window(10000).setProperty("bridge.autoplay_canceled", "true")
+        except Exception:
+            pass
+        self._safe_close()
+
     def _update_autoplay_ui(self, is_active=None):
+        if self._closed:
+            return
         try:
             if is_active is None:
                 is_active = (_bridge_addon.getSetting('autoplay_enabled') == 'true')
@@ -8359,6 +8381,8 @@ class _AutoplayProgressWindow(xbmcgui.WindowXMLDialog):
         _handle_autoplay_toggle_event(self)
 
     def onInit(self):
+        if self._closed:
+            return
         self.is_canceled = False
         self._update_autoplay_ui()
         try:
@@ -8375,11 +8399,8 @@ class _AutoplayProgressWindow(xbmcgui.WindowXMLDialog):
     def onAction(self, action):
         try:
             aid = action.getId() if hasattr(action, 'getId') else action
-            if aid in (9, 10, 92, 110, 13, 216, 247):
-                self.is_canceled = True
-                try: xbmcgui.Window(10000).setProperty("bridge.autoplay_canceled", "true")
-                except: pass
-                self.close()
+            if aid in (9, 10, 92, 101, 110, 13, 216, 247):
+                self._mark_canceled()
                 return
         except Exception:
             pass
@@ -8388,10 +8409,7 @@ class _AutoplayProgressWindow(xbmcgui.WindowXMLDialog):
         if control_id == self.AUTOPLAY_BTN:
             return
         if control_id == self.CANCEL_BTN:
-            self.is_canceled = True
-            try: xbmcgui.Window(10000).setProperty("bridge.autoplay_canceled", "true")
-            except: pass
-            self.close()
+            self._mark_canceled()
 
     def onControl(self, control):
         cid = None
@@ -8400,10 +8418,7 @@ class _AutoplayProgressWindow(xbmcgui.WindowXMLDialog):
         if cid == self.AUTOPLAY_BTN:
             return
         if cid == self.CANCEL_BTN:
-            self.is_canceled = True
-            try: xbmcgui.Window(10000).setProperty("bridge.autoplay_canceled", "true")
-            except: pass
-            self.close()
+            self._mark_canceled()
 
 
 class _AutoplayProgressDialog(object):
@@ -8417,6 +8432,8 @@ class _AutoplayProgressDialog(object):
         self.meta = meta or {}
         self._dlg = None
         self._canceled = False
+        self._lock = threading.Lock()
+        self._watcher_stop = False
 
         # Extraer temporada y episodio con resolución jerárquica
         s_val = season
@@ -8481,12 +8498,15 @@ class _AutoplayProgressDialog(object):
             def _steal_focus_rad(d=self._dlg):
                 for _ms in (0.04, 0.12, 0.25):
                     time.sleep(_ms)
+                    if not d or getattr(d, 'is_canceled', False) or getattr(d, '_closed', False):
+                        return
                     try:
-                        if d and not getattr(d, 'is_canceled', False):
-                            d.setFocusId(200)
-                            btn = d.getControl(200)
-                            if btn: d.setFocus(btn)
+                        d.setFocusId(200)
+                        btn = d.getControl(200)
+                        if btn and not getattr(d, '_closed', False): d.setFocus(btn)
                     except: pass
+                    if getattr(d, 'is_canceled', False) or getattr(d, '_closed', False):
+                        return
                     try: xbmc.executebuiltin("SetFocus(200)")
                     except: pass
             threading.Thread(target=_steal_focus_rad, daemon=True).start()
@@ -8496,6 +8516,8 @@ class _AutoplayProgressDialog(object):
             self._dlg.create(heading or "Multi Bridge", line1, line2, line3)
 
     def set_episode(self, season=None, episode=None):
+        if self._canceled:
+            return
         try:
             if season is not None and episode is not None:
                 s_int = int(str(season).strip())
@@ -8507,6 +8529,8 @@ class _AutoplayProgressDialog(object):
             pass
 
     def set_stream_info(self, server="", quality="", language="", channel="", status=""):
+        if self._canceled:
+            return
         try:
             if server: self._set_prop("bridge.autoplay_server", _safe_str(server).upper())
             if quality: self._set_prop("bridge.autoplay_quality", _safe_str(quality).upper())
@@ -8517,15 +8541,17 @@ class _AutoplayProgressDialog(object):
             pass
 
     def update(self, pct, message=""):
-        if not self._dlg:
-            return
-        if isinstance(self._dlg, xbmcgui.DialogProgress):
-            try: self._dlg.update(int(pct), message or "")
+        with self._lock:
+            dlg = self._dlg
+            if not dlg or self._canceled or getattr(dlg, '_closed', False):
+                return
+        if isinstance(dlg, xbmcgui.DialogProgress):
+            try: dlg.update(int(pct), message or "")
             except: pass
             return
 
         try:
-            p_ctrl = self._dlg.getControl(20)
+            p_ctrl = dlg.getControl(20)
             if p_ctrl:
                 p_ctrl.setPercent(int(pct))
         except Exception:
@@ -8542,10 +8568,13 @@ class _AutoplayProgressDialog(object):
             win = xbmcgui.Window(10000)
             mon = xbmc.Monitor()
             while not getattr(self, '_watcher_stop', False) and not getattr(self, '_canceled', False) and not mon.abortRequested() and not _BG_TASK_ABORT_EVENT.is_set():
+                dlg = self._dlg
+                if not dlg or getattr(dlg, 'is_canceled', False) or getattr(dlg, '_closed', False):
+                    break
                 try:
                     if win.getProperty("bridge.autoplay_toggle_click") == "true":
                         win.setProperty("bridge.autoplay_toggle_click", "")
-                        _handle_autoplay_toggle_event(self._dlg)
+                        _handle_autoplay_toggle_event(dlg)
                 except Exception:
                     pass
                 if mon.waitForAbort(0.05) or _BG_TASK_ABORT_EVENT.is_set():
@@ -8557,27 +8586,42 @@ class _AutoplayProgressDialog(object):
     def iscanceled(self):
         if self._canceled:
             return True
-        if self._dlg:
-            if isinstance(self._dlg, xbmcgui.DialogProgress):
-                return self._dlg.iscanceled()
-            if getattr(self._dlg, "is_canceled", False):
+        dlg = self._dlg
+        if dlg:
+            if isinstance(dlg, xbmcgui.DialogProgress):
+                try:
+                    if dlg.iscanceled():
+                        self._canceled = True
+                        return True
+                except Exception:
+                    pass
+            elif getattr(dlg, "is_canceled", False):
                 self._canceled = True
                 return True
-        prop = xbmcgui.Window(10000).getProperty("bridge.autoplay_canceled")
-        if prop == "true":
-            self._canceled = True
-            return True
+        try:
+            if xbmcgui.Window(10000).getProperty("bridge.autoplay_canceled") == "true":
+                self._canceled = True
+                return True
+        except Exception:
+            pass
         return False
 
     def close(self):
         self._watcher_stop = True
-        if self._dlg:
+        was_canceled = self.iscanceled()
+        with self._lock:
+            dlg = self._dlg
+            self._dlg = None
+        if dlg:
             try:
-                self._dlg.close()
+                if hasattr(dlg, '_safe_close'):
+                    dlg._safe_close()
+                else:
+                    dlg.close()
             except Exception:
                 pass
-            self._dlg = None
-        self._set_prop("bridge.autoplay_canceled", "false")
+        if not was_canceled:
+            self._set_prop("bridge.autoplay_canceled", "false")
 
 
 def _run_parallel_search_impl(engine='alfa'):
@@ -10975,6 +11019,56 @@ def _stop_player_cleanly(player=None):
     xbmc.sleep(250)
 
 
+def _abort_autoplay_playback(player=None, p_dialog=None, play_dispatch_ts=0.0):
+    """Detiene de forma segura la carga/reproducción cuando el usuario pulsa Cancelar.
+
+    Evita doble cierre de WindowXMLDialog y evita Race/AppHang en CVideoPlayer::OpenFile
+    esperando brevemente a que Kodi registre el ítem recién enviado antes de detenerlo.
+    """
+    _BG_TASK_ABORT_EVENT.set()
+    try:
+        abort_all_network_sockets()
+    except Exception:
+        pass
+    try:
+        xbmcgui.Window(10000).setProperty("bridge.autoplay_canceled", "true")
+    except Exception:
+        pass
+    if p_dialog:
+        try:
+            p_dialog._canceled = True
+            p_dialog.close()
+        except Exception:
+            pass
+
+    if player is None:
+        player = xbmc.Player()
+    mon = xbmc.Monitor()
+
+    # Si setResolvedUrl/player.play se envió hace <0.6s, esperar un máximo breve
+    # a que Kodi inicie CVideoPlayer antes de emitir stop(), evitando que arranque después.
+    if play_dispatch_ts > 0:
+        deadline = play_dispatch_ts + 0.6
+        while time.time() < deadline and not mon.abortRequested():
+            try:
+                if player.isPlaying() or xbmc.getCondVisibility("Player.HasMedia"):
+                    break
+            except Exception:
+                break
+            if mon.waitForAbort(0.05):
+                break
+
+    _stop_player_cleanly(player)
+    try:
+        xbmc.executebuiltin('Dialog.Close(okdialog,true)')
+    except Exception:
+        pass
+    try:
+        xbmcgui.Window(10000).clearProperty('bridge.in_autoplay')
+    except Exception:
+        pass
+
+
 _HANDLE_RESOLVED = False
 _NO_LINKS_SIGNALED = False
 
@@ -11050,7 +11144,7 @@ def _absorb_plugin_handle(handle, wait_ms=250):
     xbmc.sleep(int(wait_ms))
 
 
-def _wait_for_playback_progress(player=None, mon=None, timeout=12.0, seek_to_time=0.0, server_name="", ignore_file=None):
+def _wait_for_playback_progress(player=None, mon=None, timeout=12.0, seek_to_time=0.0, server_name="", ignore_file=None, cancel_check=None):
     """Espera a que Kodi inicie la reproducción y verifica PROGRESIÓN REAL de reloj/fotogramas.
 
     Protege contra falsos positivos donde `player.isPlayingVideo()` devuelve True pero el
@@ -11058,13 +11152,21 @@ def _wait_for_playback_progress(player=None, mon=None, timeout=12.0, seek_to_tim
     o FFmpeg/XAudio colgado en Windows, reloj estancado en 0.0s sin fotogramas ni audio válido).
 
     Retorna True solo si el vídeo arranca y el reloj de reproducción avanza efectivamente.
-    Retorna False si expira el tiempo, se abre diálogo de error de Kodi, el reproductor cae,
-    o el tiempo se queda estancado (codec freeze).
+    Retorna False si expira el tiempo, el usuario cancela, se abre diálogo de error de Kodi,
+    el reproductor cae, o el tiempo se queda estancado (codec freeze).
     """
     if player is None:
         player = xbmc.Player()
     if mon is None:
         mon = xbmc.Monitor()
+
+    def _is_canceled_now():
+        if cancel_check:
+            try:
+                return bool(cancel_check())
+            except Exception:
+                return False
+        return False
 
     t_start = time.time()
     is_manual_switch = (server_name == "ManualSwitch")
@@ -11074,7 +11176,7 @@ def _wait_for_playback_progress(player=None, mon=None, timeout=12.0, seek_to_tim
     idle_count = 0
 
     while time.time() - t_start < effective_timeout:
-        if mon.abortRequested():
+        if mon.abortRequested() or _is_canceled_now():
             return False
 
         # Detección de diálogo modal de Kodi -> esperar a que el usuario lo cierre (nunca cerrarlo por código)
@@ -11091,7 +11193,8 @@ def _wait_for_playback_progress(player=None, mon=None, timeout=12.0, seek_to_tim
                 except Exception:
                     _cur_pf = ''
                 if _cur_pf and _cur_pf == ignore_file and (time.time() - t_start) < 3.5:
-                    xbmc.sleep(100)
+                    if mon.waitForAbort(0.1) or _is_canceled_now():
+                        return False
                     continue
             # STREAM ABIERTO: Verificar avance real del reloj de reproducción
             t_first_playing = time.time()
@@ -11105,7 +11208,7 @@ def _wait_for_playback_progress(player=None, mon=None, timeout=12.0, seek_to_tim
             cur_t = -1.0
 
             while (time.time() - t_chk_start) < max_stall_time and (time.time() - t_first_playing) < max_abs_stall_time:
-                if mon.abortRequested():
+                if mon.abortRequested() or _is_canceled_now():
                     return False
                 if _is_kodi_modal_dialog_open():
                     _wait_for_kodi_modal_dialog_to_dismiss(max_wait=3600.0)
@@ -11140,7 +11243,8 @@ def _wait_for_playback_progress(player=None, mon=None, timeout=12.0, seek_to_tim
                 except Exception:
                     pass
 
-                xbmc.sleep(150)
+                if mon.waitForAbort(0.1) or _is_canceled_now():
+                    return False
 
             # Si el bucle de verificación de progreso expiró sin avance real:
             xbmc.log("Multi Bridge Watchdog: fallo de decodificación o freeze de códec detectado (isPlayingVideo=True pero getTime()=%.2fs tras %.1fs) [%s]" % (
@@ -11175,7 +11279,7 @@ def _wait_for_playback_progress(player=None, mon=None, timeout=12.0, seek_to_tim
                 xbmc.log("Multi Bridge Watchdog: stream se detuvo prematuramente (EOF/fallo demuxer) [%s]" % server_name, xbmc.LOGINFO)
                 return False
 
-        if mon.waitForAbort(0.2):
+        if mon.waitForAbort(0.1) or _is_canceled_now():
             return False
 
     return False
@@ -11657,25 +11761,6 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                     cached_failed_urls.add(cand_u_key)
                     continue
 
-                if p_dialog_c:
-                    q_show = _format_quality(cand)
-                    lang_fmt = _format_language(cand)
-                    try:
-                        p_dialog_c.set_stream_info(
-                            server=srv_name,
-                            quality=q_show or '1080p',
-                            language=lang_fmt or 'Latino',
-                            channel='',
-                            status='Iniciando reproducción...'
-                        )
-                        p_dialog_c.update(100)
-                    except Exception: pass
-                    try: p_dialog_c.close(); del p_dialog_c
-                    except: pass
-                    p_dialog_c = None
-                    try: xbmc.executebuiltin('Dialog.Close(progressdialog,true)')
-                    except: pass
-
                 if cached_item:
                     _enrich_link_metadata(cand, meta, cached_item)
                 media_key = _get_media_key(meta, cand)
@@ -11694,13 +11779,31 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                             t_title = meta.get('title') or getattr(cached_item, 'title', '') or 'este video'
                             ans = _ask_resume_dialog(t_title, time_str, media_key=media_key)
                             if ans == 'cancel':
-                                xbmcgui.Window(10000).setProperty("bridge.autoplay_canceled", "true")
+                                _abort_autoplay_playback(player, p_dialog_c)
                                 _dismiss_plugin_handle(handle, wait_ms=200)
                                 return False
                             elif ans == 'resume':
                                 seek_to_time = r_time
                             elif ans == 'restart':
                                 seek_to_time = 0
+
+                if p_dialog_c:
+                    q_show = _format_quality(cand)
+                    lang_fmt = _format_language(cand)
+                    try:
+                        p_dialog_c.set_stream_info(
+                            server=srv_name,
+                            quality=q_show or '1080p',
+                            language=lang_fmt or 'Latino',
+                            channel='',
+                            status='Cargando video...'
+                        )
+                        p_dialog_c.update(100, 'Cargando video...')
+                    except Exception: pass
+                    if p_dialog_c.iscanceled():
+                        _abort_autoplay_playback(player, p_dialog_c)
+                        _dismiss_plugin_handle(handle, wait_ms=200)
+                        return False
 
                 sync_tmdbhelper_playerstring(meta)
                 set_listitem_info(li, meta=meta)
@@ -11715,6 +11818,7 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                 cached_play_attempts += 1
                 xbmc.log("Multi Bridge Fast Autoplay: ¡Iniciando reproducción instantánea desde CACHÉ con %s! (intento %d/%d)" % (
                     srv_name, cached_play_attempts, max_cached_play_attempts), xbmc.LOGINFO)
+                play_dispatch_ts = time.time()
                 if not handle_absorbed and _resolve_plugin_handle(handle, li):
                     handle_absorbed = True
                 else:
@@ -11731,12 +11835,25 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                     player=player, mon=mon,
                     timeout=watchdog_timeout,
                     seek_to_time=seek_to_time,
-                    server_name=srv_name
+                    server_name=srv_name,
+                    cancel_check=(p_dialog_c.iscanceled if p_dialog_c else None)
                 )
                 if mon.abortRequested():
+                    try:
+                        if p_dialog_c: p_dialog_c.close()
+                    except Exception: pass
                     return True
 
+                if p_dialog_c and p_dialog_c.iscanceled():
+                    xbmc.log("Multi Bridge Fast Autoplay (Caché): usuario canceló durante Cargando video [%s]" % srv_name, xbmc.LOGINFO)
+                    _abort_autoplay_playback(player, p_dialog_c, play_dispatch_ts=play_dispatch_ts)
+                    return False
+
                 if video_started and player.isPlayingVideo() and not _is_kodi_modal_dialog_open():
+                    if p_dialog_c:
+                        try: p_dialog_c.close()
+                        except Exception: pass
+                        p_dialog_c = None
                     xbmc.log("Multi Bridge Fast Autoplay: ¡Reproducción desde caché confirmada [%s]!" % srv_name, xbmc.LOGINFO)
                     try: setattr(cand, '_bridge_verified', True)
                     except Exception: pass
@@ -12259,6 +12376,7 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
         except Exception:
             pass
     player = xbmc.Player()
+    play_dispatch_ts = time.time()
     if not _resolve_plugin_handle(handle, fast_li):
         player.play(fast_url, fast_li)
 
@@ -12294,13 +12412,13 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
 
         active_srv_name = _get_link_server_name(active_link)
 
-        # Usar watchdog con verificación de progreso real de reloj
-        # (protege contra freeze de códec en cualquier SO donde isPlayingVideo()=True pero getTime() no avanza)
+        # Usar watchdog con verificación de progreso real de reloj y cancelación inmediata
         video_started = _wait_for_playback_progress(
             player=player, mon=mon,
             timeout=watchdog_timeout,
             seek_to_time=seek_to_time,
-            server_name=active_srv_name
+            server_name=active_srv_name,
+            cancel_check=(p_dialog.iscanceled if p_dialog else None)
         )
         user_aborted = mon.abortRequested()
 
@@ -12309,6 +12427,11 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
             try: p_dialog.close()
             except Exception: pass
             return True
+
+        if p_dialog and p_dialog.iscanceled():
+            xbmc.log("Multi Bridge Fast Autoplay Watchdog: usuario canceló durante Cargando video [%s]" % active_srv_name, xbmc.LOGINFO)
+            _abort_autoplay_playback(player, p_dialog, play_dispatch_ts=play_dispatch_ts)
+            return False
 
         if video_started:
             xbmc.log("Multi Bridge Fast Autoplay Watchdog: ¡Reproducción confirmada con éxito [%s]!" % _get_link_server_name(active_link), xbmc.LOGINFO)
@@ -12377,10 +12500,16 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
         next_resolved_url = ''
 
         for cand in sorted_next:
+            if p_dialog and p_dialog.iscanceled():
+                _abort_autoplay_playback(player, p_dialog, play_dispatch_ts=play_dispatch_ts)
+                return False
             cand_key = _safe_str(getattr(cand, 'url', '')) or str(id(cand))
             tested_urls.add(cand_key)
             with silenced_dialogs():
                 ok, li = _resolve_link_to_listitem(cand, engine, matched_item_holder[0])
+            if p_dialog and p_dialog.iscanceled():
+                _abort_autoplay_playback(player, p_dialog, play_dispatch_ts=play_dispatch_ts)
+                return False
             if ok and li and li.getPath():
                 m_url = li.getPath()
                 is_ok, real_res = _check_stream_url_playable(m_url, server_name=_get_link_server_name(cand), timeout=3.0)
@@ -12443,10 +12572,17 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
             p_dialog.update(100, 'Cargando video...')
         except Exception:
             pass
+        if p_dialog and p_dialog.iscanceled():
+            _abort_autoplay_playback(player, p_dialog, play_dispatch_ts=play_dispatch_ts)
+            return False
+        play_dispatch_ts = time.time()
         player.play(next_resolved_url, next_resolved_li)
 
     # Si se agotaron los intentos sin exito, abrir lista de enlaces para el usuario y gestionar fallback
     if not player.isPlayingVideo():
+        if (p_dialog and p_dialog.iscanceled()) or xbmcgui.Window(10000).getProperty("bridge.autoplay_canceled") == "true":
+            _abort_autoplay_playback(player, p_dialog, play_dispatch_ts=play_dispatch_ts)
+            return False
         _BG_TASK_ABORT_EVENT.set()
         xbmc.log("Multi Bridge Fast Autoplay: ningun enlace arranco en autoplay rapido", xbmc.LOGINFO)
         # Cerrar ventana de autoplay antes de abrir la lista
@@ -12933,6 +13069,7 @@ def _try_play_cached_captcha_stream(cached_entry, meta, handle_id, seek_to_time=
         pass
     player = xbmc.Player()
     mon = xbmc.Monitor()
+    play_dispatch_ts = time.time()
     resolved = False
     try:
         if handle_id is not None and int(handle_id) >= 0 and not _HANDLE_RESOLVED:
@@ -12953,9 +13090,13 @@ def _try_play_cached_captcha_stream(cached_entry, meta, handle_id, seek_to_time=
         timeout=watchdog_timeout,
         seek_to_time=seek_to_time,
         server_name=srv_name,
+        cancel_check=lambda: xbmcgui.Window(10000).getProperty("bridge.autoplay_canceled") == "true",
     )
     if mon.abortRequested():
         return True
+    if xbmcgui.Window(10000).getProperty("bridge.autoplay_canceled") == "true":
+        _abort_autoplay_playback(player, play_dispatch_ts=play_dispatch_ts)
+        return False
     if video_started and player.isPlayingVideo() and not _is_kodi_modal_dialog_open():
         try:
             xbmc.executebuiltin('Dialog.Close(busydialog,true)')
