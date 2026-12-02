@@ -125,10 +125,10 @@ def delete_listdata(patterns=(), **kwargs):
             for pattern in patterns:
                 statement = f'DELETE FROM simplecache WHERE id LIKE "{pattern}"'
                 progress_dialog.update(statement)
-                database._execute_sql(statement)
+                database.execute_sql(statement)
             if not patterns:
                 statement = f'DELETE FROM simplecache'
                 progress_dialog.update(statement)
-                database._execute_sql(statement)
+                database.execute_sql(statement)
             progress_dialog.update('Vacuuming database...')
-            database._execute_sql('VACUUM')
+            database.execute_sql('VACUUM')
