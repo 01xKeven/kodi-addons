@@ -6,9 +6,6 @@ from xbmcgui import Window
 from xbmc import sleep, getInfoLabel, executebuiltin
 from xbmcvfs import translatePath, exists
 from xbmcaddon import Addon
-from modules.cpath_maker import remake_all_cpaths
-from modules.custom_actions import apply_saved_color
-from modules.backup_restore import enable_pre_config_home_menu_toggles
 
 # from modules.logger import logger
 
@@ -79,15 +76,13 @@ def check_for_update():
     missing_xml = generated_xml_missing()
     version_changed = stored_version != current_version
 
-    if missing_xml:
-        #enable_home_menu_toggles() # Enable menus
-        remake_all_cpaths(silent=True) # Remake menus/widgets
-        
-    if version_changed:
-        executebuiltin("Skin.SetString(installed_version,%s)" % current_version)
-        apply_saved_color(reload_skin=False) # Restore current colour scheme
-        #enable_home_menu_toggles() # Enable menus
-        remake_all_cpaths(silent=True) # Remake menus/widgets
+    if missing_xml or version_changed:
+        from modules.cpath_maker import remake_all_cpaths
+        if version_changed:
+            from modules.custom_actions import apply_saved_color
+            executebuiltin("Skin.SetString(installed_version,%s)" % current_version)
+            apply_saved_color(reload_skin=False)  # Restore current colour scheme
+        remake_all_cpaths(silent=True)  # Remake menus/widgets
 
 
 def set_current_profile(skin_id, current_profile):

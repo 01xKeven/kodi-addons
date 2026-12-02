@@ -1,13 +1,28 @@
+import os
+import sys
+if sys.platform == "win32":
+    import platform
+    if getattr(platform, "_uname_cache", None) is None:
+        try:
+            _wv = sys.getwindowsversion()
+            platform._uname_cache = platform.uname_result(
+                "Windows",
+                os.environ.get("COMPUTERNAME", ""),
+                str(_wv.major),
+                f"{_wv.major}.{_wv.minor}.{_wv.build}",
+                os.environ.get("PROCESSOR_ARCHITECTURE", "AMD64"),
+            )
+        except Exception:
+            pass
+
 import xbmc, xbmcgui, xbmcvfs
 import datetime as dt
 import sqlite3 as database
 import time
-import requests
 import json
 import re
 
 # logger = xbmc.log
-dialog = xbmcgui.Dialog()
 settings_path = xbmcvfs.translatePath(
     "special://profile/addon_data/script.fentastic.helper/"
 )
@@ -16,27 +31,36 @@ ratings_database_path = xbmcvfs.translatePath(
 )
 IMAGE_PATH = "special://home/addons/skin.fentastic/resources/rating_images/"
 
-
-def make_session(url="https://"):
-    session = requests.Session()
-    session.mount(url, requests.adapters.HTTPAdapter(pool_maxsize=100))
-    return session
-
-
 api_url = "https://mdblist.com/api/?apikey=%s&i=%s"
-session = make_session("https://www.mdblist.com/")
+_session = None
+
+
+def get_session():
+    global _session
+    if _session is None:
+        import requests
+        s = requests.Session()
+        s.mount("https://www.mdblist.com/", requests.adapters.HTTPAdapter(pool_maxsize=16))
+        s.mount("https://mdblist.com/", requests.adapters.HTTPAdapter(pool_maxsize=16))
+        _session = s
+    return _session
 
 
 class MDbListAPI:
     last_checked_imdb_id = None
 
     def __init__(self):
+        self.dbcon = None
+        self.dbcur = None
         self.connect_database()
 
     def connect_database(self):
         if not xbmcvfs.exists(settings_path):
             xbmcvfs.mkdir(settings_path)
         self.dbcon = database.connect(ratings_database_path, timeout=60)
+        self.dbcon.execute("PRAGMA journal_mode=WAL")
+        self.dbcon.execute("PRAGMA synchronous=NORMAL")
+        self.dbcon.execute("PRAGMA temp_store=MEMORY")
         self.dbcon.execute(
             """
         CREATE TABLE IF NOT EXISTS ratings (
@@ -47,6 +71,23 @@ class MDbListAPI:
         """
         )
         self.dbcur = self.dbcon.cursor()
+
+    def close(self):
+        try:
+            if self.dbcur is not None:
+                self.dbcur.close()
+                self.dbcur = None
+        except Exception:
+            pass
+        try:
+            if self.dbcon is not None:
+                self.dbcon.close()
+                self.dbcon = None
+        except Exception:
+            pass
+
+    def __del__(self):
+        self.close()
 
     def datetime_workaround(self, data, str_format):
         try:
@@ -101,7 +142,10 @@ class MDbListAPI:
 
     def get_result(self, imdb_id, api_key):
         url = api_url % (api_key, imdb_id)
-        response = requests.get(url)
+        try:
+            response = get_session().get(url, timeout=6)
+        except Exception:
+            return {}
         if response.status_code != 200:
             return {}
         json_data = response.json()
@@ -202,4 +246,4 @@ def set_api_key():
     if keyboard.isConfirmed() and keyboard.getText():
         xbmc.executebuiltin(f"Skin.SetString(mdblist_api_key,{keyboard.getText()})")
         from modules.custom_actions import addon_icon
-        dialog.notification('FENtastic Plus', 'mdblist API key set!', addon_icon, 3000)
+        xbmcgui.Dialog().notification('FENtastic Plus', 'mdblist API key set!', addon_icon, 3000)

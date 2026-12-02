@@ -40,6 +40,18 @@ def routing():
 
         return exec("actions.%s(params)" % mode.split(".")[1])
 
+    if mode == "home_startup":
+        skin_id = _get("skin_id") or "skin.fentastic"
+        from modules.version_monitor import check_for_update, check_for_profile_change
+        from modules.cpath_maker import starting_widgets
+        from modules.custom_actions import modify_keymap
+
+        check_for_update()
+        check_for_profile_change(skin_id)
+        starting_widgets()
+        modify_keymap()
+        return
+
     if mode == "check_for_update":
         from modules.version_monitor import check_for_update
 
