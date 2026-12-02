@@ -75,6 +75,13 @@ def check_for_update():
 
     missing_xml = generated_xml_missing()
     version_changed = stored_version != current_version
+    needs_seed = not xbmc.getCondVisibility("Skin.HasSetting(DefaultCPathsSeeded)")
+
+    if needs_seed:
+        from modules.cpath_maker import ensure_default_cpaths_seeded
+        seeded = ensure_default_cpaths_seeded()
+        if seeded:
+            missing_xml = True
 
     if missing_xml or version_changed:
         from modules.cpath_maker import remake_all_cpaths

@@ -476,7 +476,7 @@ provider-name="jurialmunkey, 01xKeven">
         </assets>
     </extension>
 </addon>
-<addon id="script.fentastic.helper" name="FENtastic Plus Helper" version="100.6.31" provider-name="Tikipeter, Ivar Brandt, Zaxxon709">
+<addon id="script.fentastic.helper" name="FENtastic Plus Helper" version="100.6.32" provider-name="Tikipeter, Ivar Brandt, Zaxxon709, 01xKeven">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
         <import addon="script.module.requests" version="2.19.1"/>

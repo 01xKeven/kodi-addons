@@ -32,9 +32,9 @@ MENU_ITEMS = {
 DEFAULT_MENU_ORDER = (
 	"FENtasticMainMenuMovies",
 	"FENtasticMainMenuTVShows",
-	"FENtasticMainMenuCustom1",
-	"FENtasticMainMenuCustom2",
 	"FENtasticMainMenuCustom3",
+	"FENtasticMainMenuCustom2",
+	"FENtasticMainMenuCustom1",
 	"FENtasticMainMenuCustom4",
 	"FENtasticMainMenuCustom5",
 	"FENtasticMainMenuCustom6",

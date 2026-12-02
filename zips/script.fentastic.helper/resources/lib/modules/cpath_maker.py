@@ -490,6 +490,7 @@ class CPaths:
         self.dbcon = database.connect(database_path, timeout=20)
         self.dbcon.execute("CREATE TABLE IF NOT EXISTS custom_paths (cpath_setting text unique, cpath_path text, cpath_header text, cpath_type text, cpath_label text)")
         self.dbcur = self.dbcon.cursor()
+        ensure_default_cpaths_seeded(self.dbcon, self.dbcur)
 
     def add_cpath_to_database(self, cpath_setting, cpath_path, cpath_header, cpath_type, cpath_label):
         self.refresh_cpaths = True
@@ -1423,9 +1424,70 @@ def manage_main_menu_icon(cpath_setting):
 
     
 # -------------------------------------------------
+# DEFAULT WIDGETS/MENUS SEED (PERSISTENT FIRST BOOT)
+# -------------------------------------------------
+def ensure_default_cpaths_seeded(dbcon=None, dbcur=None):
+    """Puebla cpath_cache.db desde resources/default_cpaths.json una sola vez
+    cuando la base de datos esta vacia, para que los widgets predeterminados
+    sean editables en Ajustes y sobrevivan a reinicios/actualizaciones."""
+    if xbmc.getCondVisibility("Skin.HasSetting(DefaultCPathsSeeded)"):
+        return False
+    seed_path = xbmcvfs.translatePath("special://skin/resources/default_cpaths.json")
+    if not xbmcvfs.exists(seed_path):
+        return False
+
+    own_con = dbcon is None
+    if own_con:
+        if not xbmcvfs.exists(settings_path):
+            xbmcvfs.mkdir(settings_path)
+        dbcon = database.connect(database_path, timeout=20)
+        dbcon.execute("CREATE TABLE IF NOT EXISTS custom_paths (cpath_setting text unique, cpath_path text, cpath_header text, cpath_type text, cpath_label text)")
+        dbcur = dbcon.cursor()
+
+    try:
+        count_row = dbcur.execute("SELECT COUNT(*) FROM custom_paths").fetchone()
+        if count_row and count_row[0] > 0:
+            xbmc.executebuiltin("Skin.SetBool(DefaultCPathsSeeded)")
+            return False
+
+        with open(seed_path, "r", encoding="utf-8") as handle:
+            seed = json.load(handle)
+
+        rows = seed.get("custom_paths") or []
+        if rows:
+            dbcur.executemany(
+                "INSERT OR IGNORE INTO custom_paths VALUES (?, ?, ?, ?, ?)",
+                [tuple(r) for r in rows],
+            )
+            dbcon.commit()
+
+        for key, val in (seed.get("skin_strings") or {}).items():
+            if not xbmc.getInfoLabel("Skin.String(%s)" % key):
+                xbmc.executebuiltin("Skin.SetString(%s,%s)" % (key, val))
+
+        for setting in seed.get("skin_bools_true") or []:
+            if not xbmc.getCondVisibility("Skin.HasSetting(%s)" % setting):
+                xbmc.executebuiltin("Skin.SetBool(%s)" % setting)
+
+        for setting in seed.get("skin_bools_false") or []:
+            if xbmc.getCondVisibility("Skin.HasSetting(%s)" % setting):
+                xbmc.executebuiltin("Skin.Reset(%s)" % setting)
+
+        xbmc.executebuiltin("Skin.SetBool(DefaultCPathsSeeded)")
+        return True
+    except Exception as exc:
+        xbmc.log("FENtastic Helper: default_cpaths seed error: %s" % exc, xbmc.LOGERROR)
+        return False
+    finally:
+        if own_con:
+            dbcon.close()
+
+
+# -------------------------------------------------
 # REMAKE MENUS/WIDGETS
 # -------------------------------------------------
 def remake_all_cpaths(silent=False):
+    ensure_default_cpaths_seeded()
     for item in (
         "movie.widget",
         "tvshow.widget",
