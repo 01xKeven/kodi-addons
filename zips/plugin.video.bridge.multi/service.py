@@ -159,7 +159,7 @@ class _NoLinksWindow(xbmcgui.WindowXMLDialog):
     def onAction(self, action):
         try:
             aid = action.getId() if hasattr(action, 'getId') else action
-            if aid in (9, 10, 92, 110, 13, 216, 247, 61452):
+            if aid in (9, 10, 92, 101, 110, 13, 216, 247, 61452):
                 self.accepted = True
                 self.close()
         except Exception:
@@ -183,11 +183,13 @@ class _NoLinksWindow(xbmcgui.WindowXMLDialog):
 class _NoLinksDialog(object):
     """Muestra no_links.xml de forma segura desde un hilo secundario."""
 
-    def __init__(self, title='', poster_url='', fanart_url='', episode_display=''):
+    def __init__(self, title='', poster_url='', fanart_url='', episode_display='', message='', submessage=''):
         self.title = title or ''
         self.poster_url = poster_url or ''
         self.fanart_url = fanart_url or ''
         self.episode_display = episode_display or ''
+        self.message = message or 'No se encontraron enlaces disponibles.'
+        self.submessage = submessage or 'Es posible que el contenido aún no esté disponible en los servidores.'
         self._dlg = None
 
     def _prop(self, k, v):
@@ -214,8 +216,8 @@ class _NoLinksDialog(object):
             self._prop('bridge.nolinks_episode_display', self.episode_display)
             self._prop('bridge.nolinks_poster', self.poster_url)
             self._prop('bridge.nolinks_fanart', self.fanart_url)
-            self._prop('bridge.nolinks_message', 'No se encontraron enlaces disponibles.')
-            self._prop('bridge.nolinks_submessage', 'Es posible que el contenido aún no esté disponible en los servidores.')
+            self._prop('bridge.nolinks_message', self.message)
+            self._prop('bridge.nolinks_submessage', self.submessage)
             addon = xbmcaddon.Addon('plugin.video.bridge.multi')
             addon_path = addon.getAddonInfo('path')
             self._dlg = _NoLinksWindow('no_links.xml', addon_path, 'Default', '1080i')
@@ -225,16 +227,7 @@ class _NoLinksDialog(object):
             # El botón ya llamó self.close() internamente; destruir el objeto aquí causa double-free.
         except Exception as ex:
             xbmc.log('BridgeMulti Service _NoLinksDialog: error: ' + str(ex), xbmc.LOGWARNING)
-            try:
-                xbmcgui.Dialog().ok(
-                    '[COLOR gold][B]Multi Bridge[/B][/COLOR]  •  Sin resultados',
-                    '[COLOR white]No se encontraron enlaces disponibles.[/COLOR]'
-                    '[CR][COLOR gray]Es posible que el contenido aún no esté disponible en los servidores.[/COLOR]'
-                )
-            except Exception:
-                pass
         finally:
-            self._clear()
             self._clear()
 
 
@@ -908,6 +901,36 @@ def run_service():
             break
         _sync_timer += 0.1
 
+        # Detectar señal de supresión de "Falla de reproducción" cuando el usuario salió sin reproducir
+        try:
+            _w = xbmcgui.Window(10000)
+            _sup_until_s = _w.getProperty('BridgeMulti.SuppressPlayFailDialog') or ''
+            if _sup_until_s:
+                _w.clearProperty('BridgeMulti.SuppressPlayFailDialog')
+                try:
+                    _sup_until = float(_sup_until_s)
+                except Exception:
+                    _sup_until = 0.0
+                if _sup_until > 0:
+                    def _suppress_play_fail_ok(_until=_sup_until):
+                        import time as _t_sup
+                        while not monitor.abortRequested() and _t_sup.time() < _until:
+                            try:
+                                if xbmc.getCondVisibility("Window.IsVisible(okdialog)") or xbmc.getCondVisibility("Window.IsVisible(12002)"):
+                                    xbmc.executebuiltin('Dialog.Close(okdialog,true)')
+                                    xbmc.executebuiltin('Dialog.Close(12002,true)')
+                                if xbmc.getCondVisibility("Window.IsVisible(busydialog)") or xbmc.getCondVisibility("Window.IsVisible(busydialognocancel)"):
+                                    xbmc.executebuiltin('Dialog.Close(busydialog,true)')
+                                    xbmc.executebuiltin('Dialog.Close(busydialognocancel,true)')
+                            except Exception:
+                                pass
+                            if monitor.waitForAbort(0.03):
+                                break
+                    import threading as _th_pf
+                    _th_pf.Thread(target=_suppress_play_fail_ok, daemon=True, name='BridgeSuppressPlayFail').start()
+        except Exception:
+            pass
+
         # Detectar señal de "sin resultados" — hilo separado para no bloquear el bucle principal.
         try:
             _w = xbmcgui.Window(10000)
@@ -961,12 +984,18 @@ def run_service():
                             _poster  = _w.getProperty('BridgeMulti.NoLinksPoster') or ''
                             _fanart  = _w.getProperty('BridgeMulti.NoLinksFanart') or ''
                             _episode = _w.getProperty('BridgeMulti.NoLinksEpisode') or ''
+                            _msg     = _w.getProperty('BridgeMulti.NoLinksMessage') or ''
+                            _submsg  = _w.getProperty('BridgeMulti.NoLinksSubmessage') or ''
+                            _w.clearProperty('BridgeMulti.NoLinksMessage')
+                            _w.clearProperty('BridgeMulti.NoLinksSubmessage')
 
                             dlg = _NoLinksDialog(
                                 title=_title,
                                 poster_url=_poster,
                                 fanart_url=_fanart,
                                 episode_display=_episode,
+                                message=_msg,
+                                submessage=_submsg,
                             )
                             dlg.show()  # doModal() internamente — bloquea hasta Aceptar
                         except Exception as _ex:

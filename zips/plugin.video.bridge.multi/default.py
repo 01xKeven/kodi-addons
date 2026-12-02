@@ -11117,7 +11117,7 @@ def _resolve_plugin_handle(h, listitem):
         return False
 
 
-def _dismiss_plugin_handle(h, wait_ms=250):
+def _dismiss_plugin_handle(h, wait_ms=250, suppress_play_fail=True):
     """Libera silenciosamente un handle abierto sin activar cuadro de error de reproducción en Kodi."""
     global _HANDLE_RESOLVED
     try:
@@ -11128,7 +11128,10 @@ def _dismiss_plugin_handle(h, wait_ms=250):
         return False
     _HANDLE_RESOLVED = True
     try:
-        xbmcgui.Window(10000).setProperty('TMDbHelper.SuppressPlayFail', str(time.time() + 3.0))
+        w = xbmcgui.Window(10000)
+        w.setProperty('TMDbHelper.SuppressPlayFail', str(time.time() + 3.0))
+        if suppress_play_fail:
+            w.setProperty('BridgeMulti.SuppressPlayFailDialog', str(time.time() + 3.0))
     except Exception:
         pass
     _absorb_plugin_handle(h_int, wait_ms=wait_ms)
@@ -12294,26 +12297,7 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                 return True
 
         xbmcgui.Window(10000).clearProperty('bridge.in_autoplay')
-        # Señalar al service ANTES de consumir el handle, para que pueda cerrar
-        # el okdialog de Kodi lo antes posible (mínima ventana de visibilidad del error).
-        # Pasar metadatos para personalizar el diálogo personalizado.
-        try:
-            _w_sig = xbmcgui.Window(10000)
-            _w_sig.setProperty('BridgeMulti.NoLinksTitle', _safe_str(meta.get('title', '') or ''))
-            _w_sig.setProperty('BridgeMulti.NoLinksPoster', _safe_str(meta.get('poster', '') or meta.get('thumbnail', '') or ''))
-            _w_sig.setProperty('BridgeMulti.NoLinksFanart', _safe_str(meta.get('fanart', '') or ''))
-            _s = meta.get('season'); _e = meta.get('episode')
-            _ep_disp = ''
-            if _s and _e:
-                try: _ep_disp = '  •  [COLOR yellow][B]S%02dE%02d[/B][/COLOR]' % (int(_s), int(_e))
-                except Exception: pass
-            _w_sig.setProperty('BridgeMulti.NoLinksEpisode', _ep_disp)
-        except Exception:
-            pass
-        global _NO_LINKS_SIGNALED
-        _NO_LINKS_SIGNALED = True
-        xbmcgui.Window(10000).setProperty('BridgeMulti.ShowNoLinksDialog', '1')
-        _dismiss_plugin_handle(handle, wait_ms=200)
+        _trigger_custom_no_links_dialog(meta=meta, handle_to_dismiss=handle)
         return False
 
     # Comprobar punto de reanudacion ANTES de consumir el handle nativo.
@@ -13739,7 +13723,11 @@ def verify_and_filter_links():
     except: pass
 
     if not verified_links:
-        xbmcgui.Dialog().ok('Multi Bridge', 'No se encontraron enlaces funcionales.')
+        _trigger_custom_no_links_dialog(
+            meta=meta,
+            handle_to_dismiss=-1,
+            message='No se encontraron enlaces funcionales.'
+        )
         return
 
     verified_links = _filter_and_sort_links(verified_links)
@@ -13786,8 +13774,7 @@ class _NoLinksWindow(xbmcgui.WindowXMLDialog):
     def onAction(self, action):
         try:
             aid = action.getId() if hasattr(action, 'getId') else action
-            # Back, Esc, Return, Enter, OK — cualquier tecla cierra
-            if aid in (9, 10, 92, 110, 13, 216, 247, 61452):
+            if aid in (9, 10, 92, 101, 110, 13, 216, 247, 61452):
                 self.accepted = True
                 self.close()
         except Exception:
@@ -13880,14 +13867,6 @@ class _NoLinksDialog(object):
                 xbmc.sleep(100)
         except Exception as e:
             xbmc.log('Multi Bridge _NoLinksDialog: error mostrando no_links.xml: %s' % e, xbmc.LOGWARNING)
-            # Fallback a Dialog().ok() nativo si falla el XML
-            try:
-                xbmcgui.Dialog().ok(
-                    '[COLOR gold][B]Multi Bridge[/B][/COLOR]  •  Sin resultados',
-                    '[COLOR white]%s[/COLOR][CR][COLOR gray]%s[/COLOR]' % (self.message, self.submessage)
-                )
-            except Exception:
-                pass
         finally:
             try:
                 if self._dlg:
@@ -13895,6 +13874,51 @@ class _NoLinksDialog(object):
             except Exception:
                 pass
             self._clear_props()
+
+
+def _trigger_custom_no_links_dialog(meta=None, handle_to_dismiss=-1, message='', submessage=''):
+    """Muestra exclusivamente el diálogo personalizado no_links.xml (vía service si hay handle activo, o directo)."""
+    global _NO_LINKS_SIGNALED
+    _m = meta if isinstance(meta, dict) else {}
+    _title = _safe_str(_m.get('title') or _m.get('showname') or '')
+    _poster = _safe_str(_m.get('poster') or _m.get('thumbnail') or '')
+    _fanart = _safe_str(_m.get('fanart') or '')
+    _s = _m.get('season'); _e = _m.get('episode')
+    _ep_disp = ''
+    if _s and _e:
+        try:
+            _ep_disp = '  •  [COLOR yellow][B]S%02dE%02d[/B][/COLOR]' % (int(_s), int(_e))
+        except Exception:
+            pass
+
+    _close_busy_dialogs()
+    _NO_LINKS_SIGNALED = True
+
+    try:
+        _h_int = int(handle_to_dismiss)
+    except Exception:
+        _h_int = -1
+
+    try:
+        _w_sig = xbmcgui.Window(10000)
+        _w_sig.setProperty('BridgeMulti.NoLinksTitle', _title)
+        _w_sig.setProperty('BridgeMulti.NoLinksPoster', _poster)
+        _w_sig.setProperty('BridgeMulti.NoLinksFanart', _fanart)
+        _w_sig.setProperty('BridgeMulti.NoLinksEpisode', _ep_disp)
+        if message:
+            _w_sig.setProperty('BridgeMulti.NoLinksMessage', _safe_str(message))
+        else:
+            _w_sig.clearProperty('BridgeMulti.NoLinksMessage')
+        if submessage:
+            _w_sig.setProperty('BridgeMulti.NoLinksSubmessage', _safe_str(submessage))
+        else:
+            _w_sig.clearProperty('BridgeMulti.NoLinksSubmessage')
+        _w_sig.setProperty('BridgeMulti.ShowNoLinksDialog', '1')
+    except Exception as _se:
+        xbmc.log('Multi Bridge: error señalando no_links.xml: %s' % _se, xbmc.LOGWARNING)
+
+    if _h_int >= 0:
+        _dismiss_plugin_handle(_h_int, wait_ms=200, suppress_play_fail=False)
 
 
 # ---------------------------------------------------------
@@ -18487,7 +18511,7 @@ def _show_floating_links_dialog_impl(offset=0, resume_time=0.0):
             played = _switch_to_link(chosen_idx, c_links, c_meta, c_matched, engine=c_eng, force_cur_time=cur_playback_time, chosen_link=chosen_link)
         else:
             _prev_sw_file = ''
-            _use_native_h = (not was_playback) and (handle > 0) and (not _HANDLE_RESOLVED)
+            _use_native_h = (not was_playback) and (handle >= 0) and (not _HANDLE_RESOLVED)
             played = _play_link_from_dialog(
                 chosen_idx, c_links, c_meta, c_matched, engine=c_eng,
                 global_idx=(chosen_idx + offset), chosen_link=chosen_link,
@@ -18783,8 +18807,11 @@ def main():
 
         if not _se_links:
             _eng_name = 'Alfa' if _se_engine == 'alfa' else 'Balandro'
-            xbmcplugin.endOfDirectory(handle, succeeded=False)
-            xbmcgui.Dialog().ok('[COLOR gold][B]Multi Bridge[/B][/COLOR]  •  Sin resultados', '[COLOR white]No se encontraron enlaces disponibles en el motor [B]%s[/B].[/COLOR][CR][CR][COLOR orange][B]%s[/B][/COLOR]' % (_eng_name, _eng_name))
+            _trigger_custom_no_links_dialog(
+                meta=_se_meta2,
+                handle_to_dismiss=handle,
+                message='No se encontraron enlaces disponibles en %s.' % _eng_name
+            )
             return
 
         _ts2 = int(time.time())
@@ -19426,39 +19453,7 @@ def main():
                 # service.py (que siempre está vivo) mediante una window property para que él
                 # muestre el dialog desde su propio proceso permanente.
                 xbmc.log("Multi Bridge: autoplay sin resultados para este contenido.", xbmc.LOGINFO)
-                # Resolver el handle silenciosamente con setResolvedUrl(True, empty_li)
-                # para evitar que Kodi muestre su dialog de error "not playable".
-                # Con succeeded=True + ListItem sin path, Kodi no muestra error ni inicia reproducción.
-                global _HANDLE_RESOLVED
-                if not _HANDLE_RESOLVED:
-                    _HANDLE_RESOLVED = True
-                    try:
-                        xbmcgui.Window(10000).setProperty('TMDbHelper.SuppressPlayFail', str(time.time() + 3.0))
-                    except Exception:
-                        pass
-                    try:
-                        _silent_li = xbmcgui.ListItem()
-                        xbmcplugin.setResolvedUrl(handle, True, _silent_li)
-                    except Exception:
-                        pass
-                # Señal al service para mostrar el dialog "sin resultados".
-                # Pasar metadatos para personalizar el diálogo personalizado.
-                try:
-                    _w_sig2 = xbmcgui.Window(10000)
-                    _m2 = _init_meta or {}
-                    _w_sig2.setProperty('BridgeMulti.NoLinksTitle', _safe_str(_m2.get('title', '') or ''))
-                    _w_sig2.setProperty('BridgeMulti.NoLinksPoster', _safe_str(_m2.get('poster', '') or _m2.get('thumbnail', '') or ''))
-                    _w_sig2.setProperty('BridgeMulti.NoLinksFanart', _safe_str(_m2.get('fanart', '') or ''))
-                    _s2 = _m2.get('season'); _e2 = _m2.get('episode')
-                    _ep2 = ''
-                    if _s2 and _e2:
-                        try: _ep2 = '  •  [COLOR yellow][B]S%02dE%02d[/B][/COLOR]' % (int(_s2), int(_e2))
-                        except Exception: pass
-                    _w_sig2.setProperty('BridgeMulti.NoLinksEpisode', _ep2)
-                except Exception:
-                    pass
-                xbmcgui.Window(10000).setProperty('BridgeMulti.ShowNoLinksDialog', '1')
-                # El handle ya está consumido; no llamar endOfDirectory de nuevo.
+                _trigger_custom_no_links_dialog(meta=_init_meta, handle_to_dismiss=handle)
                 return
 
             _cached = None if _force_search else _read_search_cache_atomic()
@@ -19520,18 +19515,7 @@ def main():
             except: pass
 
         if not links:
-            _close_busy_dialogs()
-            _t_nf = str(meta.get('title') or meta.get('showname') or '')
-            (_KODI_ORIG_DIALOG or xbmcgui.Dialog)().ok('[COLOR gold][B]Multi Bridge[/B][/COLOR]  •  Sin resultados', '[COLOR white]No se encontraron enlaces disponibles para:[/COLOR][CR][CR][COLOR orange][B]%s[/B][/COLOR]' % (_t_nf or 'este contenido'))
-            # Usuario ya cerró nuestro diálogo; suprimir el error interno de Kodi que sigue
-            def _sup_b():
-                for _ in range(30):
-                    try: xbmc.executebuiltin('Dialog.Close(okdialog,true)')
-                    except: pass
-                    time.sleep(0.1)
-            threading.Thread(target=_sup_b, daemon=True).start()
-            try: xbmcplugin.endOfDirectory(handle, succeeded=False)
-            except Exception: pass
+            _trigger_custom_no_links_dialog(meta=meta, handle_to_dismiss=handle)
             return
 
 
@@ -19787,18 +19771,15 @@ def main():
                 _open_links_view(_win_url)
             return
         else:
-            _close_busy_dialogs()
             _t_nf = str(title or get_param('title') or get_param('title_es') or get_param('title_lat') or showname or get_param('showname') or '')
-            (_KODI_ORIG_DIALOG or xbmcgui.Dialog)().ok('[COLOR gold][B]Multi Bridge[/B][/COLOR]  •  Sin resultados', '[COLOR white]No se encontraron enlaces disponibles para:[/COLOR][CR][CR][COLOR orange][B]%s[/B][/COLOR]' % (_t_nf or 'este contenido'))
-            # Usuario ya cerró nuestro diálogo; suprimir el error interno de Kodi que sigue
-            def _sup_c():
-                for _ in range(30):
-                    try: xbmc.executebuiltin('Dialog.Close(okdialog,true)')
-                    except: pass
-                    time.sleep(0.1)
-            threading.Thread(target=_sup_c, daemon=True).start()
-            try: xbmcplugin.endOfDirectory(handle, succeeded=False)
-            except Exception: pass
+            _nf_meta = {
+                'title': _t_nf,
+                'poster': poster or get_param('poster') or '',
+                'fanart': fanart or get_param('fanart') or '',
+                'season': season or get_param('season'),
+                'episode': episode or get_param('episode'),
+            }
+            _trigger_custom_no_links_dialog(meta=_nf_meta, handle_to_dismiss=handle)
         return
 
 
