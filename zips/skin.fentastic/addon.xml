@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="skin.fentastic" version="100.0.40" name="FENtastic Plus"
+<addon id="skin.fentastic" version="100.0.41" name="FENtastic Plus"
 	provider-name="Ivar Brandt, Zaxxon709, 01xKeven">
 	<requires>
 		<import addon="xbmc.gui" version="5.17.0" />
@@ -32,10 +32,10 @@
 		<summary lang="en_GB">FENtastic Plus por Ivar Brandt, Zaxxon709 — editado y optimizado por 01xKeven (Estuary MOD).</summary>
 		<summary lang="en_NZ">FENtastic Plus por Ivar Brandt, Zaxxon709 — editado y optimizado por 01xKeven (Estuary MOD).</summary>
 		<summary lang="en_US">FENtastic Plus por Ivar Brandt, Zaxxon709 — editado y optimizado por 01xKeven (Estuary MOD).</summary>
-		<description lang="es_ES">FENtastic Plus es una versión modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven. Pensada para usar con TMDb Helper, Multi Bridge, Trakt, Fen Light, Umbrella y POV, incluyendo widgets predeterminados listos desde cero, carga rápida y mejoras de rendimiento.[CR][CR]Consulta el [B]CHANGELOG[/B] en Ajustes de la piel » Información extra para ver los últimos cambios.</description>
-		<description lang="es">FENtastic Plus es una versión modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven. Pensada para usar con TMDb Helper, Multi Bridge, Trakt, Fen Light, Umbrella y POV, incluyendo widgets predeterminados listos desde cero, carga rápida y mejoras de rendimiento.[CR][CR]Consulta el [B]CHANGELOG[/B] en Ajustes de la piel » Información extra para ver los últimos cambios.</description>
-		<description lang="en_GB">FENtastic Plus es una versión modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven. Pensada para usar con TMDb Helper, Multi Bridge, Trakt, Fen Light, Umbrella y POV, incluyendo widgets predeterminados listos desde cero, carga rápida y mejoras de rendimiento.[CR][CR]Consulta el [B]CHANGELOG[/B] en Ajustes de la piel » Información extra para ver los últimos cambios.</description>
-		<description lang="en_NZ">FENtastic Plus es una versión modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven. Pensada para usar con TMDb Helper, Multi Bridge, Trakt, Fen Light, Umbrella y POV, incluyendo widgets predeterminados listos desde cero, carga rápida y mejoras de rendimiento.[CR][CR]Consulta el [B]CHANGELOG[/B] en Ajustes de la piel » Información extra para ver los últimos cambios.</description>
-		<description lang="en_US">FENtastic Plus es una versión modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven. Pensada para usar con TMDb Helper, Multi Bridge, Trakt, Fen Light, Umbrella y POV, incluyendo widgets predeterminados listos desde cero, carga rápida y mejoras de rendimiento.[CR][CR]Consulta el [B]CHANGELOG[/B] en Ajustes de la piel » Información extra para ver los últimos cambios.</description>
+		<description lang="es_ES">FENtastic Plus es una versión modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven, pensada para ofrecer una interfaz moderna, rápida y totalmente personalizable.</description>
+		<description lang="es">FENtastic Plus es una versión modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven, pensada para ofrecer una interfaz moderna, rápida y totalmente personalizable.</description>
+		<description lang="en_GB">FENtastic Plus es una versión modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven, pensada para ofrecer una interfaz moderna, rápida y totalmente personalizable.</description>
+		<description lang="en_NZ">FENtastic Plus es una versión modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven, pensada para ofrecer una interfaz moderna, rápida y totalmente personalizable.</description>
+		<description lang="en_US">FENtastic Plus es una versión modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven, pensada para ofrecer una interfaz moderna, rápida y totalmente personalizable.</description>
 	</extension>
 </addon>
