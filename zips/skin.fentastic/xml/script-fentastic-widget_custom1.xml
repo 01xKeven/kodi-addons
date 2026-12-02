@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<includes>
+    <include name="Custom1Widgets">
+        <include condition="System.HasAddon(plugin.video.bridge.multi)" content="WidgetListBigLandscape">
+            <param name="content_path" value="plugin://plugin.video.bridge.multi/?view=continue_watching"/>
+            <param name="widget_header" value="Continuar Viendo"/>
+            <param name="widget_target" value="videos"/>
+            <param name="list_id" value="23011"/>
+        </include>
+        <include condition="System.HasAddon(plugin.video.themoviedb.helper)" content="WidgetListBigLandscape">
+            <param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=trakt_nextepisodes&amp;tmdb_type=tv&amp;list_name=Tus+pr%C3%B3ximos+episodios"/>
+            <param name="widget_header" value="Próximo episodio"/>
+            <param name="widget_target" value="videos"/>
+            <param name="list_id" value="23012"/>
+        </include>
+        <include condition="System.HasAddon(plugin.video.themoviedb.helper)" content="WidgetListBigPoster">
+            <param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=trakt_watchlist&amp;tmdb_type=both&amp;list_name=Combinado+Lista+de+seguimiento"/>
+            <param name="widget_header" value="Lista"/>
+            <param name="widget_target" value="videos"/>
+            <param name="list_id" value="23013"/>
+        </include>
+        <include condition="System.HasAddon(plugin.video.themoviedb.helper)" content="WidgetListBigPoster">
+            <param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=trakt_history&amp;tmdb_type=both&amp;list_name=Visto+recientemente+Combinado"/>
+            <param name="widget_header" value="Visto recientemente"/>
+            <param name="widget_target" value="videos"/>
+            <param name="list_id" value="23014"/>
+        </include>
+    </include>
+</includes>

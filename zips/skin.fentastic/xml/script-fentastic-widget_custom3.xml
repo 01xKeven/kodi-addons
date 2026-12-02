@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<includes>
+    <include name="Custom3Widgets">
+        <include condition="System.HasAddon(plugin.video.themoviedb.helper)" content="WidgetListBigPoster">
+            <param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=trakt_becausemostwatched&amp;tmdb_type=movie"/>
+            <param name="widget_header" value="Recomendados"/>
+            <param name="widget_target" value="videos"/>
+            <param name="list_id" value="25011"/>
+        </include>
+        <include condition="System.HasAddon(plugin.video.themoviedb.helper)" content="WidgetListBigPoster">
+            <param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=trakt_recommendations&amp;tmdb_type=movie"/>
+            <param name="widget_header" value="Sugeridos"/>
+            <param name="widget_target" value="videos"/>
+            <param name="list_id" value="25012"/>
+        </include>
+    </include>
+</includes>

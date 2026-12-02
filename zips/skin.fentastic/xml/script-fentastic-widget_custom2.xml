@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<includes>
+    <include name="Custom2Widgets">
+        <include condition="System.HasAddon(plugin.video.wltvhelper)" content="WidgetListEpisodes">
+            <param name="content_path" value="plugin://plugin.video.wltvhelper/worldtv/showcountries/LAC"/>
+            <param name="widget_header" value="Latinoamerica"/>
+            <param name="widget_target" value="videos"/>
+            <param name="list_id" value="24011"/>
+        </include>
+        <include condition="System.HasAddon(plugin.video.wltvhelper)" content="WidgetListEpisodes">
+            <param name="content_path" value="plugin://plugin.video.wltvhelper/worldtv"/>
+            <param name="widget_header" value="Internacional"/>
+            <param name="widget_target" value="videos"/>
+            <param name="list_id" value="24012"/>
+        </include>
+        <include condition="System.HasAddon(plugin.video.wltvhelper)" content="WidgetListCategory">
+            <param name="content_path" value="plugin://plugin.video.wltvhelper/skylinewebcams"/>
+            <param name="widget_header" value="Cámaras de seguridad"/>
+            <param name="widget_target" value="videos"/>
+            <param name="list_id" value="24013"/>
+        </include>
+    </include>
+</includes>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<includes>
+    <include name="Custom3MainMenu">
+        <item>
+            <label>Aleatorio</label>
+            <onclick>ActivateWindow(Videos,plugin://plugin.video.themoviedb.helper/?info=dir_random&amp;tmdb_type=None,return)</onclick>
+            <property name="menu_id">$NUMBER[25000]</property>
+            <thumb>special://skin/extras/icons/Genres/action.png</thumb>
+            <property name="id">custom3</property>
+            <visible>!Skin.HasSetting(HomeMenuNoCustom3Button)</visible>
+        </item>
+    </include>
+</includes>

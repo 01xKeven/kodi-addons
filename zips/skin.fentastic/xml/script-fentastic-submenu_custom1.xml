@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<includes>
+    <include name="Custom1Submenu">
+        <item>
+            <label>Mostrar más</label>
+            <onclick>ActivateWindow(Videos,plugin://plugin.video.themoviedb.helper/?info=dir_trakt&amp;tmdb_type=None,return)</onclick>
+        </item>
+    </include>
+</includes>

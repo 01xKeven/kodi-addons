@@ -1,0 +1,2059 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol>9000</defaultcontrol>
+	<backgroundcolor>background</backgroundcolor>
+	<onload>RunScript(script.fentastic.helper,mode=check_for_update&amp;skin_id=skin.fentastic)</onload>
+	<onload condition="String.IsEmpty(Skin.String(PowerButtonMode))">Skin.SetString(PowerButtonMode,Show Shutdown Menu)</onload>
+	<onload condition="String.IsEmpty(Skin.String(SearchBehavior))">Skin.SetString(SearchBehavior,1)</onload>
+	<onload condition="String.IsEmpty(Skin.String(TopBarCustomMenuIcon))">Skin.SetString(TopBarCustomMenuIcon,icons/system.png)</onload>
+	<onload condition="!Skin.HasSetting(Defaults.Initialized)">Skin.SetBool(Enable.MaintenanceTools)</onload>
+	<onload condition="!Skin.HasSetting(Defaults.Initialized)">Skin.SetBool(NoIconMainMenu)</onload>
+	<onload condition="!Skin.HasSetting(Defaults.Initialized)">Skin.SetBool(Defaults.Initialized)</onload>
+	<onload condition="!Skin.HasSetting(firsttimerun)">ActivateWindow(1112)</onload>
+	<onload>RunScript(script.fentastic.helper,mode=check_for_profile_change&amp;skin_id=skin.fentastic)</onload>
+	<onload condition="String.IsEmpty(Window(Home).Property(fentastic.starting_widgets))">RunScript(script.fentastic.helper,mode=starting_widgets)</onload>
+	<onload condition="String.IsEmpty(Window(Home).Property(fentastic.starting_widgets))">SetProperty(fentastic.starting_widgets,true)</onload>
+	<onload>RunScript(script.fentastic.helper,mode=modify_keymap)</onload>
+	<onload>RunScript(script.fentastic.helper,mode=fix_black_screen)</onload>
+	<onload condition="Skin.HasSetting(CinemaLookFeel) + String.IsEmpty(Window(Home).Property(fentastic.cinema_section))">SetProperty(fentastic.cinema_section,movies,home)</onload>
+	<onload condition="Skin.HasSetting(CinemaLookFeel)">SetFocus(1700)</onload>
+	<controls>
+		<include>DefaultBackground</include>
+		<include>FENtasticBackground</include>
+		<control type="group">
+			<animation effect="fade" start="100" end="0" time="200" tween="sine" condition="$EXP[infodialog_active]">Conditional</animation>
+			<!-- WIDGETS GROUP -->
+			<control type="group" id="2000">
+				<left>0</left>
+				<width>2312</width>
+				<animation effect="slide" time="300" start="0,0" end="462,0" tween="sine" easing="inout" condition="!Skin.HasSetting(CinemaLookFeel) + ![Skin.HasSetting(Enable.FullscreenWidgets) + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !Control.HasFocus(9000) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)]">Conditional</animation>
+				<include>OpenClose_Right</include>
+				<visible>!Skin.HasSetting(TrailerPlaying)</visible>
+				<animation effect="slide" time="700" start="1380,0" end="0,0" tween="sine" easing="inout">VisibleChange</animation>
+				<control type="group" id="29000">
+					<visible>false</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="addons"/>
+					</include>
+					<control type="grouplist" id="29001">
+						<include>WidgetGroupListCommon</include>
+						<pagecontrol>29010</pagecontrol>
+						<include content="WidgetListSquare" condition="!Skin.HasSetting(HomeAddonsNoVideoAddons)">
+							<param name="content_path" value="addons://sources/video/"/>
+							<param name="widget_header" value="$LOCALIZE[1037]"/>
+							<param name="widget_target" value="videos"/>
+							<param name="sortby" value="lastused"/>
+							<param name="sortorder" value="descending"/>
+							<param name="list_id" value="29100"/>
+							<param name="fallback_icon" value="DefaultAddon.png"/>
+						</include>
+						<include content="WidgetListSquare" condition="!Skin.HasSetting(HomeAddonsNoProgramAddons)">
+							<param name="content_path" value="addons://sources/executable/"/>
+							<param name="widget_header" value="$LOCALIZE[1043]"/>
+							<param name="widget_target" value="programs"/>
+							<param name="sortby" value="lastused"/>
+							<param name="sortorder" value="descending"/>
+							<param name="list_id" value="29300"/>
+							<param name="fallback_icon" value="DefaultAddon.png"/>
+						</include>
+					</control>
+				</control>
+				<!-- MOVIES -->
+				<control type="group" id="19000">
+					<visible>[!Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Container(9000).ListItem.Property(id),movies)] | [Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.cinema_section),movies)]</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="movies"/>
+					</include>
+					<control type="grouplist" id="19001">
+						<include>WidgetGroupListCommon</include>
+						<pagecontrol>19099</pagecontrol>
+						<include content="MovieWidgets" condition="!Skin.HasSetting(HomeMenuNoMoviesButton)"/>
+					</control>
+					<include content="WidgetScrollbar" condition="Skin.HasSetting(touchmode)">
+						<param name="scrollbar_id" value="19099"/>
+					</include>
+				</control>
+				<!-- TV SHOWS -->
+				<control type="group" id="22000">
+					<visible>[!Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Container(9000).ListItem.Property(id),tvshows)] | [Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.cinema_section),tvshows)]</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="tvshows"/>
+					</include>
+					<control type="grouplist" id="22001">
+						<include>WidgetGroupListCommon</include>
+						<pagecontrol>22099</pagecontrol>
+						<include content="TVShowWidgets" condition="!Skin.HasSetting(HomeMenuNoTVShowsButton)"/>
+					</control>
+					<include content="WidgetScrollbar" condition="Skin.HasSetting(touchmode)">
+						<param name="scrollbar_id" value="22099"/>
+					</include>
+				</control>
+				<!-- CUSTOM 1 -->
+				<control type="group" id="23000">
+					<visible>[!Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Container(9000).ListItem.Property(id),custom1)] | [Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.cinema_section),custom1)]</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="custom1"/>
+					</include>
+					<control type="grouplist" id="23001">
+						<include>WidgetGroupListCommon</include>
+						<pagecontrol>23099</pagecontrol>
+						<include content="Custom1Widgets" condition="!Skin.HasSetting(HomeMenuNoCustom1Button)"/>
+					</control>
+					<include content="WidgetScrollbar" condition="Skin.HasSetting(touchmode)">
+						<param name="scrollbar_id" value="23099"/>
+					</include>
+				</control>
+				<!-- CUSTOM 2 -->
+				<control type="group" id="24000">
+					<visible>[!Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Container(9000).ListItem.Property(id),custom2)] | [Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.cinema_section),custom2)]</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="custom2"/>
+					</include>
+					<control type="grouplist" id="24001">
+						<include>WidgetGroupListCommon</include>
+						<pagecontrol>24099</pagecontrol>
+						<include content="Custom2Widgets" condition="!Skin.HasSetting(HomeMenuNoCustom2Button)"/>
+					</control>
+					<include content="WidgetScrollbar" condition="Skin.HasSetting(touchmode)">
+						<param name="scrollbar_id" value="24099"/>
+					</include>
+				</control>
+				<!-- CUSTOM 3 -->
+				<control type="group" id="25000">
+					<visible>[!Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Container(9000).ListItem.Property(id),custom3)] | [Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.cinema_section),custom3)]</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="custom3"/>
+					</include>
+					<control type="grouplist" id="25001">
+						<include>WidgetGroupListCommon</include>
+						<pagecontrol>25099</pagecontrol>
+						<include content="Custom3Widgets" condition="!Skin.HasSetting(HomeMenuNoCustom3Button)"/>
+					</control>
+					<include content="WidgetScrollbar" condition="Skin.HasSetting(touchmode)">
+						<param name="scrollbar_id" value="25099"/>
+					</include>
+				</control>
+				<!-- CUSTOM 4 -->
+				<control type="group" id="26000">
+					<visible>[!Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Container(9000).ListItem.Property(id),custom4)] | [Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.cinema_section),custom4)]</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="custom4"/>
+					</include>
+					<control type="grouplist" id="26001">
+						<include>WidgetGroupListCommon</include>
+						<pagecontrol>26099</pagecontrol>
+						<include content="Custom4Widgets" condition="!Skin.HasSetting(HomeMenuNoCustom4Button)"/>
+					</control>
+					<include content="WidgetScrollbar" condition="Skin.HasSetting(touchmode)">
+						<param name="scrollbar_id" value="26099"/>
+					</include>
+				</control>
+				<!-- CUSTOM 5 -->
+				<control type="group" id="27000">
+					<visible>[!Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Container(9000).ListItem.Property(id),custom5)] | [Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.cinema_section),custom5)]</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="custom5"/>
+					</include>
+					<control type="grouplist" id="27001">
+						<include>WidgetGroupListCommon</include>
+						<pagecontrol>27099</pagecontrol>
+						<include content="Custom5Widgets" condition="!Skin.HasSetting(HomeMenuNoCustom5Button)"/>
+					</control>
+					<include content="WidgetScrollbar" condition="Skin.HasSetting(touchmode)">
+						<param name="scrollbar_id" value="27099"/>
+					</include>
+				</control>
+				<!-- CUSTOM 6 -->
+				<control type="group" id="28000">
+					<visible>[!Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Container(9000).ListItem.Property(id),custom6)] | [Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.cinema_section),custom6)]</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="custom6"/>
+					</include>
+					<control type="grouplist" id="28001">
+						<include>WidgetGroupListCommon</include>
+						<pagecontrol>28099</pagecontrol>
+						<include content="Custom6Widgets" condition="!Skin.HasSetting(HomeMenuNoCustom6Button)"/>
+					</control>
+					<include content="WidgetScrollbar" condition="Skin.HasSetting(touchmode)">
+						<param name="scrollbar_id" value="28099"/>
+					</include>
+				</control>
+				<control type="group" id="7000">
+					<visible>[!Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Container(9000).ListItem.Property(id),music)] | [Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.cinema_section),music)]</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="music"/>
+					</include>
+					<control type="grouplist" id="7001">
+						<include>WidgetGroupListCommon</include>
+						<pagecontrol>7010</pagecontrol>
+						<include content="WidgetListCategory" condition="Library.HasContent(music) + !Skin.HasSetting(HomeMusicNoCategories)">
+							<param name="content_path" value="library://music/"/>
+							<param name="widget_header" value="$LOCALIZE[31148]"/>
+							<param name="widget_target" value="music"/>
+							<param name="list_id" value="7900"/>
+						</include>
+						<include content="WidgetListSquare" condition="Library.HasContent(music) + !Skin.HasSetting(HomeMusicNoRecentlyPlayedAlbums)">
+							<param name="content_path" value="musicdb://recentlyplayedalbums"/>
+							<param name="widget_header" value="$LOCALIZE[517]"/>
+							<param name="widget_target" value="music"/>
+							<param name="list_id" value="7100"/>
+							<param name="fallback_icon" value="DefaultMusicAlbums.png"/>
+							<param name="onclick_condition" value="true"/>
+							<param name="onclick_action" value="$VAR[AlbumOnClickActionVar]"/>
+						</include>
+						<include content="WidgetListSquare" condition="Library.HasContent(music) + !Skin.HasSetting(HomeMusicNoRecentlyAddedAlbums)">
+							<param name="content_path" value="musicdb://recentlyaddedalbums/"/>
+							<param name="widget_header" value="$LOCALIZE[359]"/>
+							<param name="widget_target" value="music"/>
+							<param name="list_id" value="7200"/>
+							<param name="fallback_icon" value="DefaultMusicAlbums.png"/>
+							<param name="onclick_condition" value="true"/>
+							<param name="onclick_action" value="$VAR[AlbumOnClickActionVar]"/>
+						</include>
+						<include content="WidgetListSquare" condition="Library.HasContent(music) + !Skin.HasSetting(HomeMusicNoRandomAlbums)">
+							<param name="content_path" value="special://skin/playlists/random_albums.xsp"/>
+							<param name="widget_header" value="$LOCALIZE[31012]"/>
+							<param name="widget_target" value="music"/>
+							<param name="list_id" value="7300"/>
+							<param name="fallback_icon" value="DefaultMusicAlbums.png"/>
+							<param name="onclick_condition" value="true"/>
+							<param name="onclick_action" value="$VAR[AlbumOnClickActionVar]"/>
+						</include>
+						<include content="WidgetListSquare" condition="Library.HasContent(music) + !Skin.HasSetting(HomeMusicNoRandomArtists)">
+							<param name="content_path" value="special://skin/playlists/random_artists.xsp"/>
+							<param name="widget_header" value="$LOCALIZE[31013]"/>
+							<param name="widget_target" value="music"/>
+							<param name="list_id" value="7400"/>
+							<param name="fallback_icon" value="DefaultMusicArtists.png"/>
+						</include>
+						<include content="WidgetListSquare" condition="Library.HasContent(music) + !Skin.HasSetting(HomeMusicNoUnplayedAlbums)">
+							<param name="content_path" value="special://skin/playlists/unplayed_albums.xsp"/>
+							<param name="widget_header" value="$LOCALIZE[31014]"/>
+							<param name="widget_target" value="music"/>
+							<param name="list_id" value="7500"/>
+							<param name="fallback_icon" value="DefaultMusicAlbums.png"/>
+							<param name="onclick_condition" value="true"/>
+							<param name="onclick_action" value="$VAR[AlbumOnClickActionVar]"/>
+						</include>
+						<include content="WidgetListSquare" condition="Library.HasContent(music) + !Skin.HasSetting(HomeMusicNoMostPlayedAlbums)">
+							<param name="content_path" value="special://skin/playlists/mostplayed_albums.xsp"/>
+							<param name="widget_header" value="$LOCALIZE[31011]"/>
+							<param name="widget_target" value="music"/>
+							<param name="list_id" value="7600"/>
+							<param name="fallback_icon" value="DefaultMusicAlbums.png"/>
+							<param name="sortby" value="playcount"/>
+							<param name="sortorder" value="descending"/>
+							<param name="onclick_condition" value="true"/>
+							<param name="onclick_action" value="$VAR[AlbumOnClickActionVar]"/>
+						</include>
+					</control>
+					<include content="ImageWidget" condition="!Library.HasContent(music)">
+						<param name="left">80</param>
+						<param name="text_label" value="$LOCALIZE[31104]"/>
+						<param name="button_label" value="$LOCALIZE[31110]"/>
+						<param name="button_onclick" value="ActivateWindow(music,files)"/>
+						<param name="button_id" value="7600"/>
+						<param name="button2_onclick" value="Skin.SetBool(HomeMenuNoMusicButton)"/>
+					</include>
+					<include content="WidgetScrollbar" condition="Skin.HasSetting(touchmode)">
+						<param name="scrollbar_id" value="7010"/>
+					</include>
+				</control>
+				<control type="group" id="8000">
+					<visible>[!Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Container(9000).ListItem.Property(id),addons)] | [Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.cinema_section),addons)]</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="addons"/>
+					</include>
+					<control type="grouplist" id="8001">
+						<include>WidgetGroupListCommon</include>
+						<pagecontrol>8010</pagecontrol>
+						<include content="WidgetListCategory" condition="!Skin.HasSetting(HomeAddonsNoCategories)">
+							<param name="content_path" value="addons://"/>
+							<param name="widget_header" value="$LOCALIZE[31148]"/>
+							<param name="widget_target" value="addonbrowser"/>
+							<param name="list_id" value="8900"/>
+							<param name="visible" value="Integer.IsGreater(Container(8100).NumItems,0) | Integer.IsGreater(Container(8200).NumItems,0) | Integer.IsGreater(Container(8300).NumItems,0) | Integer.IsGreater(Container(8400).NumItems,0) | Integer.IsGreater(Container(8500).NumItems,0) | Integer.IsGreater(Container(8700).NumItems,0)"/>
+						</include>
+						<include content="WidgetListSquare" condition="!Skin.HasSetting(HomeAddonsNoVideoAddons)">
+							<param name="content_path" value="addons://sources/video/"/>
+							<param name="widget_header" value="$LOCALIZE[1037]"/>
+							<param name="widget_target" value="videos"/>
+							<param name="sortby" value="lastused"/>
+							<param name="sortorder" value="descending"/>
+							<param name="list_id" value="8100"/>
+							<param name="fallback_icon" value="DefaultAddon.png"/>
+						</include>
+						<include content="WidgetListSquare" condition="!Skin.HasSetting(HomeAddonsNoMusicAddons)">
+							<param name="content_path" value="addons://sources/audio/"/>
+							<param name="widget_header" value="$LOCALIZE[1038]"/>
+							<param name="widget_target" value="music"/>
+							<param name="sortby" value="lastused"/>
+							<param name="sortorder" value="descending"/>
+							<param name="list_id" value="8200"/>
+							<param name="fallback_icon" value="DefaultAddon.png"/>
+						</include>
+						<include content="WidgetListSquare" condition="!Skin.HasSetting(HomeAddonsNoGameAddons)">
+							<param name="content_path" value="addons://sources/game/"/>
+							<param name="widget_header" value="$LOCALIZE[35049]"/>
+							<param name="widget_target" value="games"/>
+							<param name="sortby" value="lastused"/>
+							<param name="sortorder" value="descending"/>
+							<param name="list_id" value="8700"/>
+							<param name="fallback_icon" value="DefaultAddonGame.png"/>
+							<param name="visible" value="System.GetBool(gamesgeneral.enable)"/>
+						</include>
+						<include content="WidgetListSquare" condition="!Skin.HasSetting(HomeAddonsNoProgramAddons)">
+							<param name="content_path" value="addons://sources/executable/"/>
+							<param name="widget_header" value="$LOCALIZE[1043]"/>
+							<param name="widget_target" value="programs"/>
+							<param name="sortby" value="lastused"/>
+							<param name="sortorder" value="descending"/>
+							<param name="list_id" value="8300"/>
+							<param name="fallback_icon" value="DefaultAddon.png"/>
+						</include>
+						<include content="WidgetListSquare" condition="System.Platform.Android + !Skin.HasSetting(HomeAddonsNoAndroidApps)">
+							<param name="content_path" value="androidapp://sources/apps/"/>
+							<param name="widget_header" value="$LOCALIZE[20244]"/>
+							<param name="widget_target" value="programs"/>
+							<param name="sortby" value="lastused"/>
+							<param name="sortorder" value="descending"/>
+							<param name="list_id" value="8400"/>
+							<param name="fallback_icon" value="DefaultAddon.png"/>
+						</include>
+						<include content="WidgetListSquare" condition="!Skin.HasSetting(HomeAddonsNoPictureAddons)">
+							<param name="content_path" value="addons://sources/image/"/>
+							<param name="widget_header" value="$LOCALIZE[1039]"/>
+							<param name="widget_target" value="pictures"/>
+							<param name="sortby" value="lastused"/>
+							<param name="sortorder" value="descending"/>
+							<param name="list_id" value="8500"/>
+						</include>
+					</control>
+					<include content="ImageWidget">
+						<param name="text_label" value="$LOCALIZE[31119]"/>
+						<param name="left">80</param>
+						<param name="button_label" value="$LOCALIZE[31118]"/>
+						<param name="button_onclick" value="ActivateWindow(addonbrowser)"/>
+						<param name="button_id" value="8600"/>
+						<param name="visible" value="!Integer.IsGreater(Container(8001).NumItems,0)"/>
+						<param name="button2_onclick" value="Skin.SetBool(HomeMenuNoProgramsButton)"/>
+					</include>
+					<include content="WidgetScrollbar" condition="Skin.HasSetting(touchmode)">
+						<param name="scrollbar_id" value="8010"/>
+					</include>
+				</control>
+				<control type="group" id="11000">
+					<visible>[!Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Container(9000).ListItem.Property(id),video)] | [Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.cinema_section),video)]</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="video"/>
+					</include>
+					<control type="grouplist" id="11001">
+						<include>WidgetGroupListCommon</include>
+						<pagecontrol>11010</pagecontrol>
+						<include content="WidgetListCategory" condition="!Skin.HasSetting(HomeVideosNoLibrary)">
+							<param name="content_path" value="library://video/"/>
+							<param name="widget_header" value="$LOCALIZE[31148]"/>
+							<param name="widget_target" value="videos"/>
+							<param name="list_id" value="11900"/>
+						</include>
+						<include content="WidgetListCategory" condition="!Skin.HasSetting(HomeVideosNoSources)">
+							<param name="content_path" value="sources://video/"/>
+							<param name="widget_header" value="$LOCALIZE[20094]"/>
+							<param name="widget_target" value="videos"/>
+							<param name="list_id" value="11100"/>
+						</include>
+						<include content="WidgetListCategory" condition="!Skin.HasSetting(HomeVideosNoPlaylists)">
+							<param name="content_path" value="special://videoplaylists/"/>
+							<param name="widget_header" value="$LOCALIZE[136]"/>
+							<param name="widget_target" value="videos"/>
+							<param name="list_id" value="11200"/>
+							<param name="icon" value="DefaultPlaylist.png"/>
+						</include>
+					</control>
+					<include content="ImageWidget">
+						<param name="text_label" value="$LOCALIZE[31105]"/>
+						<param name="left">80</param>
+						<param name="button_label" value="$LOCALIZE[31110]"/>
+						<param name="button_onclick" value="ActivateWindow(videos,root)"/>
+						<param name="button_id" value="11300"/>
+						<param name="visible" value="!Integer.IsGreater(Container(11001).NumItems,0)"/>
+						<param name="button2_onclick" value="Skin.SetBool(HomeMenuNoVideosButton)"/>
+					</include>
+					<include content="WidgetScrollbar" condition="Skin.HasSetting(touchmode)">
+						<param name="scrollbar_id" value="11010"/>
+					</include>
+				</control>
+				<control type="group" id="12000">
+					<visible>[!Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Container(9000).ListItem.Property(id),livetv)] | [Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.cinema_section),livetv)]</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="livetv"/>
+					</include>
+					<control type="grouplist" id="12001">
+						<include>WidgetGroupListCommon</include>
+						<pagecontrol>12010</pagecontrol>
+						<include content="WidgetListCategory" condition="System.HasPVRAddon + !Skin.HasSetting(HomeTVNoCategories)">
+							<param name="content_path" value="pvr://tv/"/>
+							<param name="widget_header" value="$LOCALIZE[31148]"/>
+							<param name="list_id" value="12900"/>
+						</include>
+						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeTVNoLastPlayedChannels)">
+							<param name="content_path" value="pvr://channels/tv/*?view=lastplayed"/>
+							<param name="sortby" value="lastplayed"/>
+							<param name="sortorder" value="descending"/>
+							<param name="widget_header" value="$LOCALIZE[31016]"/>
+							<param name="list_id" value="12200"/>
+							<param name="info_update" value="5000"/>
+						</include>
+						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeTVNoRecordings)">
+							<param name="content_path" value="pvr://recordings/tv/active?view=flat"/>
+							<param name="sortby" value="date"/>
+							<param name="sortorder" value="descending"/>
+							<param name="widget_header" value="$LOCALIZE[31015]"/>
+							<param name="list_id" value="12300"/>
+							<param name="label" value="$INFO[ListItem.Title]$INFO[ListItem.Date, (,)]"/>
+							<param name="label2" value="$VAR[SeasonEpisodeLabel]$INFO[ListItem.EpisodeName]"/>
+						</include>
+						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeTVNoTimers)">
+							<param name="content_path" value="pvr://timers/tv/timers/?view=hidedisabled"/>
+							<param name="sortorder" value="ascending"/>
+							<param name="sortby" value="date"/>
+							<param name="widget_header" value="$LOCALIZE[19040]"/>
+							<param name="widget_target" value="tvtimers"/>
+							<param name="list_id" value="12400"/>
+							<param name="label" value="$INFO[ListItem.Title]$INFO[ListItem.Date, (,)]"/>
+							<param name="label2" value="$VAR[SeasonEpisodeLabel]$INFO[ListItem.EpisodeName]"/>
+						</include>
+						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeTVNoGuide)">
+							<param name="content_path" value="pvr://channels/tv"/>
+							<param name="widget_header" value="$LOCALIZE[19173]"/>
+							<param name="widget_target" value="tvguide"/>
+							<param name="list_id" value="12500"/>
+							<param name="item_treshold" value="1"/>
+						</include>
+						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeTVNoSearch)">
+							<param name="content_path" value="pvr://search/tv/savedsearches"/>
+							<param name="sortorder" value="descending"/>
+							<param name="sortby" value="date"/>
+							<param name="widget_header" value="$LOCALIZE[19337]"/>
+							<param name="widget_target" value="tvsearch"/>
+							<param name="list_id" value="12600"/>
+						</include>
+					</control>
+					<include content="ImageWidget" condition="!System.HasPVRAddon">
+						<param name="left">80</param>
+						<param name="text_label" value="$LOCALIZE[31143]"/>
+						<param name="button_label" value="$LOCALIZE[31144]"/>
+						<param name="button_onclick" value="ActivateWindow(addonbrowser,addons://default_binary_addons_source/kodi.pvrclient,return)"/>
+						<param name="button_id" value="12400"/>
+						<param name="button2_onclick" value="Skin.SetBool(HomeMenuNoTVButton)"/>
+					</include>
+					<include content="WidgetScrollbar" condition="Skin.HasSetting(touchmode)">
+						<param name="scrollbar_id" value="12010"/>
+					</include>
+				</control>
+				<control type="group" id="13000">
+					<visible>[!Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Container(9000).ListItem.Property(id),radio)] | [Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.cinema_section),radio)]</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="radio"/>
+					</include>
+					<control type="grouplist" id="13001">
+						<include>WidgetGroupListCommon</include>
+						<pagecontrol>13010</pagecontrol>
+						<include content="WidgetListCategory" condition="System.HasPVRAddon + !Skin.HasSetting(HomeRadioNoCategories)">
+							<param name="content_path" value="pvr://radio/"/>
+							<param name="widget_header" value="$LOCALIZE[31148]"/>
+							<param name="list_id" value="13900"/>
+						</include>
+						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeRadioNoLastPlayedChannels)">
+							<param name="content_path" value="pvr://channels/radio/*?view=lastplayed"/>
+							<param name="sortby" value="lastplayed"/>
+							<param name="sortorder" value="descending"/>
+							<param name="widget_header" value="$LOCALIZE[31018]"/>
+							<param name="list_id" value="13200"/>
+							<param name="info_update" value="5000"/>
+						</include>
+						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeRadioNoRecordings)">
+							<param name="content_path" value="pvr://recordings/radio/active?view=flat"/>
+							<param name="sortby" value="date"/>
+							<param name="sortorder" value="descending"/>
+							<param name="widget_header" value="$LOCALIZE[31015]"/>
+							<param name="list_id" value="13300"/>
+							<param name="label" value="$INFO[ListItem.Title]$INFO[ListItem.Date, (,)]"/>
+							<param name="label2" value="$VAR[SeasonEpisodeLabel]$INFO[ListItem.EpisodeName]"/>
+						</include>
+						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeRadioNoTimers)">
+							<param name="content_path" value="pvr://timers/radio/timers/?view=hidedisabled"/>
+							<param name="sortorder" value="ascending"/>
+							<param name="sortby" value="date"/>
+							<param name="widget_header" value="$LOCALIZE[19040]"/>
+							<param name="widget_target" value="radiotimers"/>
+							<param name="list_id" value="13400"/>
+							<param name="label" value="$INFO[ListItem.Title]$INFO[ListItem.Date, (,)]"/>
+							<param name="label2" value="$VAR[SeasonEpisodeLabel]$INFO[ListItem.EpisodeName]"/>
+						</include>
+						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeRadioNoGuide)">
+							<param name="content_path" value="pvr://channels/radio"/>
+							<param name="widget_header" value="$LOCALIZE[19174]"/>
+							<param name="widget_target" value="radioguide"/>
+							<param name="list_id" value="13500"/>
+							<param name="item_treshold" value="1"/>
+						</include>
+						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeRadioNoSearch)">
+							<param name="content_path" value="pvr://search/radio/savedsearches"/>
+							<param name="sortorder" value="descending"/>
+							<param name="sortby" value="date"/>
+							<param name="widget_header" value="$LOCALIZE[19337]"/>
+							<param name="widget_target" value="radiosearch"/>
+							<param name="list_id" value="13600"/>
+						</include>
+					</control>
+					<include content="ImageWidget" condition="!System.HasPVRAddon">
+						<param name="text_label" value="$LOCALIZE[31143]"/>
+						<param name="left">80</param>
+						<param name="button_label" value="$LOCALIZE[31144]"/>
+						<param name="button_onclick" value="ActivateWindow(addonbrowser,addons://default_binary_addons_source/kodi.pvrclient,return)"/>
+						<param name="button_id" value="13400"/>
+						<param name="button2_onclick" value="Skin.SetBool(HomeMenuNoRadioButton)"/>
+					</include>
+					<include content="WidgetScrollbar" condition="Skin.HasSetting(touchmode)">
+						<param name="scrollbar_id" value="13010"/>
+					</include>
+				</control>
+				<control type="group" id="14000">
+					<visible>[!Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Container(9000).ListItem.Property(id),favorites)] | [Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.cinema_section),favorites)]</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="favorites"/>
+					</include>
+					<!-- Normal favourites widget layout: 5 items per row -->
+					<control type="panel" id="14100">
+						<left>33</left>
+						<top>0</top>
+						<width>1400</width>
+						<bottom>0</bottom>
+						<onleft>9000</onleft>
+						<onright>14100</onright>
+						<onup>14100</onup>
+						<ondown>14100</ondown>
+						<onfocus>SetProperty(fentastic.widget_focus,true,home)</onfocus>
+						<onunfocus>ClearProperty(fentastic.widget_focus,home)</onunfocus>
+						<preloaditems>2</preloaditems>
+						<scrolltime tween="cubic" easing="out">500</scrolltime>
+						<orientation>vertical</orientation>
+						<pagecontrol>14010</pagecontrol>
+						<visible>![Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + [Integer.IsGreater(Container(14100).NumItems,0) | Container(14100).IsUpdating]</visible>
+						<itemlayout width="280" height="365">
+							<control type="group">
+								<top>130</top>
+								<include content="InfoWallMusicLayout">
+									<param name="fallback_image" value="DefaultFavourites.png"/>
+									<param name="list_id" value="14100"/>
+									<param name="focused" value="false"/>
+								</include>
+							</control>
+						</itemlayout>
+						<focusedlayout width="280" height="365">
+							<control type="group">
+								<depth>DepthContentPopout</depth>
+								<top>130</top>
+								<include content="InfoWallMusicLayout">
+									<param name="fallback_image" value="DefaultFavourites.png"/>
+									<param name="list_id" value="14100"/>
+									<param name="focused" value="true"/>
+								</include>
+							</control>
+						</focusedlayout>
+						<content>favourites://</content>
+					</control>
+					<!-- Fullscreen favourites widget layout -->
+					<control type="panel" id="14100">
+						<left>0</left>
+						<top>0</top>
+						<width>1925</width>
+						<bottom>0</bottom>
+						<onleft>9000</onleft>
+						<onright>14100</onright>
+						<onup>14100</onup>
+						<ondown>14100</ondown>
+						<onback condition="[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)">SetFocus(9000)</onback>
+						<onback condition="[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)">ClearProperty(fentastic.widget_focus,home)</onback>
+						<onfocus>SetProperty(fentastic.widget_focus,true,home)</onfocus>
+						<onunfocus>ClearProperty(fentastic.widget_focus,home)</onunfocus>
+						<preloaditems>2</preloaditems>
+						<scrolltime tween="cubic" easing="out">500</scrolltime>
+						<orientation>vertical</orientation>
+						<pagecontrol>14010</pagecontrol>
+						<visible>[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + [Integer.IsGreater(Container(14100).NumItems,0) | Container(14100).IsUpdating]</visible>
+						<itemlayout width="275" height="365">
+							<control type="group">
+								<top>130</top>
+								<include content="InfoWallMusicLayout">
+									<param name="fallback_image" value="DefaultFavourites.png"/>
+									<param name="list_id" value="14100"/>
+									<param name="focused" value="false"/>
+								</include>
+							</control>
+						</itemlayout>
+						<focusedlayout width="275" height="365">
+							<control type="group">
+								<depth>DepthContentPopout</depth>
+								<top>130</top>
+								<include content="InfoWallMusicLayout">
+									<param name="fallback_image" value="DefaultFavourites.png"/>
+									<param name="list_id" value="14100"/>
+									<param name="focused" value="true"/>
+								</include>
+							</control>
+						</focusedlayout>
+						<content>favourites://</content>
+					</control>
+					<include content="ImageWidget">
+						<param name="text_label" value="$LOCALIZE[31025]"/>
+						<param name="button_label" value="$LOCALIZE[31116]"/>
+						<param name="left">80</param>
+						<param name="button_onclick" value=""/>
+						<param name="button_id" value="5500"/>
+						<param name="visible" value="!Integer.IsGreater(Container(14100).NumItems,0) + !Container(14100).IsUpdating"/>
+						<param name="visible_1" value="false"/>
+						<param name="button2_onclick" value="Skin.SetBool(HomeMenuNoFavButton)"/>
+					</include>
+					<include content="WidgetScrollbar" condition="Skin.HasSetting(touchmode)">
+						<param name="scrollbar_id" value="14010"/>
+					</include>
+				</control>
+				<control type="group" id="15000">
+					<visible>[!Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Container(9000).ListItem.Property(id),weather)] | [Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.cinema_section),weather)]</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="weather"/>
+					</include>
+					<control type="grouplist" id="15001">
+						<include>WidgetGroupListCommon</include>
+						<pagecontrol>15010</pagecontrol>
+						<control type="group" id="16678">
+							<description>Weather info</description>
+							<left>68</left>
+							<right>70</right>
+							<top>102</top>
+							<height>360</height>
+							<visible>!String.IsEmpty(Weather.plugin)</visible>
+							<control type="image">
+								<top>20</top>
+								<left>20</left>
+								<height>220</height>
+								<bottom>90</bottom>
+								<width>97%</width>
+								<texture colordiffuse="button_focus2" border="21">masks/settingspanel-unfocused.png</texture>
+							</control>
+							<control type="label">
+								<left>840</left>
+								<top>60</top>
+								<aligny>center</aligny>
+								<height>24</height>
+								<right>60</right>
+								<align>right</align>
+								<font>font37_title</font>
+								<label>$INFO[Weather.Location]</label>
+								<textcolor>unfocused_text</textcolor>
+							</control>
+							<control type="label">
+								<left>840</left>
+								<top>120</top>
+								<aligny>center</aligny>
+								<height>24</height>
+								<right>60</right>
+								<align>right</align>
+								<font>font14</font>
+								<label>$INFO[Weather.Conditions]</label>
+								<textcolor>unfocused_text</textcolor>
+							</control>
+							<control type="label">
+								<left>840</left>
+								<top>180</top>
+								<aligny>center</aligny>
+								<height>24</height>
+								<right>60</right>
+								<align>right</align>
+								<font>font14</font>
+								<label>$INFO[Weather.Temperature]</label>
+								<textcolor>unfocused_text</textcolor>
+							</control>
+							<control type="grouplist">
+								<top>50</top>
+								<left>50</left>
+								<right>20</right>
+								<orientation>horizontal</orientation>
+								<align>left</align>
+								<itemgap>-110</itemgap>
+								<include content="WeatherIconHome" condition="!String.IsEmpty(Weather.Plugin)">
+									<param name="label" value="Window(weather).Property(Current.Wind)"/>
+									<param name="texture" value="icons/weather/wind.png"/>
+									<param name="header" value="404"/>
+								</include>
+								<include content="WeatherIconHome" condition="!String.IsEmpty(Weather.Plugin)">
+									<param name="label" value="Window(weather).Property(Current.Humidity)"/>
+									<param name="texture" value="icons/weather/humidity.png"/>
+									<param name="header" value="406"/>
+								</include>
+								<include content="WeatherIconHome" condition="!String.IsEmpty(Weather.Plugin)">
+									<param name="label" value="Window(weather).Property(Current.Precipitation)"/>
+									<param name="texture" value="icons/weather/rain.png"/>
+									<param name="header" value="33021"/>
+								</include>
+								<include content="WeatherIconHome" condition="!String.IsEmpty(Weather.Plugin)">
+									<param name="label" value="Window(weather).Property(Today.Sunrise)"/>
+									<param name="texture" value="icons/weather/sunrise.png"/>
+									<param name="header" value="405"/>
+								</include>
+								<include content="WeatherIconHome" condition="!String.IsEmpty(Weather.Plugin)">
+									<param name="label" value="Window(weather).Property(Today.Sunset)"/>
+									<param name="texture" value="icons/weather/sunset.png"/>
+									<param name="header" value="403"/>
+								</include>
+							</control>
+						</control>
+						<include content="WeatherWidget" condition="!String.IsEmpty(Weather.Plugin) + !Skin.HasSetting(HomeWeatherNoDaily)">
+							<param name="content_include" value="DailyItems"/>
+							<param name="list_id" value="15200"/>
+							<param name="widget_header" value="$LOCALIZE[31019]"/>
+							<param name="visible" value="!String.IsEmpty(Window(weather).Property(Daily.IsFetched))"/>
+						</include>
+						<include content="WeatherWidget" condition="!String.IsEmpty(Weather.Plugin) + !Skin.HasSetting(HomeWeatherNoHourly)">
+							<param name="content_include" value="HourlyItems"/>
+							<param name="list_id" value="15100"/>
+							<param name="widget_header" value="$LOCALIZE[33036]"/>
+							<param name="visible" value="!String.IsEmpty(Window(weather).Property(Hourly.IsFetched))"/>
+						</include>
+					</control>
+					<include content="ImageWidget" condition="String.IsEmpty(Weather.plugin)">
+						<param name="text_label" value="$LOCALIZE[31120]"/>
+						<param name="button_label" value="$LOCALIZE[31121]"/>
+						<param name="left">80</param>
+						<param name="button_onclick" value="ActivateWindow(servicesettings,weather)"/>
+						<param name="button_id" value="15300"/>
+						<param name="button2_onclick" value="Skin.SetBool(HomeMenuNoWeatherButton)"/>
+					</include>
+					<include content="WidgetScrollbar" condition="Skin.HasSetting(touchmode)">
+						<param name="scrollbar_id" value="15010"/>
+					</include>
+				</control>
+				<control type="group" id="16000">
+					<visible>[!Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Container(9000).ListItem.Property(id),musicvideos)] | [Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.cinema_section),musicvideos)]</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="musicvideos"/>
+					</include>
+					<control type="grouplist" id="16001">
+						<pagecontrol>16010</pagecontrol>
+						<include content="WidgetListCategory" condition="Library.HasContent(musicvideos) + !Skin.HasSetting(HomeMusicVideosNoCategories)">
+							<param name="content_path" value="library://video/musicvideos/"/>
+							<param name="widget_header" value="$LOCALIZE[31148]"/>
+							<param name="widget_target" value="videos"/>
+							<param name="list_id" value="16900"/>
+						</include>
+						<include content="WidgetListEpisodes" condition="Library.HasContent(musicvideos) + !Skin.HasSetting(show_musicvideoposter) + !Skin.HasSetting(HomeMusicVideosNoRecentlyAdded)">
+							<param name="content_path" value="videodb://recentlyaddedmusicvideos/"/>
+							<param name="widget_header" value="$LOCALIZE[20390]"/>
+							<param name="widget_target" value="videos"/>
+							<param name="main_label" value="$INFO[ListItem.Label]"/>
+							<param name="sub_label" value="$INFO[ListItem.Artist]"/>
+							<param name="thumb_label" value="$INFO[ListItem.Year]"/>
+							<param name="fallback_image" value="DefaultMusicSongs.png"/>
+							<param name="list_id" value="16300"/>
+						</include>
+						<include content="WidgetListPoster" condition="Library.HasContent(musicvideos) + Skin.HasSetting(show_musicvideoposter) + !Skin.HasSetting(HomeMusicVideosNoRecentlyAdded)">
+							<param name="content_path" value="videodb://recentlyaddedmusicvideos/"/>
+							<param name="widget_header" value="$LOCALIZE[20390]"/>
+							<param name="widget_target" value="videos"/>
+							<param name="fallback_image" value="DefaultMusicSongs.png"/>
+							<param name="list_id" value="16300"/>
+						</include>
+						<include content="WidgetListEpisodes" condition="Library.HasContent(musicvideos) + !Skin.HasSetting(show_musicvideoposter)">
+							<param name="content_path" value="special://skin/playlists/unwatched_musicvideos.xsp"/>
+							<param name="widget_header" value="$LOCALIZE[31151]"/>
+							<param name="widget_target" value="videos"/>
+							<param name="main_label" value="$INFO[ListItem.Label]"/>
+							<param name="sub_label" value="$INFO[ListItem.Artist]"/>
+							<param name="thumb_label" value="$INFO[ListItem.Year]"/>
+							<param name="fallback_image" value="DefaultMusicSongs.png"/>
+							<param name="list_id" value="16400"/>
+						</include>
+						<include content="WidgetListPoster" condition="Library.HasContent(musicvideos) + Skin.HasSetting(show_musicvideoposter)">
+							<param name="content_path" value="special://skin/playlists/unwatched_musicvideos.xsp"/>
+							<param name="widget_header" value="$LOCALIZE[31151]"/>
+							<param name="widget_target" value="videos"/>
+							<param name="fallback_image" value="DefaultMusicSongs.png"/>
+							<param name="list_id" value="16400"/>
+						</include>
+						<include content="WidgetListSquare" condition="Library.HasContent(musicvideos) + !Skin.HasSetting(HomeMusicVideosNoRandomArtists)">
+							<param name="content_path" value="special://skin/playlists/random_musicvideo_artists.xsp"/>
+							<param name="widget_header" value="$LOCALIZE[31013]"/>
+							<param name="widget_target" value="music"/>
+							<param name="list_id" value="16200"/>
+						</include>
+						<include content="WidgetListEpisodes" condition="Library.HasContent(musicvideos) + !Skin.HasSetting(show_musicvideoposter) + !Skin.HasSetting(HomeMusicVideosNoRandomVideos)">
+							<param name="content_path" value="special://skin/playlists/random_musicvideos.xsp"/>
+							<param name="widget_header" value="$LOCALIZE[31152]"/>
+							<param name="widget_target" value="videos"/>
+							<param name="main_label" value="$INFO[ListItem.Label]"/>
+							<param name="sub_label" value="$INFO[ListItem.Artist]"/>
+							<param name="thumb_label" value="$INFO[ListItem.Year]"/>
+							<param name="fallback_image" value="DefaultMusicSongs.png"/>
+							<param name="list_id" value="16500"/>
+						</include>
+						<include content="WidgetListPoster" condition="Library.HasContent(musicvideos) + Skin.HasSetting(show_musicvideoposter) + !Skin.HasSetting(HomeMusicVideosNoRandomVideos)">
+							<param name="content_path" value="special://skin/playlists/random_musicvideos.xsp"/>
+							<param name="widget_header" value="$LOCALIZE[31152]"/>
+							<param name="widget_target" value="videos"/>
+							<param name="fallback_image" value="DefaultMusicSongs.png"/>
+							<param name="list_id" value="16500"/>
+						</include>
+						<include content="WidgetListCategory" condition="Library.HasContent(musicvideos) + !Skin.HasSetting(HomeMusicVideosNoStudios)">
+							<param name="content_path" value="videodb://musicvideos/studios/"/>
+							<param name="widget_header" value="$LOCALIZE[20388]"/>
+							<param name="widget_target" value="music"/>
+							<param name="list_id" value="16600"/>
+							<param name="icon" value="$VAR[WidgetStudioIconVar]"/>
+							<param name="icon_height" value="70"/>
+						</include>
+					</control>
+					<include content="ImageWidget" condition="!Library.HasContent(musicvideos)">
+						<param name="text_label" value="$LOCALIZE[31104]"/>
+						<param name="left">80</param>
+						<param name="button_label" value="$LOCALIZE[31110]"/>
+						<param name="button_onclick" value="ActivateWindow(videos,files,return)"/>
+						<param name="button_id" value="16800"/>
+						<param name="button2_onclick" value="Skin.SetBool(HomeMenuNoMusicVideoButton)"/>
+					</include>
+					<include content="WidgetScrollbar" condition="Skin.HasSetting(touchmode)">
+						<param name="scrollbar_id" value="16010"/>
+					</include>
+				</control>
+				<control type="group" id="4000">
+					<visible>[!Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Container(9000).ListItem.Property(id),pictures)] | [Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.cinema_section),pictures)]</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="pictures"/>
+					</include>
+					<control type="grouplist" id="4001">
+						<include>WidgetGroupListCommon</include>
+						<include content="WidgetListCategory" condition="!Skin.HasSetting(HomeMenuNoPicturesButton)">
+							<param name="content_path" value="sources://pictures/"/>
+							<param name="widget_header" value="$LOCALIZE[20094]"/>
+							<param name="widget_target" value="pictures"/>
+							<param name="list_id" value="4100"/>
+							<param name="icon_height" value="110"/>
+						</include>
+					</control>
+				</control>
+				<control type="group" id="17000">
+					<visible>[!Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Container(9000).ListItem.Property(id),games)] | [Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.cinema_section),games)]</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="games"/>
+					</include>
+					<control type="grouplist" id="17001">
+						<include>WidgetGroupListCommon</include>
+						<pagecontrol>17010</pagecontrol>
+						<include content="WidgetListSquare">
+							<param name="content_path" value="addons://sources/game/"/>
+							<param name="widget_header" value="$LOCALIZE[35049]"/>
+							<param name="widget_target" value="games"/>
+							<param name="sortby" value="lastused"/>
+							<param name="sortorder" value="descending"/>
+							<param name="list_id" value="17200"/>
+							<param name="fallback_icon" value="DefaultAddonGame.png"/>
+						</include>
+					</control>
+					<include content="ImageWidget">
+						<param name="text_label" value="$LOCALIZE[31162]"/>
+						<param name="button_label" value="$LOCALIZE[31144]"/>
+						<param name="button_onclick" value="ActivateWindow(addonbrowser,addons://default_binary_addons_source/category.gameaddons,return)"/>
+						<param name="button_id" value="17100"/>
+						<param name="left">80</param>
+						<param name="visible" value="!Integer.IsGreater(Container(17001).NumItems,0)"/>
+						<param name="button2_onclick" value="Skin.SetBool(HomeMenuNoGamesButton)"/>
+					</include>
+					<include content="WidgetScrollbar" condition="Skin.HasSetting(touchmode)">
+						<param name="scrollbar_id" value="17010"/>
+					</include>
+				</control>
+				<control type="group" id="21000">
+					<visible>[!Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Container(9000).ListItem.Property(id),disc)] | [Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.cinema_section),disc)]</visible>
+					<include content="Visible_Right_Delayed">
+						<param name="id" value="disc"/>
+					</include>
+					<include content="ImageWidget">
+						<param name="text_label" value="$INFO[System.DVDLabel]"/>
+						<param name="left">80</param>
+						<param name="button_label" value="$LOCALIZE[341]"/>
+						<param name="button_onclick" value="PlayDisc"/>
+						<param name="button_id" value="21100"/>
+						<param name="visible" value="true"/>
+						<param name="button2_label" value="$LOCALIZE[13391]"/>
+						<param name="button2_onclick" value="EjectTray()"/>
+						<param name="button3_label" value="$LOCALIZE[600]"/>
+						<param name="button3_onclick" value="RipCD"/>
+						<param name="visible_3" value="System.HasMediaAudioCD"/>
+					</include>
+				</control>
+			</control>
+			<control type="group">
+				<visible>![[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !Control.HasFocus(9000) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)] + !Skin.HasSetting(CinemaLookFeel)</visible>
+				<include content="TopBar">
+					<param name="breadcrumbs_label" value=""/>
+				</include>
+			</control>
+			<!-- FENtastic Cinema Top Bar -->
+			<control type="grouplist" id="1700">
+				<visible>Skin.HasSetting(CinemaLookFeel)</visible>
+				<animation effect="fade" start="100" end="0" time="200" condition="String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)">Conditional</animation>
+				<centerleft>50%</centerleft>
+				<top>20</top>
+				<width>1300</width>
+				<height>110</height>
+				<orientation>horizontal</orientation>
+				<align>center</align>
+				<itemgap>20</itemgap>
+				<ondown>RunScript(script.fentastic.helper,mode=focus_cinema_section)</ondown>
+				<include content="IconButton">
+					<param name="control_id" value="1801"/>
+					<param name="onclick" value="RunScript(script.fentastic.helper,mode=open_cinema_sections)"/>
+					<param name="icon" value="icons/home.png"/>
+					<param name="label" value="Sections"/>
+				</include>
+				<include content="IconButton">
+					<param name="control_id" value="1802"/>
+					<param name="onclick" value="ActivateWindow(1107)"/>
+					<param name="icon" value="icons/search.png"/>
+					<param name="label" value="$LOCALIZE[137]"/>
+					<param name="visible" value="String.IsEqual(Skin.String(SearchBehavior),0) + !Skin.HasSetting(HomeNoSearchButton)"/>
+				</include>
+				<include content="IconButton">
+					<param name="control_id" value="1803"/>
+					<param name="onclick" value="RunScript(script.fentastic.helper,mode=search_input)"/>
+					<param name="icon" value="icons/search.png"/>
+					<param name="label" value="$LOCALIZE[137]"/>
+					<param name="visible" value="String.IsEqual(Skin.String(SearchBehavior),1) + !Skin.HasSetting(HomeNoSearchButton)"/>
+				</include>
+				<include content="IconButton">
+					<param name="control_id" value="1804"/>
+					<param name="onclick" value="RunScript(script.fentastic.helper,mode=open_search_window)"/>
+					<param name="icon" value="icons/search.png"/>
+					<param name="label" value="$LOCALIZE[137]"/>
+					<param name="visible" value="String.IsEqual(Skin.String(SearchBehavior),2) + !Skin.HasSetting(HomeNoSearchButton)"/>
+				</include>
+				<include content="IconButton">
+					<param name="control_id" value="1805"/>
+					<param name="onclick" value="ActivateWindow(favouritesbrowser)"/>
+					<param name="icon" value="icons/favourites.png"/>
+					<param name="label" value="Favourites"/>
+					<param name="visible" value="Skin.HasSetting(Enable.Favourites)"/>
+				</include>
+				<include content="IconButton">
+					<param name="control_id" value="1806"/>
+					<param name="onclick" value="ActivateWindow(1100)"/>
+					<param name="icon" value="icons/addons.png"/>
+					<param name="label" value="Add-ons"/>
+					<param name="visible" value="Skin.HasSetting(Enable.AddonBrowser)"/>
+				</include>
+				<include content="IconButton">
+					<param name="control_id" value="1807"/>
+					<param name="onclick" value="ActivateWindow(1106)"/>
+					<param name="icon" value="icons/settings/configure.png"/>
+					<param name="label" value="Maintenance &amp; Tools"/>
+					<param name="visible" value="Skin.HasSetting(Enable.MaintenanceTools)"/>
+				</include>
+<!-- Custom Menu -->
+<include content="IconButton">
+	<param name="control_id" value="1808"/>
+	<param name="onclick" value="ActivateWindow(1170)"/>
+	<param name="icon" value="icons/system.png"/>
+	<param name="label" value="$INFO[Skin.String(TopBarCustomMenuLabel)]"/>
+	<param name="visible" value="Skin.HasSetting(Enable.TopBarCustomMenu)"/>
+</include>
+				<include content="IconButton">
+					<param name="control_id" value="1809"/>
+					<param name="onclick" value="ActivateWindow(settings)"/>
+					<param name="icon" value="icons/settings.png"/>
+					<param name="label" value="Settings"/>
+				</include>
+				<include content="IconButton">
+					<param name="control_id" value="1810"/>
+					<param name="onclick" value="RunScript(script.fentastic.helper,mode=force_close)"/>
+					<param name="icon" value="icons/power.png"/>
+					<param name="label" value="$LOCALIZE[33060]"/>
+					<param name="visible" value="String.IsEqual(Skin.String(PowerButtonMode),Force Close)"/>
+				</include>
+				<include content="IconButton">
+					<param name="control_id" value="1811"/>
+					<param name="onclick" value="Quit()"/>
+					<param name="icon" value="icons/power.png"/>
+					<param name="label" value="$LOCALIZE[33060]"/>
+					<param name="visible" value="String.IsEqual(Skin.String(PowerButtonMode),Quit Kodi)"/>
+				</include>
+				<include content="IconButton">
+					<param name="control_id" value="1812"/>
+					<param name="onclick" value="ActivateWindow(shutdownmenu)"/>
+					<param name="icon" value="icons/power.png"/>
+					<param name="label" value="$LOCALIZE[33060]"/>
+					<param name="visible" value="String.IsEqual(Skin.String(PowerButtonMode),Show Shutdown Menu)"/>
+				</include>
+			</control>
+			<include condition="![[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !Control.HasFocus(9000) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)] + !Skin.HasSetting(CinemaLookFeel)">BottomBar</include>
+			<control type="group">
+				<visible>[Control.HasFocus(8991) | Control.HasFocus(8992) | Control.HasFocus(8993) | Control.HasFocus(8994) | Control.HasFocus(8995) | Control.HasFocus(8996) | Control.HasFocus(8997) | Control.HasFocus(8998)] | [!Skin.HasSetting(TrailerPlaying) + ![[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !Control.HasFocus(9000) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)]]</visible>
+				<animation effect="slide" time="700" start="-492,0" end="0,0" tween="sine" easing="inout">VisibleChange</animation>
+				<depth>DepthContentPanel</depth>
+				<include>OpenClose_Left</include>
+				<include content="ContentPanel">
+					<param name="width" value="900"/>
+				</include>
+				<!-- FENtastic Hybrid Profile/Weather/Now Playing Top Bar -->
+				<control type="grouplist">
+					<top>20</top>
+					<right>23</right>
+					<width>1100</width>
+					<height>100</height>
+					<orientation>horizontal</orientation>
+					<align>right</align>
+					<itemgap>10</itemgap>
+					<usecontrolcoords>true</usecontrolcoords>
+					<visible>Skin.HasSetting(FENtasticHybrid) + !Skin.HasSetting(TrailerPlaying)</visible>
+					<animation effect="fade" time="150">VisibleChange</animation>
+					<!-- Now Playing -->
+					<control type="group">
+						<width>660</width>
+						<height>100</height>
+						<visible>Player.HasMedia</visible>
+						<control type="grouplist">
+							<left>0</left>
+							<top>10</top>
+							<width>660</width>
+							<height>38</height>
+							<orientation>horizontal</orientation>
+							<align>right</align>
+							<itemgap>5</itemgap>
+							<usecontrolcoords>true</usecontrolcoords>
+							<control type="image">
+								<top>4</top>
+								<width>32</width>
+								<height>32</height>
+								<aspectratio>keep</aspectratio>
+								<texture colordiffuse="accent_color">$VAR[NowPlayingIconVar]</texture>
+							</control>
+							<control type="label">
+								<label>$INFO[Player.Title]</label>
+								<textcolor>unfocused_text</textcolor>
+								<font>font27</font>
+								<shadowcolor>text_shadow</shadowcolor>
+								<height>35</height>
+								<width min="1" max="602">auto</width>
+								<aligny>center</aligny>
+							</control>
+						</control>
+						<control type="label" id="7700">
+							<left>0</left>
+							<top>50</top>
+							<width>660</width>
+							<height>25</height>
+							<font>font12</font>
+							<align>right</align>
+							<aligny>center</aligny>
+							<label>$VAR[NowPlayingSublabelVar]</label>
+							<textcolor>grey</textcolor>
+							<shadowcolor>text_shadow</shadowcolor>
+							<scroll>true</scroll>
+						</control>
+					</control>
+					<!-- Now Playing Divider -->
+					<control type="label">
+						<top>-1</top>
+						<width>auto</width>
+						<height>100</height>
+						<font>font_clock_small</font>
+						<align>right</align>
+						<aligny>center</aligny>
+						<label>[COLOR accent_color][B] •[/B][/COLOR]</label>
+						<textcolor>unfocused_text</textcolor>
+						<visible>Player.HasMedia + Skin.HasSetting(show_weatherinfo) + Weather.IsFetched + !String.IsEqual(Weather.FanartCode,na)</visible>
+					</control>
+					<!-- Profile Name -->
+					<control type="group">
+						<width>360</width>
+						<height>100</height>
+						<visible>!Player.HasMedia + Integer.IsGreater(System.ProfileCount,1) + [Skin.HasSetting(show_profilename) | Skin.HasSetting(show_profileboth)]</visible>
+						<control type="label">
+							<top>-2</top>
+							<right>0</right>
+							<width>360</width>
+							<height>100</height>
+							<font>font45</font>
+							<align>right</align>
+							<aligny>center</aligny>
+							<shadowcolor>text_shadow</shadowcolor>
+							<label>$INFO[System.ProfileName]</label>
+							<textcolor>unfocused_text</textcolor>
+						</control>
+					</control>
+					<!-- Profile Avatar -->
+					<control type="group">
+						<width>70</width>
+						<height>100</height>
+						<visible>!Player.HasMedia + Integer.IsGreater(System.ProfileCount,1) + [Skin.HasSetting(show_profileavatar) | Skin.HasSetting(show_profileboth)]</visible>
+						<control type="image">
+							<left>0</left>
+							<top>15</top>
+							<width>70</width>
+							<height>70</height>
+							<texture>$INFO[System.ProfileThumb]</texture>
+							<aspectratio align="center" aligny="center">keep</aspectratio>
+						</control>
+					</control>
+					<!-- Profile Name Divider -->
+					<control type="label">
+						<top>-1</top>
+						<width>auto</width>
+						<height>100</height>
+						<font>font_clock_small</font>
+						<align>right</align>
+						<aligny>center</aligny>
+						<label>[COLOR accent_color][B] •[/B][/COLOR]</label>
+						<textcolor>unfocused_text</textcolor>
+						<visible>!Player.HasMedia + Integer.IsGreater(System.ProfileCount,1) + Skin.HasSetting(show_weatherinfo) + Skin.HasSetting(show_profilename) + Weather.IsFetched + !String.IsEqual(Weather.FanartCode,na)</visible>
+					</control>
+					<!-- Profile Avatar Divider -->
+					<control type="label">
+						<top>-1</top>
+						<width>auto</width>
+						<height>100</height>
+						<font>font_clock_small</font>
+						<align>right</align>
+						<aligny>center</aligny>
+						<label>[COLOR accent_color][B]•[/B][/COLOR]</label>
+						<textcolor>unfocused_text</textcolor>
+						<visible>!Player.HasMedia + Integer.IsGreater(System.ProfileCount,1) + Skin.HasSetting(show_weatherinfo) + [Skin.HasSetting(show_profileavatar) | Skin.HasSetting(show_profileboth)] + Weather.IsFetched + !String.IsEqual(Weather.FanartCode,na)</visible>
+					</control>
+					<!-- Weather Icon -->
+					<control type="group">
+						<width>70</width>
+						<height>100</height>
+						<visible>Skin.HasSetting(show_weatherinfo) + Weather.IsFetched + !String.IsEqual(Weather.FanartCode,na)</visible>
+						<control type="image">
+							<left>0</left>
+							<top>10</top>
+							<width>70</width>
+							<height>70</height>
+							<fadetime>300</fadetime>
+							<aspectratio align="center" aligny="center">keep</aspectratio>
+							<texture colordiffuse="unfocused_text">$INFO[Weather.FanartCode,weather/small/,.png]</texture>
+						</control>
+					</control>
+					<!-- Weather & Temperature -->
+					<control type="label">
+						<top>-1</top>
+						<width>auto</width>
+						<height>100</height>
+						<font>font_clock_small</font>
+						<align>right</align>
+						<aligny>center</aligny>
+						<label>$INFO[Window(Weather).Property(Current.Temperature)]$INFO[System.TemperatureUnits]</label>
+						<textcolor>unfocused_text</textcolor>
+						<visible>Skin.HasSetting(show_weatherinfo) + Weather.IsFetched + !String.IsEqual(Weather.FanartCode,na)</visible>
+					</control>
+				</control>
+				<control type="group">
+					<animation effect="fade" start="100" end="0" time="0" condition="Skin.HasSetting(CinemaLookFeel)">Conditional</animation>
+					<animation effect="slide" time="300" start="-492,0" end="0,0" tween="sine" easing="inout">VisibleChange</animation>
+					<visible allowhiddenfocus="true">
+	String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true) | Control.HasFocus(9000) | [Control.HasFocus(8991) | Control.HasFocus(8992) | Control.HasFocus(8993) | Control.HasFocus(8994) | Control.HasFocus(8995) | Control.HasFocus(8996) | Control.HasFocus(8997) | Control.HasFocus(8998)] | [![String.IsEqual(ListItem.DBtype,movie) | String.IsEqual(ListItem.DBtype,tvshow) | String.IsEqual(ListItem.DBtype,season) | String.IsEqual(ListItem.DBtype,episode) | [String.IsEqual(Container(9000).ListItem.Property(id),addons) + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + [Skin.HasSetting(Enable.AddonInfoPanel) | String.IsEqual(Window(Home).Property(fentastic.category_widget_focus),true)] + [!String.IsEqual(Window(Home).Property(fentastic.category_widget_focus),true) | Skin.HasSetting(Enable.AddonCategorySideblade)] + [!Control.HasFocus(8900) | Skin.HasSetting(Enable.AddonCategorySideblade)]]] + ![[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !Control.HasFocus(9000) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)]]
+</visible>
+					<!-- Estuary Main Menu Panel -->
+					<include>EstuaryContentPanel</include>
+					<!-- FENtastic Main Menu -->
+					<control type="fixedlist" id="9000">
+						<!-- FENtastic Hybrid: Divider enabled -->
+						<animation effect="slide" start="0,0" end="-25,141" time="0" condition="Skin.HasSetting(FENtasticHybrid) + !Skin.HasSetting(HideMainMenuDivider)">Conditional</animation>
+						<!-- FENtastic Hybrid: Divider disabled -->
+						<animation effect="slide" start="0,0" end="-25,116" time="0" condition="Skin.HasSetting(FENtasticHybrid) + Skin.HasSetting(HideMainMenuDivider)">Conditional</animation>
+						<!-- FENtastic Plus: Divider enabled -->
+						<animation effect="slide" start="0,0" end="0,50" time="0" condition="!Skin.HasSetting(FENtasticHybrid) + !Skin.HasSetting(ClassicFENtastic) + !Skin.HasSetting(EstuaryLookFeel) + !Skin.HasSetting(HideMainMenuDivider)">Conditional</animation>
+						<!-- FENtastic Plus: Divider disabled -->
+						<animation effect="slide" start="0,0" end="0,10" time="0" condition="!Skin.HasSetting(FENtasticHybrid) + !Skin.HasSetting(ClassicFENtastic) + !Skin.HasSetting(EstuaryLookFeel) + Skin.HasSetting(HideMainMenuDivider)">Conditional</animation>
+						<!-- Classic FENtastic: Divider enabled -->
+						<animation effect="slide" start="0,0" end="0,0" time="0" condition="!Skin.HasSetting(FENtasticHybrid) + Skin.HasSetting(ClassicFENtastic) + !Skin.HasSetting(EstuaryLookFeel) + !Skin.HasSetting(HideMainMenuDivider)">Conditional</animation>
+						<!-- Classic FENtastic: Divider disabled -->
+						<animation effect="slide" start="0,0" end="0,0" time="0" condition="!Skin.HasSetting(FENtasticHybrid) + Skin.HasSetting(ClassicFENtastic) + !Skin.HasSetting(EstuaryLookFeel) + Skin.HasSetting(HideMainMenuDivider)">Conditional</animation>
+						<!-- Estuary: Divider enabled -->
+						<animation effect="slide" start="0,0" end="-25,50" time="0" condition="!Skin.HasSetting(FENtasticHybrid) + !Skin.HasSetting(ClassicFENtastic) + Skin.HasSetting(EstuaryLookFeel) + !Skin.HasSetting(HideMainMenuDivider)">Conditional</animation>
+						<!-- Estuary: Divider disabled -->
+						<animation effect="slide" start="0,0" end="-25,25" time="0" condition="!Skin.HasSetting(FENtasticHybrid) + !Skin.HasSetting(ClassicFENtastic) + Skin.HasSetting(EstuaryLookFeel) + Skin.HasSetting(HideMainMenuDivider)">Conditional</animation>
+						<visible allowhiddenfocus="true">![Control.HasFocus(8991) | Control.HasFocus(8992) | Control.HasFocus(8993) | Control.HasFocus(8994) | Control.HasFocus(8995) | Control.HasFocus(8996) | Control.HasFocus(8997) | Control.HasFocus(8998)]</visible>
+						<animation effect="fade" start="0" end="100" time="0" delay="300">Visible</animation>
+						<animation effect="fade" start="100" end="0" time="0">Hidden</animation>
+						<left>25</left>
+						<top>248</top>
+						<width>497</width>
+						<bottom>50</bottom>
+						<include condition="Skin.HasSetting(FENtasticHybrid)">FENtasticHybridMainMenuMovement</include>
+						<include condition="!Skin.HasSetting(FENtasticHybrid)">FENtasticStandardMainMenuMovement</include>
+						<focusposition>0</focusposition>
+						<onfocus>ClearProperty(listposition,home)</onfocus>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),movies)">8991</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),tvshows)">8992</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom1)">8993</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom2)">8994</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom3)">8995</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom4)">8996</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom5)">8997</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom6)">8998</onleft>
+						<onright>SetFocus($INFO[Container(9000).ListItem.Property(menu_id)])</onright>
+						<onup condition="Skin.HasSetting(EstuaryLookFeel) + !Skin.HasSetting(HomeNoSearchButton) + !Skin.HasSetting(Enable.Favourites) + !Skin.HasSetting(Enable.AddonBrowser) + !Skin.HasSetting(Enable.MaintenanceTools)">701</onup>
+						<onup>700</onup>
+						<ondown condition="Skin.HasSetting(EstuaryLookFeel) + !Skin.HasSetting(HomeNoSearchButton) + !Skin.HasSetting(Enable.Favourites) + !Skin.HasSetting(Enable.AddonBrowser) + !Skin.HasSetting(Enable.MaintenanceTools)">701</ondown>
+						<ondown>700</ondown>
+						<scrolltime tween="cubic" easing="out">500</scrolltime>
+						<include condition="Skin.HasSetting(FENtasticHybrid)">FENtasticHybridMainMenuLayout</include>
+						<include condition="!Skin.HasSetting(FENtasticHybrid)">FENtasticStandardMainMenuLayout</include>
+						<!-- FENtastic Main Menu Items -->
+						<content>
+							<include content="FENtasticMainMenuItems"/>
+						</content>
+					</control>
+					<!-- FENtastic Submenus -->
+					<control type="fixedlist" id="8991">
+						<animation effect="slide" start="-422,0" end="0,0" time="300" tween="sine" easing="inout">VisibleChange</animation>
+						<include>FENtasticSubmenuPosition</include>
+						<left>25</left>
+						<top>300</top>
+						<width>492</width>
+						<bottom>-10</bottom>
+						<movement>7</movement>
+						<focusposition>0</focusposition>
+						<onright>9000</onright>
+						<onback>9000</onback>
+						<onup>8991</onup>
+						<ondown>8991</ondown>
+						<scrolltime tween="cubic" easing="out">300</scrolltime>
+						<visible allowhiddenfocus="true">Control.HasFocus(8991)</visible>
+						<focusedlayout height="72">
+							<control type="image">
+								<width>422</width>
+								<height>72</height>
+								<texture colordiffuse="button_focus">masks/banner.png</texture>
+							</control>
+							<control type="label">
+								<left>28</left>
+								<width>370</width>
+								<height>72</height>
+								<aligny>center</aligny>
+								<font>font32_title</font>
+								<label>$INFO[ListItem.Label]</label>
+								<textcolor>focused_text</textcolor>
+							</control>
+						</focusedlayout>
+						<itemlayout height="72">
+							<control type="label">
+								<left>28</left>
+								<width>370</width>
+								<height>72</height>
+								<aligny>center</aligny>
+								<font>font32</font>
+								<label>$INFO[ListItem.Label]</label>
+								<textcolor>unfocused_text</textcolor>
+							</control>
+						</itemlayout>
+						<content>
+							<include content="MovieSubmenu"/>
+						</content>
+					</control>
+					<control type="fixedlist" id="8992">
+						<animation effect="slide" start="-422,0" end="0,0" time="300" tween="sine" easing="inout">VisibleChange</animation>
+						<include>FENtasticSubmenuPosition</include>
+						<left>25</left>
+						<top>300</top>
+						<width>492</width>
+						<bottom>-10</bottom>
+						<movement>7</movement>
+						<focusposition>0</focusposition>
+						<onright>9000</onright>
+						<onback>9000</onback>
+						<onup>8992</onup>
+						<ondown>8992</ondown>
+						<scrolltime tween="cubic" easing="out">300</scrolltime>
+						<visible allowhiddenfocus="true">Control.HasFocus(8992)</visible>
+						<focusedlayout height="72">
+							<control type="image">
+								<width>422</width>
+								<height>72</height>
+								<texture colordiffuse="button_focus">masks/banner.png</texture>
+							</control>
+							<control type="label">
+								<left>28</left>
+								<width>370</width>
+								<height>72</height>
+								<aligny>center</aligny>
+								<font>font32_title</font>
+								<label>$INFO[ListItem.Label]</label>
+								<textcolor>focused_text</textcolor>
+							</control>
+						</focusedlayout>
+						<itemlayout height="72">
+							<control type="label">
+								<left>28</left>
+								<width>370</width>
+								<height>72</height>
+								<aligny>center</aligny>
+								<font>font32</font>
+								<label>$INFO[ListItem.Label]</label>
+								<textcolor>unfocused_text</textcolor>
+							</control>
+						</itemlayout>
+						<content>
+							<include content="TvshowSubmenu"/>
+						</content>
+					</control>
+					<control type="fixedlist" id="8993">
+						<animation effect="slide" start="-422,0" end="0,0" time="300" tween="sine" easing="inout">VisibleChange</animation>
+						<include>FENtasticSubmenuPosition</include>
+						<left>25</left>
+						<top>300</top>
+						<width>492</width>
+						<bottom>-10</bottom>
+						<movement>7</movement>
+						<focusposition>0</focusposition>
+						<onright>9000</onright>
+						<onback>9000</onback>
+						<onup>8993</onup>
+						<ondown>8993</ondown>
+						<scrolltime tween="cubic" easing="out">300</scrolltime>
+						<visible allowhiddenfocus="true">Control.HasFocus(8993)</visible>
+						<focusedlayout height="72">
+							<control type="image">
+								<width>422</width>
+								<height>72</height>
+								<texture colordiffuse="button_focus">masks/banner.png</texture>
+							</control>
+							<control type="label">
+								<left>28</left>
+								<width>370</width>
+								<height>72</height>
+								<aligny>center</aligny>
+								<font>font32_title</font>
+								<label>$INFO[ListItem.Label]</label>
+								<textcolor>focused_text</textcolor>
+							</control>
+						</focusedlayout>
+						<itemlayout height="72">
+							<control type="label">
+								<left>28</left>
+								<width>370</width>
+								<height>72</height>
+								<aligny>center</aligny>
+								<font>font32</font>
+								<label>$INFO[ListItem.Label]</label>
+								<textcolor>unfocused_text</textcolor>
+							</control>
+						</itemlayout>
+						<content>
+							<include content="Custom1Submenu"/>
+						</content>
+					</control>
+					<control type="fixedlist" id="8994">
+						<animation effect="slide" start="-422,0" end="0,0" time="300" tween="sine" easing="inout">VisibleChange</animation>
+						<include>FENtasticSubmenuPosition</include>
+						<left>25</left>
+						<top>300</top>
+						<width>492</width>
+						<bottom>-10</bottom>
+						<movement>7</movement>
+						<focusposition>0</focusposition>
+						<onright>9000</onright>
+						<onback>9000</onback>
+						<onup>8994</onup>
+						<ondown>8994</ondown>
+						<scrolltime tween="cubic" easing="out">300</scrolltime>
+						<visible allowhiddenfocus="true">Control.HasFocus(8994)</visible>
+						<focusedlayout height="72">
+							<control type="image">
+								<width>422</width>
+								<height>72</height>
+								<texture colordiffuse="button_focus">masks/banner.png</texture>
+							</control>
+							<control type="label">
+								<left>28</left>
+								<width>370</width>
+								<height>72</height>
+								<aligny>center</aligny>
+								<font>font32_title</font>
+								<label>$INFO[ListItem.Label]</label>
+								<textcolor>focused_text</textcolor>
+							</control>
+						</focusedlayout>
+						<itemlayout height="72">
+							<control type="label">
+								<left>28</left>
+								<width>370</width>
+								<height>72</height>
+								<aligny>center</aligny>
+								<font>font32</font>
+								<label>$INFO[ListItem.Label]</label>
+								<textcolor>unfocused_text</textcolor>
+							</control>
+						</itemlayout>
+						<content>
+							<include content="Custom2Submenu"/>
+						</content>
+					</control>
+					<control type="fixedlist" id="8995">
+						<animation effect="slide" start="-422,0" end="0,0" time="300" tween="sine" easing="inout">VisibleChange</animation>
+						<include>FENtasticSubmenuPosition</include>
+						<left>25</left>
+						<top>300</top>
+						<width>492</width>
+						<bottom>-10</bottom>
+						<movement>7</movement>
+						<focusposition>0</focusposition>
+						<onright>9000</onright>
+						<onback>9000</onback>
+						<onup>8995</onup>
+						<ondown>8995</ondown>
+						<scrolltime tween="cubic" easing="out">300</scrolltime>
+						<visible allowhiddenfocus="true">Control.HasFocus(8995)</visible>
+						<focusedlayout height="72">
+							<control type="image">
+								<width>422</width>
+								<height>72</height>
+								<texture colordiffuse="button_focus">masks/banner.png</texture>
+							</control>
+							<control type="label">
+								<left>28</left>
+								<width>370</width>
+								<height>72</height>
+								<aligny>center</aligny>
+								<font>font32_title</font>
+								<label>$INFO[ListItem.Label]</label>
+								<textcolor>focused_text</textcolor>
+							</control>
+						</focusedlayout>
+						<itemlayout height="72">
+							<control type="label">
+								<left>28</left>
+								<width>370</width>
+								<height>72</height>
+								<aligny>center</aligny>
+								<font>font32</font>
+								<label>$INFO[ListItem.Label]</label>
+								<textcolor>unfocused_text</textcolor>
+							</control>
+						</itemlayout>
+						<content>
+							<include content="Custom3Submenu"/>
+						</content>
+					</control>
+					<control type="fixedlist" id="8996">
+						<animation effect="slide" start="-422,0" end="0,0" time="300" tween="sine" easing="inout">VisibleChange</animation>
+						<include>FENtasticSubmenuPosition</include>
+						<left>25</left>
+						<top>300</top>
+						<width>492</width>
+						<bottom>-10</bottom>
+						<movement>7</movement>
+						<focusposition>0</focusposition>
+						<onright>9000</onright>
+						<onback>9000</onback>
+						<onup>8996</onup>
+						<ondown>8996</ondown>
+						<scrolltime tween="cubic" easing="out">300</scrolltime>
+						<visible allowhiddenfocus="true">Control.HasFocus(8996)</visible>
+						<focusedlayout height="72">
+							<control type="image">
+								<width>422</width>
+								<height>72</height>
+								<texture colordiffuse="button_focus">masks/banner.png</texture>
+							</control>
+							<control type="label">
+								<left>28</left>
+								<width>370</width>
+								<height>72</height>
+								<aligny>center</aligny>
+								<font>font32_title</font>
+								<label>$INFO[ListItem.Label]</label>
+								<textcolor>focused_text</textcolor>
+							</control>
+						</focusedlayout>
+						<itemlayout height="72">
+							<control type="label">
+								<left>28</left>
+								<width>370</width>
+								<height>72</height>
+								<aligny>center</aligny>
+								<font>font32</font>
+								<label>$INFO[ListItem.Label]</label>
+								<textcolor>unfocused_text</textcolor>
+							</control>
+						</itemlayout>
+						<content>
+							<include content="Custom4Submenu"/>
+						</content>
+					</control>
+					<control type="fixedlist" id="8997">
+						<animation effect="slide" start="-422,0" end="0,0" time="300" tween="sine" easing="inout">VisibleChange</animation>
+						<include>FENtasticSubmenuPosition</include>
+						<left>25</left>
+						<top>300</top>
+						<width>492</width>
+						<bottom>-10</bottom>
+						<movement>7</movement>
+						<focusposition>0</focusposition>
+						<onright>9000</onright>
+						<onback>9000</onback>
+						<onup>8997</onup>
+						<ondown>8997</ondown>
+						<scrolltime tween="cubic" easing="out">300</scrolltime>
+						<visible allowhiddenfocus="true">Control.HasFocus(8997)</visible>
+						<focusedlayout height="72">
+							<control type="image">
+								<width>422</width>
+								<height>72</height>
+								<texture colordiffuse="button_focus">masks/banner.png</texture>
+							</control>
+							<control type="label">
+								<left>28</left>
+								<width>370</width>
+								<height>72</height>
+								<aligny>center</aligny>
+								<font>font32_title</font>
+								<label>$INFO[ListItem.Label]</label>
+								<textcolor>focused_text</textcolor>
+							</control>
+						</focusedlayout>
+						<itemlayout height="72">
+							<control type="label">
+								<left>28</left>
+								<width>370</width>
+								<height>72</height>
+								<aligny>center</aligny>
+								<font>font32</font>
+								<label>$INFO[ListItem.Label]</label>
+								<textcolor>unfocused_text</textcolor>
+							</control>
+						</itemlayout>
+						<content>
+							<include content="Custom5Submenu"/>
+						</content>
+					</control>
+					<control type="fixedlist" id="8998">
+						<animation effect="slide" start="-422,0" end="0,0" time="300" tween="sine" easing="inout">VisibleChange</animation>
+						<include>FENtasticSubmenuPosition</include>
+						<left>25</left>
+						<top>300</top>
+						<width>492</width>
+						<bottom>-10</bottom>
+						<movement>7</movement>
+						<focusposition>0</focusposition>
+						<onright>9000</onright>
+						<onback>9000</onback>
+						<onup>8998</onup>
+						<ondown>8998</ondown>
+						<scrolltime tween="cubic" easing="out">300</scrolltime>
+						<visible allowhiddenfocus="true">Control.HasFocus(8998)</visible>
+						<focusedlayout height="72">
+							<control type="image">
+								<width>422</width>
+								<height>72</height>
+								<texture colordiffuse="button_focus">masks/banner.png</texture>
+							</control>
+							<control type="label">
+								<left>28</left>
+								<width>370</width>
+								<height>72</height>
+								<aligny>center</aligny>
+								<font>font32_title</font>
+								<label>$INFO[ListItem.Label]</label>
+								<textcolor>focused_text</textcolor>
+							</control>
+						</focusedlayout>
+						<itemlayout height="72">
+							<control type="label">
+								<left>28</left>
+								<width>370</width>
+								<height>72</height>
+								<aligny>center</aligny>
+								<font>font32</font>
+								<label>$INFO[ListItem.Label]</label>
+								<textcolor>unfocused_text</textcolor>
+							</control>
+						</itemlayout>
+						<content>
+							<include content="Custom6Submenu"/>
+						</content>
+					</control>
+					<!-- Estuary default three-button top bar -->
+					<control type="grouplist" id="701">
+						<!-- Estuary: divider shown -->
+						<animation effect="slide" start="0,0" end="0,-10" time="0" condition="Skin.HasSetting(EstuaryLookFeel) + !Skin.HasSetting(HideMainMenuDivider)">Conditional</animation>
+						<!-- Estuary: divider hidden -->
+						<animation effect="slide" start="0,0" end="0,15" time="0" condition="Skin.HasSetting(EstuaryLookFeel) + Skin.HasSetting(HideMainMenuDivider)">Conditional</animation>
+						<visible>Skin.HasSetting(EstuaryLookFeel) + !Skin.HasSetting(HomeNoSearchButton) + !Skin.HasSetting(Enable.Favourites) + !Skin.HasSetting(Enable.AddonBrowser) + !Skin.HasSetting(Enable.MaintenanceTools) + !Skin.HasSetting(Enable.TopBarCustomMenu)</visible>
+						<orientation>horizontal</orientation>
+						<itemgap>20</itemgap>
+						<left>10</left>
+						<width>475</width>
+						<height>110</height>
+						<top>115</top>
+						<onup>SetFocus(9000,99,absolute)</onup>
+						<ondown>SetFocus(9000,0,absolute)</ondown>
+						<onright>2000</onright>
+						<align>left</align>
+						<include content="IconButton">
+							<param name="control_id" value="811"/>
+							<param name="onclick" value="RunScript(script.fentastic.helper,mode=force_close)"/>
+							<param name="icon" value="icons/power.png"/>
+							<param name="label" value="$LOCALIZE[33060]"/>
+							<param name="visible" value="String.IsEqual(Skin.String(PowerButtonMode),Force Close)"/>
+						</include>
+						<include content="IconButton">
+							<param name="control_id" value="812"/>
+							<param name="onclick" value="Quit()"/>
+							<param name="icon" value="icons/power.png"/>
+							<param name="label" value="$LOCALIZE[33060]"/>
+							<param name="visible" value="String.IsEqual(Skin.String(PowerButtonMode),Quit Kodi)"/>
+						</include>
+						<include content="IconButton">
+							<param name="control_id" value="813"/>
+							<param name="onclick" value="ActivateWindow(shutdownmenu)"/>
+							<param name="icon" value="icons/power.png"/>
+							<param name="label" value="$LOCALIZE[33060]"/>
+							<param name="visible" value="String.IsEqual(Skin.String(PowerButtonMode),Show Shutdown Menu)"/>
+						</include>
+						<include content="IconButton">
+							<param name="control_id" value="814"/>
+							<param name="onclick" value="ActivateWindow(settings)"/>
+							<param name="icon" value="icons/settings.png"/>
+							<param name="label" value="$LOCALIZE[5]"/>
+						</include>
+						<include content="IconButton">
+							<param name="control_id" value="815"/>
+							<param name="onclick" value="ActivateWindow(1107)"/>
+							<param name="icon" value="icons/search.png"/>
+							<param name="label" value="$LOCALIZE[137]"/>
+							<param name="visible" value="String.IsEqual(Skin.String(SearchBehavior),0)"/>
+						</include>
+						<include content="IconButton">
+							<param name="control_id" value="816"/>
+							<param name="onclick" value="RunScript(script.fentastic.helper,mode=search_input)"/>
+							<param name="icon" value="icons/search.png"/>
+							<param name="label" value="$LOCALIZE[137]"/>
+							<param name="visible" value="String.IsEqual(Skin.String(SearchBehavior),1)"/>
+						</include>
+						<include content="IconButton">
+							<param name="control_id" value="817"/>
+							<param name="onclick" value="RunScript(script.fentastic.helper,mode=open_search_window)"/>
+							<param name="icon" value="icons/search.png"/>
+							<param name="label" value="$LOCALIZE[137]"/>
+							<param name="visible" value="String.IsEqual(Skin.String(SearchBehavior),2)"/>
+						</include>
+					</control>
+					<control type="grouplist" id="700">
+						<visible>![Skin.HasSetting(EstuaryLookFeel) + !Skin.HasSetting(HomeNoSearchButton) + !Skin.HasSetting(Enable.Favourites) + !Skin.HasSetting(Enable.AddonBrowser) + !Skin.HasSetting(Enable.MaintenanceTools) + !Skin.HasSetting(Enable.TopBarCustomMenu)]</visible>
+						<animation effect="slide" start="0,0" end="-60,0" time="0" condition="Skin.HasSetting(ClassicFENtastic) + !Skin.HasSetting(FENtasticHybrid) + !Skin.HasSetting(EstuaryLookFeel) + Skin.HasSetting(HomeNoSearchButton) + !Skin.HasSetting(Enable.Favourites) + !Skin.HasSetting(Enable.AddonBrowser) + !Skin.HasSetting(Enable.MaintenanceTools)">Conditional</animation>
+						<!-- FENtastic Plus: Divider enabled -->
+						<animation effect="slide" start="0,0" end="0,0" time="0" condition="!Skin.HasSetting(FENtasticHybrid) + !Skin.HasSetting(ClassicFENtastic) + !Skin.HasSetting(EstuaryLookFeel) + !Skin.HasSetting(HideMainMenuDivider)">Conditional</animation>
+						<!-- FENtastic Plus: Divider disabled -->
+						<animation effect="slide" start="0,0" end="0,10" time="0" condition="!Skin.HasSetting(FENtasticHybrid) + !Skin.HasSetting(ClassicFENtastic) + !Skin.HasSetting(EstuaryLookFeel) + Skin.HasSetting(HideMainMenuDivider)">Conditional</animation>
+						<!-- FENtastic Hybrid: Divider enabled -->
+						<animation effect="slide" start="0,0" end="0,-10" time="0" condition="Skin.HasSetting(FENtasticHybrid) + !Skin.HasSetting(ClassicFENtastic) + !Skin.HasSetting(EstuaryLookFeel) + !Skin.HasSetting(HideMainMenuDivider)">Conditional</animation>
+						<!-- FENtastic Hybrid: Divider disabled -->
+						<animation effect="slide" start="0,0" end="0,-10" time="0" condition="Skin.HasSetting(FENtasticHybrid) + !Skin.HasSetting(ClassicFENtastic) + !Skin.HasSetting(EstuaryLookFeel) + Skin.HasSetting(HideMainMenuDivider)">Conditional</animation>
+						<!-- Classic FENtastic: Divider enabled -->
+						<animation effect="slide" start="0,0" end="0,-15" time="0" condition="!Skin.HasSetting(FENtasticHybrid) + Skin.HasSetting(ClassicFENtastic) + !Skin.HasSetting(EstuaryLookFeel) + !Skin.HasSetting(HideMainMenuDivider)">Conditional</animation>
+						<!-- Classic FENtastic: Divider disabled -->
+						<animation effect="slide" start="0,0" end="0,10" time="0" condition="!Skin.HasSetting(FENtasticHybrid) + Skin.HasSetting(ClassicFENtastic) + !Skin.HasSetting(EstuaryLookFeel) + Skin.HasSetting(HideMainMenuDivider)">Conditional</animation>
+						<!-- Estuary: Divider enabled -->
+						<animation effect="slide" start="0,0" end="0,-10" time="0" condition="!Skin.HasSetting(FENtasticHybrid) + !Skin.HasSetting(ClassicFENtastic) + Skin.HasSetting(EstuaryLookFeel) + !Skin.HasSetting(HideMainMenuDivider)">Conditional</animation>
+						<!-- Estuary: Divider disabled -->
+						<animation effect="slide" start="0,0" end="0,15" time="0" condition="!Skin.HasSetting(FENtasticHybrid) + !Skin.HasSetting(ClassicFENtastic) + Skin.HasSetting(EstuaryLookFeel) + Skin.HasSetting(HideMainMenuDivider)">Conditional</animation>
+						<orientation>horizontal</orientation>
+						<itemgap>$VAR[HomeTopButtonBarGap]</itemgap>
+						<left>$VAR[HomeTopButtonBarLeft]</left>
+						<width>480</width>
+						<height>110</height>
+						<top>115</top>
+						<onup>SetFocus(9000,99,absolute)</onup>
+						<ondown>SetFocus(9000,0,absolute)</ondown>
+						<onright>2000</onright>
+						<align>center</align>
+						<onload condition="String.IsEmpty(Skin.String(PowerButtonMode)) | SubString(Skin.String(PowerButtonMode),&#x0A;)">Skin.SetString(PowerButtonMode,Show Shutdown Menu)</onload>
+						<!-- Force Close -->
+						<include content="IconButton">
+							<param name="control_id" value="801"/>
+							<param name="onclick" value="RunScript(script.fentastic.helper,mode=force_close)"/>
+							<param name="icon" value="icons/power.png"/>
+							<param name="label" value="$LOCALIZE[33060]"/>
+							<param name="visible" value="String.IsEqual(Skin.String(PowerButtonMode),Force Close)"/>
+						</include>
+						<!-- Quit Kodi -->
+						<include content="IconButton">
+							<param name="control_id" value="802"/>
+							<param name="onclick" value="Quit()"/>
+							<param name="icon" value="icons/power.png"/>
+							<param name="label" value="$LOCALIZE[33060]"/>
+							<param name="visible" value="String.IsEqual(Skin.String(PowerButtonMode),Quit Kodi)"/>
+						</include>
+						<!-- Show Shutdown Menu -->
+						<include content="IconButton">
+							<param name="control_id" value="803"/>
+							<param name="onclick" value="ActivateWindow(shutdownmenu)"/>
+							<param name="icon" value="icons/power.png"/>
+							<param name="label" value="$LOCALIZE[33060]"/>
+							<param name="visible" value="String.IsEqual(Skin.String(PowerButtonMode),Show Shutdown Menu)"/>
+						</include>
+						<!-- Search: Open Dialog -->
+						<include content="IconButton">
+							<param name="control_id" value="804"/>
+							<param name="onclick" value="ActivateWindow(1107)"/>
+							<param name="icon" value="icons/search.png"/>
+							<param name="label" value="$LOCALIZE[137]"/>
+							<param name="visible" value="String.IsEqual(Skin.String(SearchBehavior),0) + !Skin.HasSetting(HomeNoSearchButton)"/>
+						</include>
+						<!-- Search: Open Keyboard -->
+						<include content="IconButton">
+							<param name="control_id" value="805"/>
+							<param name="onclick" value="RunScript(script.fentastic.helper,mode=search_input)"/>
+							<param name="icon" value="icons/search.png"/>
+							<param name="label" value="$LOCALIZE[137]"/>
+							<param name="visible" value="String.IsEqual(Skin.String(SearchBehavior),1) + !Skin.HasSetting(HomeNoSearchButton)"/>
+						</include>
+						<!-- Search: Open Search Window -->
+						<include content="IconButton">
+							<param name="control_id" value="806"/>
+							<param name="onclick" value="RunScript(script.fentastic.helper,mode=open_search_window)"/>
+							<param name="icon" value="icons/search.png"/>
+							<param name="label" value="$LOCALIZE[137]"/>
+							<param name="visible" value="String.IsEqual(Skin.String(SearchBehavior),2) + !Skin.HasSetting(HomeNoSearchButton)"/>
+						</include>
+						<!-- Favourites -->
+						<include content="IconButton">
+							<param name="control_id" value="807"/>
+							<param name="onclick" value="ActivateWindow(favouritesbrowser)"/>
+							<param name="icon" value="icons/favourites.png"/>
+							<param name="label" value="$LOCALIZE[21417]"/>
+							<param name="visible" value="Skin.HasSetting(Enable.Favourites)"/>
+						</include>
+						<!-- Settings -->
+						<include content="IconButton">
+							<param name="control_id" value="808"/>
+							<param name="onclick" value="ActivateWindow(settings)"/>
+							<param name="icon" value="icons/settings.png"/>
+							<param name="label" value="$LOCALIZE[21417]"/>
+						</include>
+						<!-- Add-on Browser -->
+						<include content="IconButton">
+							<param name="control_id" value="809"/>
+							<param name="onclick" value="ActivateWindow(1100)"/>
+							<param name="icon" value="icons/addons.png"/>
+							<param name="label" value="$LOCALIZE[21417]"/>
+							<param name="visible" value="Skin.HasSetting(Enable.AddonBrowser)"/>
+						</include>
+						<!-- Maintenance & Tools -->
+						<include content="IconButton">
+							<param name="control_id" value="810"/>
+							<param name="onclick" value="ActivateWindow(1106)"/>
+							<param name="icon" value="icons/settings/configure.png"/>
+							<param name="label" value="$LOCALIZE[21417]"/>
+							<param name="visible" value="Skin.HasSetting(Enable.MaintenanceTools)"/>
+						</include>
+						<!-- Custom Menu -->
+						<include>FENtasticTopBarCustomMenuButton</include>
+						<!-- Fullscreen Video -->
+						<include content="IconButton">
+							<param name="control_id" value="812"/>
+							<param name="onclick" value="Fullscreen"/>
+							<param name="icon" value="icons/now-playing/fullscreen.png"/>
+							<param name="label" value="$LOCALIZE[31000]"/>
+							<param name="visible" value="Player.HasMedia"/>
+						</include>
+					</control>
+					<control type="group">
+						<visible>String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true) | [![String.IsEqual(ListItem.DBtype,movie) | String.IsEqual(ListItem.DBtype,tvshow) | String.IsEqual(ListItem.DBtype,season) | String.IsEqual(ListItem.DBtype,episode) | [String.IsEqual(Container(9000).ListItem.Property(id),addons) + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + [Skin.HasSetting(Enable.AddonInfoPanel) | String.IsEqual(Window(Home).Property(fentastic.category_widget_focus),true)] + [!String.IsEqual(Window(Home).Property(fentastic.category_widget_focus),true) | Skin.HasSetting(Enable.AddonCategorySideblade)] + [!Control.HasFocus(8900) | Skin.HasSetting(Enable.AddonCategorySideblade)]]] + !Skin.HasSetting(TrailerPlaying) + ![[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !Control.HasFocus(9000) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)]]</visible>
+						<depth>DepthBars</depth>
+						<animation effect="slide" end="0,-90" time="300" tween="sine" easing="inout" condition="$EXP[infodialog_active]">conditional</animation>
+						<animation effect="fade" start="0" end="100" time="300">WindowOpen</animation>
+						<animation effect="fade" start="100" end="0" time="200">WindowClose</animation>
+						<top>35</top>
+						<left>35</left>
+						<!-- FENtastic Hybrid Divider -->
+						<control type="image">
+							<left>-19</left>
+							<top>345</top>
+							<width>430</width>
+							<height>4</height>
+							<texture>masks/divider.png</texture>
+							<visible>Skin.HasSetting(FENtasticHybrid) + !Skin.HasSetting(HideMainMenuDivider)</visible>
+						</control>
+						<!-- FENtastic Plus Divider -->
+						<control type="image">
+							<left>-10</left>
+							<top>210</top>
+							<width>430</width>
+							<height>4</height>
+							<texture>masks/divider.png</texture>
+							<visible>!Skin.HasSetting(HideMainMenuDivider) + !Skin.HasSetting(FENtasticHybrid) + !Skin.HasSetting(ClassicFENtastic) + !Skin.HasSetting(EstuaryLookFeel)</visible>
+						</control>
+						<!-- Classic FENtastic Divider -->
+						<control type="image">
+							<left>-10</left>
+							<top>190</top>
+							<width>430</width>
+							<height>4</height>
+							<texture>masks/divider.png</texture>
+							<visible>!Skin.HasSetting(HideMainMenuDivider) + Skin.HasSetting(ClassicFENtastic)</visible>
+						</control>
+						<!-- Estuary Divider -->
+						<control type="image">
+							<left>-10</left>
+							<top>200</top>
+							<width>430</width>
+							<height>4</height>
+							<texture>masks/divider.png</texture>
+							<visible>!Skin.HasSetting(HideMainMenuDivider) + Skin.HasSetting(EstuaryLookFeel)</visible>
+						</control>
+						<!-- FENtastic Hybrid Clock -->
+						<control type="label">
+							<left>0</left>
+							<top>-12</top>
+							<width>392</width>
+							<height>72</height>
+							<align>center</align>
+							<aligny>center</aligny>
+							<font>font_clock</font>
+							<label>$INFO[System.Time]</label>
+							<textcolor>unfocused_text</textcolor>
+							<shadowcolor>text_shadow</shadowcolor>
+							<visible>Skin.HasSetting(FENtasticHybrid)</visible>
+						</control>
+						<!-- FENtastic Hybrid Artwork -->
+						<control type="image">
+							<left>-10</left>
+							<top>199</top>
+							<width>430</width>
+							<height>100</height>
+							<aspectratio>keep</aspectratio>
+							<texture colordiffuse="button_focus">$VAR[CustomLogoImage]</texture>
+							<visible>Skin.HasSetting(FENtasticHybrid) + !String.IsEmpty(Skin.String(customlogo))</visible>
+						</control>
+						<!-- FENtastic Hybrid Artwork -->
+						<control type="image">
+							<left>143</left>
+							<top>201</top>
+							<width>97</width>
+							<height>92</height>
+							<aspectratio>keep</aspectratio>
+							<texture colordiffuse="button_focus">logos/letters-1.png</texture>
+							<visible>Skin.HasSetting(FENtasticHybrid) + String.IsEmpty(Skin.String(customlogo))</visible>
+						</control>
+						<control type="image">
+							<left>14</left>
+							<top>202</top>
+							<width>378</width>
+							<height>90</height>
+							<aspectratio>keep</aspectratio>
+							<texture>logos/K-logo-1.png</texture>
+							<visible>Skin.HasSetting(FENtasticHybrid) + String.IsEmpty(Skin.String(customlogo))</visible>
+						</control>
+						<!-- FENtastic Plus Artwork -->
+						<control type="image">
+							<left>-10</left>
+							<top>-12</top>
+							<width>430</width>
+							<height>100</height>
+							<texture colordiffuse="button_focus" fallback="special://skin/extras/logos/fentastic.png">$VAR[CustomLogoImage]</texture>
+							<visible>!Skin.HasSetting(FENtasticHybrid) + !Skin.HasSetting(ClassicFENtastic) + !Skin.HasSetting(EstuaryLookFeel)</visible>
+						</control>
+						<!-- Classic FENtastic Artwork -->
+						<control type="image">
+							<left>-10</left>
+							<top>-12</top>
+							<width>430</width>
+							<height>100</height>
+							<texture colordiffuse="button_focus" fallback="special://skin/extras/logos/kodi_logo.png">$VAR[CustomLogoImage]</texture>
+							<visible>Skin.HasSetting(ClassicFENtastic) + !String.IsEmpty(Skin.String(customlogo))</visible>
+						</control>
+						<control type="image">
+							<left>17</left>
+							<top>-2</top>
+							<aspectratio>keep</aspectratio>
+							<width>140</width>
+							<height>60</height>
+							<texture colordiffuse="button_focus" fallback="special://skin/media/logos/K-logo.png">$VAR[CustomLogoImage]</texture>
+							<visible>Skin.HasSetting(ClassicFENtastic) + String.IsEmpty(Skin.String(customlogo)) + !String.IsEqual(Skin.String(CurrentSkinColor),Classic FENtastic)</visible>
+						</control>
+						<control type="image">
+							<left>17</left>
+							<top>-2</top>
+							<aspectratio>keep</aspectratio>
+							<width>140</width>
+							<height>60</height>
+							<texture colordiffuse="accent_color" fallback="special://skin/media/logos/K-logo.png">$VAR[CustomLogoImage]</texture>
+							<visible>Skin.HasSetting(ClassicFENtastic) + String.IsEmpty(Skin.String(customlogo)) + String.IsEqual(Skin.String(CurrentSkinColor),Classic FENtastic)</visible>
+						</control>
+						<control type="image">
+							<left>55</left>
+							<top>-2</top>
+							<aspectratio>keep</aspectratio>
+							<width>206</width>
+							<height>60</height>
+							<texture colordiffuse="unfocused_text" fallback="special://skin/media/logos/letters.png">$VAR[CustomLogoImage]</texture>
+							<visible>Skin.HasSetting(ClassicFENtastic) + String.IsEmpty(Skin.String(customlogo))</visible>
+						</control>
+						<!-- Estuary Artwork -->
+						<control type="image">
+							<left>-10</left>
+							<top>-12</top>
+							<width>430</width>
+							<height>100</height>
+							<texture colordiffuse="button_focus" fallback="special://xbmc/media/vendor_logo.png">$VAR[CustomLogoImage]</texture>
+							<visible>Skin.HasSetting(EstuaryLookFeel) + !String.IsEmpty(Skin.String(customlogo))</visible>
+						</control>
+						<control type="image">
+							<left>55</left>
+							<top>-5</top>
+							<width>250</width>
+							<height>70</height>
+							<aspectratio>keep</aspectratio>
+							<texture>special://xbmc/media/vendor_logo.png</texture>
+							<visible>Skin.HasSetting(EstuaryLookFeel) + String.IsEmpty(Skin.String(customlogo))</visible>
+						</control>
+					</control>
+				</control>
+				<control type="group">
+					<animation effect="slide" time="300" start="-492,0" end="0,0" tween="sine" easing="inout">VisibleChange</animation>
+					<width>550</width>
+					<visible>[String.IsEqual(ListItem.DBtype,movie) | String.IsEqual(ListItem.DBtype,tvshow) | String.IsEqual(ListItem.DBtype,season) | String.IsEqual(ListItem.DBtype,episode)] + ![Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)</visible>
+					<include>OpenClose_Left</include>
+					<control type="image">
+						<left>30</left>
+						<top>50</top>
+						<width>395</width>
+						<height>153</height>
+						<texture background="true">$VAR[ClearlogoVar]</texture>
+						<aspectratio align="center">keep</aspectratio>
+					</control>
+					<control type="textbox">
+						<top>75</top>
+						<left>30</left>
+						<width>430</width>
+						<aligny>center</aligny>
+						<height>98</height>
+						<font>font36_title</font>
+						<label>$INFO[ListItem.Label]</label>
+						<visible>String.IsEmpty(ListItem.Art(clearlogo))</visible>
+					</control>
+					<control type="group">
+						<visible>Skin.HasSetting(Disable.RatingsINF) | String.IsEmpty(Skin.String(mdblist_api_key))</visible>
+						<!-- Kodi rating fallback when no MDbList API key is configured -->
+						<control type="grouplist">
+							<left>30</left>
+							<top>229</top>
+							<width>410</width>
+							<height>44</height>
+							<orientation>horizontal</orientation>
+							<itemgap>8</itemgap>
+							<visible>!Skin.HasSetting(Disable.RatingsINF) + String.IsEmpty(Skin.String(mdblist_api_key)) + !String.IsEmpty(ListItem.Rating) + !String.IsEqual(ListItem.DBtype,episode)</visible>
+							<control type="image">
+								<width>32</width>
+								<height>32</height>
+								<aspectratio>keep</aspectratio>
+								<texture>lists/rating.png</texture>
+							</control>
+							<control type="label">
+								<width>auto</width>
+								<height>36</height>
+								<aligny>center</aligny>
+								<font>font30_title</font>
+								<label>$INFO[ListItem.Rating]</label>
+								<textcolor>unfocused_text</textcolor>
+							</control>
+						</control>
+						<control type="textbox">
+							<left>30</left>
+							<top>239</top>
+							<width>410</width>
+							<bottom>60</bottom>
+							<label>$VAR[InfoPanel]</label>
+							<textcolor>unfocused_text</textcolor>
+							<autoscroll delay="10000" time="3000" repeat="10000">Skin.HasSetting(autoscroll)</autoscroll>
+							<animation effect="slide" end="0,48" time="0" condition="!Skin.HasSetting(Disable.RatingsINF) + String.IsEmpty(Skin.String(mdblist_api_key)) + !String.IsEmpty(ListItem.Rating) + !String.IsEqual(ListItem.DBtype,episode)">Conditional</animation>
+						</control>
+						<control type="textbox">
+							<left>30</left>
+							<top>323</top>
+							<width>410</width>
+							<bottom>60</bottom>
+							<label>$VAR[InfoPanelEpisode]</label>
+							<textcolor>unfocused_text</textcolor>
+							<autoscroll delay="10000" time="3000" repeat="10000">Skin.HasSetting(autoscroll)</autoscroll>
+						</control>
+						<control type="textbox">
+							<left>30</left>
+							<top>213</top>
+							<width>410</width>
+							<aligny>center</aligny>
+							<height>110</height>
+							<bottom>60</bottom>
+							<font>font36_title</font>
+							<label>Season $INFO[ListItem.Season], Episode $INFO[ListItem.Episode]</label>
+							<visible>String.IsEqual(ListItem.DbType,episode)</visible>
+						</control>
+					</control>
+					<include condition="![Skin.HasSetting(Disable.RatingsINF) | String.IsEmpty(Skin.String(mdblist_api_key))]" content="RatingsInfoPanel">
+						<param name="left" value="30"/>
+						<param name="width" value="410"/>
+						<param name="top" value="239"/>
+						<param name="ratings_spacing" value="7"/>
+						<param name="height_noalt" value="460"/>
+						<param name="height_alt_movie" value="330"/>
+						<param name="height_alt_tvshow" value="290"/>
+					</include>
+					<!-- <control type="textbox">
+						<left>30</left>
+						<top>467</top>
+						<width>530</width>
+						<height>413</height>
+						<align>center</align>
+						<aligny>center</aligny>
+						<font>font27</font>
+						<textcolor>80FFFFFF</textcolor>
+						<label>$LOCALIZE[19055]</label>
+						<visible>String.IsEmpty(Listitem.Plot) + String.IsEmpty(Listitem.Tagline) + !ListItem.IsCollection + !ListItem.IsParentFolder</visible>
+					</control> -->
+				</control>
+			</control>
+			<include>AddonPanel</include>
+			<!-- Add-on InfoPanel -->
+			<control type="group">
+				<depth>DepthBars</depth>
+				<bottom>0</bottom>
+				<height>70</height>
+				<animation effect="fade" start="0" end="100" time="300" delay="300">WindowOpen</animation>
+				<animation effect="fade" start="100" end="0" time="200">WindowClose</animation>
+				<include condition="!Skin.HasSetting(hide_mediaflags)" content="MediaFlags">
+					<param name="infolabel_prefix" value="Container."/>
+					<param name="resolution_var" value="$VAR[ContainerResolutionFlagVar]"/>
+				</include>
+				<control type="rss">
+					<animation effect="slide" end="0,90" time="300" tween="sine" easing="inout" condition="$EXP[infodialog_active]">conditional</animation>
+					<left>0</left>
+					<bottom>0</bottom>
+					<height>39</height>
+					<width>100%</width>
+					<font>font12</font>
+					<urlset>1</urlset>
+					<hitrect x="-100" y="0" w="1" h="1"/>
+					<titlecolor>button_focus</titlecolor>
+					<textcolor>button_focus</textcolor>
+					<shadowcolor>text_shadow</shadowcolor>
+					<headlinecolor>FFC0C0C0</headlinecolor>
+					<visible>Skin.HasSetting(hide_mediaflags) | !ControlGroup(2000).HasFocus</visible>
+					<animation effect="fade" time="300">VisibleChange</animation>
+				</control>
+			</control>
+		</control>
+	</controls>
+</window>
