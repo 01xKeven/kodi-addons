@@ -2045,6 +2045,19 @@ def start_playback_monitor(media_key, title_str="", seek_to_time=0, current_link
         except Exception as _pipe_e:
             xbmc.log("Multi Bridge: error lanzando pipeline en segundo plano: %s" % str(_pipe_e), xbmc.LOGWARNING)
 
+        # Verificar en paralelo si la duración del vídeo coincide con TMDB oficial (solo streaming, no CAM/cines)
+        try:
+            _rt_th = threading.Thread(
+                target=_verify_playback_runtime_against_tmdb,
+                args=(_m_dict, my_token, p, mon),
+                daemon=True,
+                name="MultiBridgeRuntimeCheck"
+            )
+            _register_bg_thread(_rt_th)
+            _rt_th.start()
+        except Exception:
+            pass
+
         # Re-sincronizar inmediatamente metadatos globales para Trakt y TMDb Helper al iniciar vídeo
         sync_tmdbhelper_playerstring(_m_dict)
         try:
@@ -16031,6 +16044,217 @@ def _notify_preferred_captcha_if_needed(meta, my_token, p, mon):
         )
     except Exception as _cn_e:
         xbmc.log("Multi Bridge: error comprobando aviso captcha preferido: %s" % _cn_e, xbmc.LOGDEBUG)
+
+
+_TMDB_RUNTIME_CACHE = {}
+
+
+def _is_active_playback_cam_quality(meta):
+    """Devuelve True si el enlace activo está marcado como CAM / TS / Screener (grabado en cine)."""
+    try:
+        cur_q = (xbmcgui.Window(10000).getProperty('BridgeMulti.CurrentLinkQuality') or '').strip()
+        if cur_q and _is_cam_quality({'quality': cur_q}):
+            return True
+    except Exception:
+        pass
+    try:
+        cur_sig = (xbmcgui.Window(10000).getProperty('BridgeMulti.CurrentLinkSig') or '').strip()
+        cur_tmdb = _norm_id_str((meta or {}).get('tmdb'))
+        cur_s = _norm_id_str((meta or {}).get('season'))
+        cur_e = _norm_id_str((meta or {}).get('episode'))
+        ram = _get_ram_search_cache(target_tmdb=cur_tmdb, target_season=cur_s, target_episode=cur_e)
+        links = list((ram or {}).get('links') or [])
+        if cur_sig and links:
+            for l in links:
+                if _get_link_unique_id(l) == cur_sig:
+                    if _is_cam_quality(l):
+                        return True
+                    break
+    except Exception:
+        pass
+    return False
+
+
+def _days_since_iso_date(date_str):
+    """Calcula días transcurridos desde YYYY-MM-DD hasta hoy (o None si inválida)."""
+    try:
+        ds = str(date_str or '').strip()[:10]
+        if len(ds) != 10 or ds[4] != '-' or ds[7] != '-':
+            return None
+        import datetime as _dt
+        d_rel = _dt.date(int(ds[:4]), int(ds[5:7]), int(ds[8:10]))
+        return (_dt.date.today() - d_rel).days
+    except Exception:
+        return None
+
+
+def _is_tmdb_movie_stream_released(movie_data):
+    """Determina si la película ya salió en formato digital/streaming/físico (no solo en cines)."""
+    if not isinstance(movie_data, dict):
+        return False
+    today = time.strftime('%Y-%m-%d')
+    has_stream_or_home = False
+    has_theatrical = False
+    try:
+        rd_results = (movie_data.get('release_dates') or {}).get('results') or []
+        for country_block in rd_results:
+            for rel in (country_block.get('release_dates') or []):
+                r_type = int(rel.get('type') or 0)
+                r_date = str(rel.get('release_date') or '')[:10]
+                if not r_date or r_date > today:
+                    continue
+                if r_type in (4, 5, 6):  # Digital, Physical, TV
+                    has_stream_or_home = True
+                    break
+                if r_type in (1, 2, 3):  # Premiere, Limited Theatrical, Theatrical
+                    has_theatrical = True
+            if has_stream_or_home:
+                break
+    except Exception:
+        pass
+
+    if has_stream_or_home:
+        return True
+
+    primary_days = _days_since_iso_date(movie_data.get('release_date'))
+    if has_theatrical:
+        # Si solo figura estreno en cines reciente (< 150 días), asumir que sigue en cartelera
+        return bool(primary_days is not None and primary_days >= 150)
+
+    # Sin desglose release_dates: considerar ya en stream si han pasado >= 90 días del estreno
+    return bool(primary_days is not None and primary_days >= 90)
+
+
+def _fetch_tmdb_official_runtime_info(meta):
+    """Consulta en TMDB la duración oficial (minutos) y si ya está disponible en stream.
+    Retorna (tmdb_mins, is_stream_released, is_episode)."""
+    tmdb_id = _norm_id_str((meta or {}).get('tmdb'))
+    if not tmdb_id:
+        return 0, False, False
+
+    s_val = _norm_id_str((meta or {}).get('season'))
+    e_val = _norm_id_str((meta or {}).get('episode'))
+    is_ep = bool(s_val and e_val)
+    cache_key = ('tv', tmdb_id, s_val, e_val) if is_ep else ('movie', tmdb_id)
+
+    cached = _TMDB_RUNTIME_CACHE.get(cache_key)
+    if cached:
+        return cached
+
+    api_key = 'a07324c669cac4d96789197134ce272b'
+    try:
+        import urllib.request as _ureq_rt
+        import ssl as _ssl_rt
+        ctx = _ssl_rt._create_unverified_context() if hasattr(_ssl_rt, '_create_unverified_context') else None
+        if is_ep:
+            url = f"https://api.themoviedb.org/3/tv/{tmdb_id}/season/{int(s_val)}/episode/{int(e_val)}?api_key={api_key}"
+            req = _ureq_rt.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+            with _ureq_rt.urlopen(req, timeout=4.0, context=ctx) as resp:
+                data = json.loads(resp.read().decode('utf-8')) or {}
+            rt = int(data.get('runtime') or 0)
+            if rt > 0:
+                res = (rt, True, True)
+                _TMDB_RUNTIME_CACHE[cache_key] = res
+                return res
+        else:
+            url = f"https://api.themoviedb.org/3/movie/{tmdb_id}?api_key={api_key}&append_to_response=release_dates"
+            req = _ureq_rt.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+            with _ureq_rt.urlopen(req, timeout=4.0, context=ctx) as resp:
+                data = json.loads(resp.read().decode('utf-8')) or {}
+            rt = int(data.get('runtime') or 0)
+            if rt > 0:
+                released = _is_tmdb_movie_stream_released(data)
+                res = (rt, released, False)
+                _TMDB_RUNTIME_CACHE[cache_key] = res
+                return res
+    except Exception as _re:
+        xbmc.log("Multi Bridge: error consultando duración oficial TMDB: %s" % _re, xbmc.LOGDEBUG)
+
+    return 0, False, is_ep
+
+
+def _verify_playback_runtime_against_tmdb(meta, my_token, p, mon):
+    """Compara la duración real del vídeo en Kodi (en minutos) contra la duración oficial en TMDB.
+    Omite enlaces CAM/TS y películas aún en cines; avisa con notificación si hay discrepancia fuerte."""
+    try:
+        if xbmcgui.Window(10000).getProperty('BridgeMulti.RuntimeCheckedToken') == str(my_token):
+            return
+        if not meta or not _norm_id_str(meta.get('tmdb')):
+            return
+        if _is_active_playback_cam_quality(meta):
+            xbmc.log("Multi Bridge: verificación duración omitida (calidad CAM/cine).", xbmc.LOGINFO)
+            return
+
+        tmdb_mins, is_stream_released, is_ep = _fetch_tmdb_official_runtime_info(meta)
+        if tmdb_mins <= 0:
+            return
+        if not is_ep and not is_stream_released:
+            xbmc.log("Multi Bridge: verificación duración omitida (película aún en cines según TMDB).", xbmc.LOGINFO)
+            return
+
+        total_secs = 0.0
+        for _ in range(20):  # hasta 10s esperando a que Kodi publique getTotalTime() real
+            if mon.abortRequested() or _get_global_monitor_token() != my_token or _BG_TASK_ABORT_EVENT.is_set():
+                return
+            if not p.isPlayingVideo():
+                return
+            try:
+                total_secs = float(p.getTotalTime() or 0.0)
+            except Exception:
+                total_secs = 0.0
+            if total_secs >= 60.0:
+                break
+            if mon.waitForAbort(0.5):
+                return
+
+        if total_secs < 60.0:
+            return
+
+        # Dejar asentar OSD / arranque al menos 2.5s desde PlaybackStartTs antes de mostrar notificación
+        try:
+            start_ts = float(xbmcgui.Window(10000).getProperty('BridgeMulti.PlaybackStartTs') or '0')
+        except Exception:
+            start_ts = 0.0
+        while start_ts > 0.0 and (time.time() - start_ts) < 2.5:
+            if mon.abortRequested() or _get_global_monitor_token() != my_token or not p.isPlayingVideo() or _BG_TASK_ABORT_EVENT.is_set():
+                return
+            if mon.waitForAbort(0.25):
+                return
+
+        if mon.abortRequested() or _get_global_monitor_token() != my_token or _BG_TASK_ABORT_EVENT.is_set() or not p.isPlayingVideo():
+            return
+        if _is_active_playback_cam_quality(meta):
+            return
+
+        local_mins = int(round(total_secs / 60.0))
+        diff_mins = abs(local_mins - int(tmdb_mins))
+        tolerance_mins = max(6, int(round(tmdb_mins * 0.08)))
+
+        xbmc.log("Multi Bridge: duración local=%d min vs TMDB=%d min (dif=%d, tol=%d)" % (
+            local_mins, tmdb_mins, diff_mins, tolerance_mins), xbmc.LOGINFO)
+
+        if diff_mins <= tolerance_mins:
+            try:
+                xbmcgui.Window(10000).setProperty('BridgeMulti.RuntimeCheckedToken', str(my_token))
+            except Exception:
+                pass
+            return
+
+        try:
+            xbmcgui.Window(10000).setProperty('BridgeMulti.RuntimeCheckedToken', str(my_token))
+        except Exception:
+            pass
+
+        warn_msg = 'Enlace posiblemente incorrecto (%d vs %d min)' % (local_mins, tmdb_mins)
+
+        xbmcgui.Dialog().notification(
+            'Multi Bridge',
+            warn_msg,
+            getattr(xbmcgui, 'NOTIFICATION_WARNING', ''),
+            6500
+        )
+    except Exception as _rt_e:
+        xbmc.log("Multi Bridge: error verificando duración contra TMDB: %s" % _rt_e, xbmc.LOGDEBUG)
 
 
 def _start_playback_background_pipeline(meta, my_token):

@@ -1278,6 +1278,8 @@ class AndroidCaptchaHTTPHandler(http.server.BaseHTTPRequestHandler):
             target_url = self.target_info.get("target_url", "")
             title = self.target_info.get("title", "Multi Bridge")
             proxy_src = f"{self.local_base}/proxy?url={urllib.parse.quote(target_url)}" if target_url else ""
+            kodi_pkg = get_kodi_package()
+            kodi_intent_url = f"intent:#Intent;package={kodi_pkg};action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end"
 
             html = f"""<!DOCTYPE html>
 <html lang="es">
@@ -1406,9 +1408,6 @@ class AndroidCaptchaHTTPHandler(http.server.BaseHTTPRequestHandler):
             if (returnedToKodi) return;
             returnedToKodi = true;
             try {{
-                window.location.href = "kodi://launch";
-            }} catch(e) {{}}
-            try {{
                 window.close();
             }} catch(e) {{}}
         }}
@@ -1436,7 +1435,7 @@ class AndroidCaptchaHTTPHandler(http.server.BaseHTTPRequestHandler):
             var btn = document.getElementById('btn-kodi');
             if (btn) {{
                 btn.style.display = 'inline-block';
-                btn.href = 'kodi://launch';
+                btn.href = '{kodi_intent_url}';
             }}
 
             var ov = document.getElementById('success-overlay');
@@ -1500,7 +1499,7 @@ class AndroidCaptchaHTTPHandler(http.server.BaseHTTPRequestHandler):
         <span class="brand">Multi Bridge v1.0.139</span>
         <span id="debug-badge" class="debug-badge">Iniciando...</span>
         <span id="status-msg" class="status-msg">Resuelve el captcha o pulsa reproducir para desbloquear el video</span>
-        <a id="btn-kodi" class="btn-kodi" href="kodi://launch" onclick="returnToKodi()">Volver a Kodi</a>
+        <a id="btn-kodi" class="btn-kodi" href="{kodi_intent_url}" onclick="returnToKodi()">Volver a Kodi</a>
     </div>
     <div id="frame-wrap">
         <iframe id="main-frame" src="{proxy_src}" allow="autoplay; fullscreen; encrypted-media; notifications"></iframe>
@@ -1510,7 +1509,7 @@ class AndroidCaptchaHTTPHandler(http.server.BaseHTTPRequestHandler):
             <p style="color:#8b949e;margin-bottom:28px;font-size:15px;max-width:440px;line-height:1.5;">
                 El video ya se esta reproduciendo en Kodi.<br>Pulsa el boton para volver o usa el boton Volver de tu mando.
             </p>
-            <a id="btn-overlay-kodi" href="kodi://launch" onclick="returnToKodi()" style="background:#238636;color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:8px;font-size:16px;font-weight:700;box-shadow:0 4px 16px rgba(35,134,54,0.4);display:inline-block;cursor:pointer;">VOLVER A KODI</a>
+            <a id="btn-overlay-kodi" href="{kodi_intent_url}" onclick="returnToKodi()" style="background:#238636;color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:8px;font-size:16px;font-weight:700;box-shadow:0 4px 16px rgba(35,134,54,0.4);display:inline-block;cursor:pointer;">VOLVER A KODI</a>
         </div>
     </div>
 </body>
@@ -1825,7 +1824,25 @@ def capture_stream_android(target_url, timeout=180, progress_dialog=None, monito
 
     try:
         import xbmc
-        xbmc.executebuiltin(f'StartAndroidActivity(,android.intent.action.VIEW,,{local_url})')
+        kodi_pkg = get_kodi_package()
+        kodi_major = 0
+        try:
+            ver_str = xbmc.getInfoLabel("System.BuildVersion") or ""
+            m_ver = re.match(r"^(\d+)", str(ver_str).strip())
+            if m_ver:
+                kodi_major = int(m_ver.group(1))
+        except Exception:
+            kodi_major = 0
+        if kodi_major >= 20:
+            extras_json = json.dumps(
+                [{"type": "string", "key": "com.android.browser.application_id", "value": kodi_pkg}],
+                separators=(",", ":"),
+            ).replace('"', '\\"')
+            xbmc.executebuiltin(
+                f'StartAndroidActivity("", "android.intent.action.VIEW", "", "{local_url}", "", "{extras_json}")'
+            )
+        else:
+            xbmc.executebuiltin(f'StartAndroidActivity(,android.intent.action.VIEW,,{local_url})')
     except Exception:
         try:
             import webbrowser
