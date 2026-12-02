@@ -457,19 +457,27 @@ class BridgePlayerService(xbmc.Player):
 
     def onPlayBackStopped(self):
         try:
-            xbmcgui.Window(10000).clearProperty('MultiBridge.IsTorrentPlayback')
+            w = xbmcgui.Window(10000)
+            w.clearProperty('MultiBridge.IsTorrentPlayback')
+            if w.getProperty('BridgeMulti.HotSwitching') != 'true':
+                w.setProperty('BridgeMulti.UserStoppedTs', str(time.time()))
+                w.clearProperty('BridgeMulti.PlaybackErrorTs')
         except Exception:
             pass
 
     def onPlayBackEnded(self):
         try:
-            xbmcgui.Window(10000).clearProperty('MultiBridge.IsTorrentPlayback')
+            w = xbmcgui.Window(10000)
+            w.clearProperty('MultiBridge.IsTorrentPlayback')
+            w.setProperty('BridgeMulti.PlaybackEndedTs', str(time.time()))
         except Exception:
             pass
 
     def onPlayBackError(self):
         try:
-            xbmcgui.Window(10000).clearProperty('MultiBridge.IsTorrentPlayback')
+            w = xbmcgui.Window(10000)
+            w.clearProperty('MultiBridge.IsTorrentPlayback')
+            w.setProperty('BridgeMulti.PlaybackErrorTs', str(time.time()))
         except Exception:
             pass
 

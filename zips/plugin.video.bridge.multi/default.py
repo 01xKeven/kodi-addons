@@ -2220,6 +2220,13 @@ def start_playback_monitor(media_key, title_str="", seek_to_time=0, current_link
             'total_time': 0,
             'last_heartbeat': time.time()
         }
+        try:
+            _w_rst = xbmcgui.Window(10000)
+            _w_rst.clearProperty('BridgeMulti.UserStoppedTs')
+            _w_rst.clearProperty('BridgeMulti.PlaybackErrorTs')
+            _w_rst.clearProperty('BridgeMulti.PlaybackEndedTs')
+        except Exception:
+            pass
         save_continue_watching_record(media_key, session_record)
 
         if seek_to_time > 2:
@@ -2398,7 +2405,26 @@ def start_playback_monitor(media_key, title_str="", seek_to_time=0, current_link
         # Distinción exacta: Parada normal voluntaria vs Interrupción anormal / corte tras cambio
         normal_exit = not mon.abortRequested()
         video_finished = bool(tot_time > 0 and (last_saved_time / float(tot_time) >= 0.80))
-        early_switch_drop = bool(old_playing_file and (last_saved_time - float(seek_to_time or 0.0)) < 45.0)
+        if old_playing_file and normal_exit:
+            # Dar un instante para que Kodi entregue onPlayBackStopped/onPlayBackError a service.py
+            xbmc.sleep(150)
+        _user_stopped = False
+        try:
+            _w_ex = xbmcgui.Window(10000)
+            _now_ex = time.time()
+            _ust = float(_w_ex.getProperty('BridgeMulti.UserStoppedTs') or '0')
+            _err_ts = float(_w_ex.getProperty('BridgeMulti.PlaybackErrorTs') or '0')
+            _user_stopped = (_ust > 0 and (_now_ex - _ust) < 12.0 and _err_ts <= _ust)
+            _w_ex.clearProperty('BridgeMulti.UserStoppedTs')
+            _w_ex.clearProperty('BridgeMulti.PlaybackErrorTs')
+            _w_ex.clearProperty('BridgeMulti.PlaybackEndedTs')
+        except Exception:
+            _user_stopped = False
+        early_switch_drop = bool(
+            old_playing_file
+            and not _user_stopped
+            and (last_saved_time - float(seek_to_time or 0.0)) < 45.0
+        )
 
         if video_finished:
             xbmc.log("Multi Bridge: vídeo alcanzado al 80% o más. Marcando como COMPLETO y purgando Continuar viendo.", xbmc.LOGINFO)
