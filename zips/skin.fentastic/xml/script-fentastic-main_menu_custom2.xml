@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<includes>
-    <include name="Custom2MainMenu">
-        <item>
-            <label>TV</label>
-            <onclick>ActivateWindow(Videos,plugin://plugin.video.wltvhelper,return)</onclick>
-            <property name="menu_id">$NUMBER[24000]</property>
-            <thumb>special://skin/extras/icons/tv.png</thumb>
-            <property name="id">custom2</property>
-            <visible>!Skin.HasSetting(HomeMenuNoCustom2Button)</visible>
-        </item>
-    </include>
-</includes>
+    <includes>
+        <include name="Custom2MainMenu">
+            <item>
+                <label>Empty</label>
+                <onclick>noop</onclick>
+                <visible>false</visible>
+            </item>
+        </include>
+    </includes>

@@ -2,7 +2,9 @@
 <window>
 	<defaultcontrol always="true">8</defaultcontrol>
 	<onload>SetProperty(infobackground,$ESCINFO[ListItem.Art(fanart)],home)</onload>
+	<onload>ClearProperty(fentastic.info_cast_loaded,home)</onload>
 	<onunload>ClearProperty(infobackground,home)</onunload>
+	<onunload>ClearProperty(fentastic.info_cast_loaded,home)</onunload>
 	<controls>
 		<control type="group">
 			<centertop>50%</centertop>
@@ -76,7 +78,8 @@
 						<onclick condition="!String.IsEmpty(ListItem.Plot)">SetProperty(TextViewer_Text,$ESCINFO[ListItem.Plot],home)</onclick>
 						<onclick condition="!String.IsEmpty(ListItem.Plot)">ActivateWindow(1102)</onclick>
 						<onup condition="Integer.IsGreater(Container(50).NumItems,0)">50</onup>
-						<onup condition="Integer.IsEqual(Container(50).NumItems,0)">5050</onup>
+						<onup condition="Integer.IsEqual(Container(50).NumItems,0) + Integer.IsGreater(Container(5050).NumItems,0)">5050</onup>
+						<onup condition="Integer.IsEqual(Container(50).NumItems,0) + Integer.IsEqual(Container(5050).NumItems,0)">5051</onup>
 						<onleft>4000</onleft>
 						<onright>4000</onright>
 						<ondown>5000</ondown>
@@ -104,7 +107,8 @@
 						<onclick condition="!String.IsEmpty(ListItem.Plot)">SetProperty(TextViewer_Text,$ESCINFO[ListItem.Plot],home)</onclick>
 						<onclick condition="!String.IsEmpty(ListItem.Plot)">ActivateWindow(1102)</onclick>
 						<onup condition="Integer.IsGreater(Container(50).NumItems,0)">50</onup>
-						<onup condition="Integer.IsEqual(Container(50).NumItems,0)">5050</onup>
+						<onup condition="Integer.IsEqual(Container(50).NumItems,0) + Integer.IsGreater(Container(5050).NumItems,0)">5050</onup>
+						<onup condition="Integer.IsEqual(Container(50).NumItems,0) + Integer.IsEqual(Container(5050).NumItems,0)">5051</onup>
 						<onleft>4000</onleft>
 						<onright>4000</onright>
 						<ondown>5000</ondown>
@@ -151,7 +155,8 @@
 					<itemgap>-8</itemgap>
 					<ondown>5000</ondown>
 					<onup condition="Integer.IsGreater(Container(50).NumItems,0)">50</onup>
-					<onup condition="Integer.IsEqual(Container(50).NumItems,0)">5050</onup>
+					<onup condition="Integer.IsEqual(Container(50).NumItems,0) + Integer.IsGreater(Container(5050).NumItems,0)">5050</onup>
+					<onup condition="Integer.IsEqual(Container(50).NumItems,0) + Integer.IsEqual(Container(5050).NumItems,0)">5051</onup>
 					<onright>140</onright>
 					<onleft>140</onleft>
 					<include content="InfoDialogMetadata">
@@ -260,7 +265,7 @@
 					</include>
 				</control>
 				<control type="group">
-					<visible>Integer.IsEqual(Container(50).NumItems,0) + Integer.IsEqual(Container(5050).NumItems,0) + String.IsEmpty(ListItem.Art(tvshow.banner)) + String.IsEmpty(ListItem.Art(banner))</visible>
+					<visible>Integer.IsEqual(Container(50).NumItems,0) + Integer.IsEqual(Container(5050).NumItems,0) + !Container(5050).IsUpdating + [!String.IsEmpty(Window(Home).Property(fentastic.info_cast_loaded)) | String.IsEmpty(ListItem.Property(tmdb_id)) | String.IsEqual(ListItem.DBType,set)] + String.IsEmpty(ListItem.Art(tvshow.banner)) + String.IsEmpty(ListItem.Art(banner))</visible>
 					<control type="image">
 						<left>0</left>
 						<top>164</top>
@@ -279,6 +284,65 @@
 						<label>$LOCALIZE[31079]</label>
 					</control>
 				</control>
+				<control type="group">
+					<visible>Integer.IsEqual(Container(50).NumItems,0) + String.IsEmpty(Window(Home).Property(fentastic.info_cast_loaded)) + !String.IsEmpty(ListItem.Property(tmdb_id)) + !String.IsEqual(ListItem.DBType,set)</visible>
+					<control type="image">
+						<left>0</left>
+						<top>164</top>
+						<width>1245</width>
+						<height>328</height>
+						<texture border="21">dialogs/dialog-bg.png</texture>
+					</control>
+					<control type="button" id="5051">
+						<left>362</left>
+						<top>276</top>
+						<width>520</width>
+						<height>104</height>
+						<align>center</align>
+						<aligny>center</aligny>
+						<font>font14</font>
+						<textcolor>unfocused_text</textcolor>
+						<focusedcolor>focused_text</focusedcolor>
+						<texturefocus colordiffuse="button_focus" border="21">masks/settingspanel.png</texturefocus>
+						<texturenofocus colordiffuse="button_focus2" border="21">masks/settingspanel-unfocused.png</texturenofocus>
+						<label>Cargar reparto y más datos</label>
+						<onup>5000</onup>
+						<ondown>140</ondown>
+						<onleft>140</onleft>
+						<onright>4000</onright>
+						<onclick>SetProperty(fentastic.info_cast_loaded,$INFO[ListItem.Property(tmdb_id)]-$INFO[System.Time(hh:mm:ss)],home)</onclick>
+						<onclick>SetFocus(5050)</onclick>
+					</control>
+				</control>
+				<control type="group">
+					<visible>Integer.IsEqual(Container(50).NumItems,0) + !String.IsEmpty(Window(Home).Property(fentastic.info_cast_loaded)) + Container(5050).IsUpdating</visible>
+					<control type="image">
+						<left>0</left>
+						<top>164</top>
+						<width>1245</width>
+						<height>328</height>
+						<texture border="21">dialogs/dialog-bg.png</texture>
+					</control>
+					<control type="image">
+						<left>582</left>
+						<top>260</top>
+						<width>80</width>
+						<height>80</height>
+						<aspectratio aligny="center">keep</aspectratio>
+						<texture colordiffuse="unfocused_text">dialogs/extendedprogress/loading.png</texture>
+						<animation effect="rotate" center="auto" start="360" end="0" time="1200" loop="true" condition="true">Conditional</animation>
+					</control>
+					<control type="label">
+						<left>17</left>
+						<top>355</top>
+						<width>1210</width>
+						<height>50</height>
+						<align>center</align>
+						<font>font13</font>
+						<textcolor>unfocused_text</textcolor>
+						<label>Cargando reparto...</label>
+					</control>
+				</control>
 				<control type="image">
 					<left>77</left>
 					<top>185</top>
@@ -287,7 +351,7 @@
 					<fadetime>150</fadetime>
 					<aspectratio>keep</aspectratio>
 					<texture>$VAR[BannerVar]</texture>
-					<visible>Integer.IsEqual(Container(50).NumItems,0) + Integer.IsEqual(Container(5050).NumItems,0)</visible>
+					<visible>Integer.IsEqual(Container(50).NumItems,0) + Integer.IsEqual(Container(5050).NumItems,0) + !Control.IsVisible(5051) + !Container(5050).IsUpdating</visible>
 				</control>
 				<control type="panel" id="50">
 					<top>158</top>
@@ -493,7 +557,7 @@
 					</focusedlayout>
 				</control>
 				<control type="panel" id="5050">
-					<visible>Integer.IsEqual(Container(50).NumItems,0) + !String.IsEmpty(ListItem.Property(tmdb_id)) + !String.IsEqual(ListItem.DBType,set)</visible>
+					<visible>Integer.IsEqual(Container(50).NumItems,0) + !String.IsEmpty(Window(Home).Property(fentastic.info_cast_loaded)) + !String.IsEmpty(ListItem.Property(tmdb_id)) + !String.IsEqual(ListItem.DBType,set)</visible>
 					<top>158</top>
 					<width>1235</width>
 					<height>370</height>
@@ -503,7 +567,7 @@
 					<ondown>140</ondown>
 					<scrolltime>200</scrolltime>
 					<orientation>horizontal</orientation>
-					<content>plugin://plugin.video.themoviedb.helper/?info=cast&amp;tmdb_type=$INFO[ListItem.Property(tmdb_type)]&amp;tmdb_id=$INFO[ListItem.Property(tmdb_id)]&amp;season=$INFO[ListItem.Season]&amp;episode=$INFO[ListItem.Episode]&amp;dbtype=$INFO[ListItem.DBType]</content>
+					<content>plugin://plugin.video.themoviedb.helper/?info=cast&amp;tmdb_type=$INFO[ListItem.Property(tmdb_type)]&amp;tmdb_id=$INFO[ListItem.Property(tmdb_id)]&amp;season=$INFO[ListItem.Season]&amp;episode=$INFO[ListItem.Episode]&amp;dbtype=$INFO[ListItem.DBType]&amp;reload=$INFO[Window(Home).Property(fentastic.info_cast_loaded)]</content>
 					<itemlayout height="317" width="245">
 						<control type="group">
 							<top>10</top>
@@ -608,8 +672,11 @@
 					<onleft>5000</onleft>
 					<onright>5000</onright>
 					<onup>140</onup>
-					<ondown condition="!Integer.IsGreater(Container(5000).Position,4)">SetFocus(50,$INFO[Container(5000).Position])</ondown>
-					<ondown condition="Integer.IsGreater(Container(5000).Position,4)">SetFocus(50,4)</ondown>
+					<ondown condition="Integer.IsGreater(Container(50).NumItems,0) + !Integer.IsGreater(Container(5000).Position,4)">SetFocus(50,$INFO[Container(5000).Position])</ondown>
+					<ondown condition="Integer.IsGreater(Container(50).NumItems,0) + Integer.IsGreater(Container(5000).Position,4)">SetFocus(50,4)</ondown>
+					<ondown condition="Integer.IsEqual(Container(50).NumItems,0) + Integer.IsGreater(Container(5050).NumItems,0) + !Integer.IsGreater(Container(5000).Position,4)">SetFocus(5050,$INFO[Container(5000).Position])</ondown>
+					<ondown condition="Integer.IsEqual(Container(50).NumItems,0) + Integer.IsGreater(Container(5050).NumItems,0) + Integer.IsGreater(Container(5000).Position,4)">SetFocus(5050,4)</ondown>
+					<ondown condition="Integer.IsEqual(Container(50).NumItems,0) + Integer.IsEqual(Container(5050).NumItems,0) + Control.IsVisible(5051)">SetFocus(5051)</ondown>
 					<itemgap>28</itemgap>
 					<align>center</align>
 					<orientation>horizontal</orientation>
