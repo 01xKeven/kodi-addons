@@ -58,9 +58,13 @@ class SyncLastActivities(SyncDataParentProperties):
 
     def get_json_prop(self):
         data = data_loads(self.window.get_property(LASTACTIVITIES_DATA))
-        if not data or not get_timestamp(data.get('expiry') or 0):
-            return
-        return data
+        if data and get_timestamp(data.get('expiry') or 0):
+            return data
+        stale = data_loads(self.window.get_property(f'{LASTACTIVITIES_DATA}.stale'))
+        if stale and get_timestamp(stale.get('stale_expiry') or 0):
+            self.window.get_property('TMDbHelper.RefreshLastActivities', set_property='1')
+            return stale
+        return
 
     def get_json_sync(self):
         kodi_log('Sync: last_activities', 2)
@@ -92,7 +96,10 @@ class SyncLastActivities(SyncDataParentProperties):
         data = self.update_data_with_mdblist_activities(data, mdblist_data)
 
         data['expiry'] = set_timestamp(LASTACTIVITIES_EXPIRY)
-        self.window.get_property(LASTACTIVITIES_DATA, set_property=data_dumps(data))
+        data['stale_expiry'] = set_timestamp(max(LASTACTIVITIES_EXPIRY * 6, 3600))
+        dumped = data_dumps(data)
+        self.window.get_property(LASTACTIVITIES_DATA, set_property=dumped)
+        self.window.get_property(f'{LASTACTIVITIES_DATA}.stale', set_property=dumped)
 
         return data
 

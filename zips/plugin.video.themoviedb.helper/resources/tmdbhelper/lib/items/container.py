@@ -348,9 +348,32 @@ class ContainerDirectory(ContainerDirectoryCommon):
             li.infolabels['plot'] = f"{li.infoproperties['plot_affix']}{li.infolabels.get('plot')}"
         return li
 
+    _CACHEABLE_MEDIATYPES = frozenset(('movie', 'tvshow', 'season', 'episode', 'person', 'set'))
+
+    def _has_cacheable_items(self, items):
+        allowed = self._CACHEABLE_MEDIATYPES
+        for i in items:
+            if not i or 'next_page' in i:
+                continue
+            ip = i.get('infoproperties')
+            if ip and ip.get('tmdb_type') == 'person':
+                return True
+            il = i.get('infolabels')
+            if il and il.get('mediatype') in allowed:
+                return True
+        return False
+
     def build_detailed_items(self, items):
         with TimerList(self.timer_lists, '--build', log_threshold=0.001, logging=self.log_timers):
-            items = self.lidc.configure_listitems_threaded(items)
+            if self._has_cacheable_items(items):
+                items = self.lidc.configure_listitems_threaded(items)
+            else:
+                from tmdbhelper.lib.items.listitem import ListItem
+                items = [
+                    ListItem(**{**i, 'parent_params': self.parent_params})
+                    for i in items
+                    if i and not ('next_page' in i and not self.pagination)
+                ]
             items = self.build_ratings_items(items)
             return [i for i in (self.build_detailed_item(li) for li in items if li) if i]
 

@@ -156,15 +156,36 @@ class CronJobMonitor(SafeThread):
         if get_datetime_now() > self.library_update_next:
             self._do_library_update()
 
+    def _do_refresh_last_activities_if_needed(self):
+        if self.update_monitor.abortRequested() or self.exit:
+            return
+        from jurialmunkey.window import get_property
+        if get_property('TMDbHelper.RefreshLastActivities') != '1':
+            return
+        get_property('TMDbHelper.RefreshLastActivities', clear_property=True)
+        try:
+            if not get_property('TraktIsAuth', is_type=float):
+                return
+            from tmdbhelper.lib.sync.datasync import SyncData
+            from tmdbhelper.lib.sync.activity import SyncLastActivities
+            SyncLastActivities(SyncData(trakt_api=self.trakt_api)).get_json_sync()
+        except Exception:
+            pass
+
     def run(self):
         # Allow Kodi Home & initial widgets to boot with zero CPU/SQLite/network contention
         if self.update_monitor.waitForAbort(4) or self.exit:
             return
         self._on_startup()
 
+        elapsed = 0
         while not self.update_monitor.abortRequested() and not self.exit:
-            if self.update_monitor.waitForAbort(self._poll_time):
+            if self.update_monitor.waitForAbort(30):
                 break
             if self.update_monitor.abortRequested() or self.exit:
                 break
-            self._on_poll()
+            self._do_refresh_last_activities_if_needed()
+            elapsed += 30
+            if elapsed >= self._poll_time:
+                elapsed = 0
+                self._on_poll()

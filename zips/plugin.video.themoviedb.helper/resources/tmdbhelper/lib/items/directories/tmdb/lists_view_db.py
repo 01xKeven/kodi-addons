@@ -80,10 +80,15 @@ class ListThumb(ContainerCacheOnlyDirectory):
         return sync.data
 
 
-class ListCast(ContainerCacheOnlyDirectory):
+class ListCast(ContainerDefaultCacheDirectory):
 
     @ListConfigureOffset
-    def get_items(self, tmdb_id, tmdb_type, season=None, episode=None, limit=None, sort_by=None, sort_how=None, offset=None, **kwargs):
+    def get_items(self, tmdb_id, tmdb_type, season=None, episode=None, dbtype=None, limit=None, sort_by=None, sort_how=None, offset=None, **kwargs):
+        if dbtype in ('movie', 'tvshow'):
+            season = None
+            episode = None
+        elif dbtype == 'season':
+            episode = None
         sync = BaseViewFactory('castmember', tmdb_type, tmdb_id, season, episode, filters=self.filters, limit=limit, offset=offset, sort_by=sort_by, sort_how=sort_how)
         self.container_content = convert_type('person', 'container')
         return sync.data

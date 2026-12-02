@@ -210,6 +210,11 @@
                     <default>false</default>
                     <control type="toggle"/>
                 </setting>
+                <setting id="widgets_fast_essential" type="boolean" label="32556" help="32557">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
             </group>
             <group id="2" label="32368">
                 <setting id="calendar_flatten" type="boolean" label="32404" help="">

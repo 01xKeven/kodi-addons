@@ -1,5 +1,6 @@
 from jurialmunkey.ftools import cached_property
 from tmdbhelper.lib.items.database.mappings import ItemMapperMethods
+from tmdbhelper.lib.addon.plugin import get_setting
 
 
 class BaseItem:
@@ -11,6 +12,10 @@ class BaseItem:
     extendedinfo = False
     parent_db_cache = None
     data = None
+
+    @property
+    def _fast_essential_widget(self):
+        return (not self.extendedinfo) and bool(get_setting('widgets_fast_essential'))
 
     def __init__(self, parent_db_cache):
         self.parent_db_cache = parent_db_cache

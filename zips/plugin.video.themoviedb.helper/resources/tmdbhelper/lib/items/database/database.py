@@ -52,7 +52,7 @@ class ItemDetailsDatabase(Database):
             return super().create_database_execute(connection)
 
     # DB version must be max of table_version
-    database_version = 49
+    database_version = 56
 
     database_changes = {
         21: (),
@@ -138,6 +138,11 @@ class ItemDetailsDatabase(Database):
         ),
         49: (
             'ALTER TABLE ratings ADD expiry INTEGER',
+        ),
+        56: (
+            'CREATE INDEX IF NOT EXISTS art_pid_type_rating_x ON art(parent_id, type, rating DESC)',
+            'CREATE INDEX IF NOT EXISTS cert_pid_country_x ON certification(parent_id, iso_country)',
+            'CREATE INDEX IF NOT EXISTS video_pid_content_x ON video(parent_id, content)',
         ),
     }
 

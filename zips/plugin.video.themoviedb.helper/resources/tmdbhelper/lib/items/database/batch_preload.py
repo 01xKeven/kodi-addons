@@ -144,14 +144,22 @@ def preload_batch(connection, listitem_configs):
     has_tv = any(getattr(d, 'mediatype', None) in ('tvshow', 'season', 'episode') for d in dbs)
     has_ftv = any(getattr(d, 'fanart_tv', 0) for d in dbs)
     is_extended = any(getattr(d, 'extendedinfo', False) for d in dbs)
+    from tmdbhelper.lib.addon.plugin import get_setting
+    fast_essential = (not is_extended) and bool(get_setting('widgets_fast_essential'))
     batch['crew_widget_only'] = not is_extended
+    batch['fast_essential'] = fast_essential
 
-    # Preload user_art existence check once per batch connection
+    # Preload user_art & translation existence checks once per batch connection
     if not hasattr(connection, '_has_user_art_cache'):
         try:
             connection._has_user_art_cache = bool(cursor.execute('SELECT 1 FROM user_art LIMIT 1').fetchone())
         except Exception:
             connection._has_user_art_cache = False
+    if not hasattr(connection, '_has_translation_cache'):
+        try:
+            connection._has_translation_cache = bool(cursor.execute('SELECT 1 FROM translation LIMIT 1').fetchone())
+        except Exception:
+            connection._has_translation_cache = False
 
     # Preload art (forced parent_id index scan) and default_art separately (avoids per-row correlated subquery & MULTI-INDEX OR)
     art_rows = _exec_in_chunks(
@@ -198,24 +206,17 @@ def preload_batch(connection, listitem_configs):
 
     crew_sql = (
         'SELECT crewmember.parent_id AS parent_id, crewmember.tmdb_id, role, department, appearances, '
-        'name, gender, biography, known_for_department, '
-        '(SELECT art.icon FROM art WHERE art.parent_id=\'person.\' || crewmember.tmdb_id AND art.type=\'profiles\' '
-        'ORDER BY art.rating DESC LIMIT 1) as thumb '
+        'name, gender, biography, known_for_department '
         'FROM crewmember INNER JOIN person ON person.tmdb_id = crewmember.tmdb_id '
         'WHERE crewmember.parent_id IN ({ph})'
         + ('' if is_extended else ' AND (department="Writing" OR (department="Directing" AND role="Director") OR role="Creator")')
         + ' ORDER BY appearances DESC'
     )
-
     queries = [
         ('genre', all_parent_ids, all_pid_set,
          'SELECT name, tmdb_id, parent_id FROM genre WHERE parent_id IN ({ph})', (), (), None),
         ('unique_id', all_item_ids, all_iid_set,
          'SELECT key, value, parent_id FROM unique_id WHERE parent_id IN ({ph})', (), (), None),
-        ('custom', all_item_ids, all_iid_set,
-         'SELECT key, value, parent_id FROM custom WHERE parent_id IN ({ph})', (), (), None),
-        ('translation', all_item_ids, all_iid_set,
-         'SELECT iso_country, iso_language, plot, title, tagline, parent_id FROM translation WHERE parent_id IN ({ph})', (), (), None),
         ('certification', all_parent_ids, all_pid_set,
          'SELECT name, iso_country, iso_language, release_date, release_type, parent_id '
          'FROM certification WHERE parent_id IN ({ph}) AND iso_country=? AND name IS NOT NULL AND name != ""',
@@ -228,16 +229,29 @@ def preload_batch(connection, listitem_configs):
          'SELECT countries.name, countries.iso_country, country.parent_id AS parent_id '
          'FROM country INNER JOIN countries ON countries.iso_country = country.iso_country '
          'WHERE country.parent_id IN ({ph})', (), (), None),
-        ('castmember', all_item_ids, all_iid_set,
-         'SELECT castmember.parent_id AS parent_id, castmember.tmdb_id, GROUP_CONCAT(role, " / ") as role, '
-         'ordering, appearances, guest, name, gender, biography, known_for_department, '
-         '(SELECT art.icon FROM art WHERE art.parent_id=\'person.\' || castmember.tmdb_id AND art.type=\'profiles\' '
-         'ORDER BY art.rating DESC LIMIT 1) as thumb '
-         'FROM castmember INNER JOIN person ON person.tmdb_id = castmember.tmdb_id '
-         'WHERE castmember.parent_id IN ({ph}) GROUP BY castmember.parent_id, castmember.tmdb_id '
-         'ORDER BY IFNULL(ordering, 9999) ASC', (), (), 100),
         ('crewmember', all_item_ids, all_iid_set, crew_sql, (), (), None),
     ]
+    if not fast_essential:
+        cast_sql = (
+            'SELECT castmember.parent_id AS parent_id, castmember.tmdb_id, GROUP_CONCAT(role, " / ") as role, '
+            'ordering, appearances, guest, name, gender, biography, known_for_department '
+            'FROM castmember INNER JOIN person ON person.tmdb_id = castmember.tmdb_id '
+            'WHERE castmember.parent_id IN ({ph}) GROUP BY castmember.parent_id, castmember.tmdb_id '
+            'ORDER BY IFNULL(ordering, 9999) ASC'
+        )
+        queries.extend([
+            ('custom', all_item_ids, all_iid_set,
+             'SELECT key, value, parent_id FROM custom WHERE parent_id IN ({ph})', (), (), None),
+            ('castmember', all_item_ids, all_iid_set, cast_sql, (), (), 100 if is_extended else 25),
+        ])
+    if getattr(connection, '_has_translation_cache', False) and not fast_essential:
+        queries.append(
+            ('translation', all_item_ids, all_iid_set,
+             'SELECT iso_country, iso_language, plot, title, tagline, parent_id FROM translation WHERE parent_id IN ({ph})', (), (), None)
+        )
+    else:
+        batch['table_ids']['translation'] = all_iid_set
+        batch['tables']['translation'] = {}
     if getattr(connection, '_has_user_art_cache', False):
         queries.append(
             ('user_art', all_item_ids, all_iid_set,
@@ -281,6 +295,49 @@ def preload_batch(connection, listitem_configs):
             rows.sort(key=lambda r: r['release_date'] or '9999-99-99')
         batch['table_ids'][tname] = id_set
         batch['tables'][tname] = _group_by(rows, 'parent_id', limit_per_key=lim)
+
+    # Batch-resolve person profile thumbnails in ONE indexed query instead of 700+ correlated subqueries
+    person_pids = []
+    seen_ppid = set()
+    for rows_list in batch['tables'].get('castmember', {}).values():
+        for r in rows_list:
+            ppid = f"person.{r['tmdb_id']}"
+            if ppid not in seen_ppid:
+                seen_ppid.add(ppid)
+                person_pids.append(ppid)
+    if is_extended:
+        for rows_list in batch['tables'].get('crewmember', {}).values():
+            for r in rows_list:
+                ppid = f"person.{r['tmdb_id']}"
+                if ppid not in seen_ppid:
+                    seen_ppid.add(ppid)
+                    person_pids.append(ppid)
+
+    thumb_map = {}
+    if person_pids:
+        t_rows = _exec_in_chunks(
+            cursor,
+            'SELECT parent_id, icon FROM art WHERE parent_id IN ({ph}) AND type="profiles" ORDER BY rating DESC',
+            person_pids,
+        )
+        for tr in t_rows:
+            pid = tr['parent_id']
+            if pid not in thumb_map and tr['icon']:
+                thumb_map[pid] = tr['icon']
+
+    for tname in ('castmember', 'crewmember'):
+        grouped = batch['tables'].get(tname)
+        if not grouped:
+            continue
+        use_thumb = (tname == 'castmember') or is_extended
+        for pid, rows_list in grouped.items():
+            grouped[pid] = [
+                {
+                    **dict(r),
+                    'thumb': thumb_map.get(f"person.{r['tmdb_id']}", '') if use_thumb else '',
+                }
+                for r in rows_list
+            ]
 
     connection._batch = batch
 

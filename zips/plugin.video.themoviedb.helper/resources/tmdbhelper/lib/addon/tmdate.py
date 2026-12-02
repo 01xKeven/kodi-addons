@@ -99,10 +99,18 @@ def datetime_in_range(datetime_object, days=1, start_date=0):
     return datetime_object
 
 
+_REGION_FMT_CACHE = {}
+
+
 def get_region_date(date_obj, region_fmt='dateshort', del_fmt=':%S'):
-    from xbmc import getRegion
-    xbmc_region = getRegion(region_fmt).replace(del_fmt, '')  # Strip seconds from formatting durations
-    date_string = date_obj.strftime(xbmc_region.encode('unicode-escape').decode())  # Avoid UnicodeEncode errors in strftime
+    key = (region_fmt, del_fmt)
+    fmt = _REGION_FMT_CACHE.get(key)
+    if fmt is None:
+        from xbmc import getRegion
+        xbmc_region = getRegion(region_fmt).replace(del_fmt, '')  # Strip seconds from formatting durations
+        fmt = xbmc_region.encode('unicode-escape').decode()
+        _REGION_FMT_CACHE[key] = fmt
+    date_string = date_obj.strftime(fmt)  # Avoid UnicodeEncode errors in strftime
     return date_string.encode('raw-unicode-escape').decode('unicode-escape')  # Restore format literals and preserve localized names
 
 

@@ -22,7 +22,17 @@ def get_blanks_none(i):
     return i if i or i == 0 else None
 
 
+_DATE_FORMAT_CACHE = None
+
+
 class ItemMapperMethods:
+    @staticmethod
+    def _get_custom_date_fmt():
+        global _DATE_FORMAT_CACHE
+        if _DATE_FORMAT_CACHE is None:
+            from tmdbhelper.lib.addon.plugin import get_infolabel
+            _DATE_FORMAT_CACHE = get_infolabel('Skin.String(TMDbHelper.Date.Format)') or '%d %b %Y'
+        return _DATE_FORMAT_CACHE
     @staticmethod
     def get_runtime(i, *args, **kwargs):
         if isinstance(i, list):
@@ -760,7 +770,6 @@ class ItemMapperMethods:
 
     @staticmethod
     def get_custom_date(air_date, name):
-        from tmdbhelper.lib.addon.plugin import get_infolabel
         from tmdbhelper.lib.addon.tmdate import format_date_obj, convert_timestamp, get_days_to_air
         air_date_obj = convert_timestamp(air_date, time_fmt="%Y-%m-%d", time_lim=10, utc_convert=False)
 
@@ -774,7 +783,7 @@ class ItemMapperMethods:
             f'{name}.day': format_date_obj(air_date_obj, "%A"),
             f'{name}.day_short': format_date_obj(air_date_obj, "%a"),
             f'{name}.year': format_date_obj(air_date_obj, "%Y"),
-            f'{name}.custom': format_date_obj(air_date_obj, get_infolabel('Skin.String(TMDbHelper.Date.Format)') or '%d %b %Y'),
+            f'{name}.custom': format_date_obj(air_date_obj, ItemMapperMethods._get_custom_date_fmt()),
             f'{name}.original': air_date,
         }
 

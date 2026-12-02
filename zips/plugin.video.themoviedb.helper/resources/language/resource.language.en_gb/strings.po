@@ -2672,3 +2672,13 @@ msgstr ""
 msgctxt "#32555"
 msgid "Load extra rotating fanart images (fanart1..10) on items. Keep disabled for faster widget loading."
 msgstr ""
+
+#: /resources/settings.xml
+msgctxt "#32556"
+msgid "Fast essential mode in widgets (skip cast & extras)"
+msgstr ""
+
+#: /resources/settings.xml
+msgctxt "#32557"
+msgid "Skip cast, actor thumbnails, trailers, certifications and studios in lists/widgets for faster loading; full details still load on Details."
+msgstr ""

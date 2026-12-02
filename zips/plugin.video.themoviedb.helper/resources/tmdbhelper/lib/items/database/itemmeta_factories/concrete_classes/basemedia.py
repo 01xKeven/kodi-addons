@@ -401,6 +401,8 @@ class MediaItem(BaseItem):
     )
 
     def get_infoproperties_custom(self, infoproperties, subtype=None):
+        if self._fast_essential_widget:
+            return infoproperties
         for i in self.return_basemeta_db('custom', subtype).cached_data:
             infoproperties[self.get_subtype_key(i['key'], subtype)] = i['value']
         return infoproperties
@@ -513,6 +515,8 @@ class MediaItem(BaseItem):
 
     @cached_property
     def cast(self):
+        if self._fast_essential_widget:
+            return []
         return [
             {
                 'name': i['name'],
