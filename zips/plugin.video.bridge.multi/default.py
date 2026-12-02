@@ -4888,24 +4888,22 @@ def _check_stream_url_playable(stream_url, server_name='', timeout=3.0):
                         xbmc.log("Multi Bridge: segmento HLS descartado por HTTP %d: %s" % (r_seg.status_code, sub_url), xbmc.LOGINFO)
                         return False, None
                     seg_chunk = r_seg.raw.read(65536) if hasattr(r_seg, 'raw') else (r_seg.content[:65536] if r_seg.content else b'')
-                    if seg_chunk:
-                        seg_low = seg_chunk[:200].lower()
-                        if b'<!doctype' in seg_low or b'<html' in seg_low:
-                            xbmc.log("Multi Bridge: segmento HLS devolvió HTML inválido: %s" % sub_url, xbmc.LOGINFO)
-                            return False, None
-                    if not detected_res and seg_chunk:
+                    if not seg_chunk or len(seg_chunk) < 16:
+                        xbmc.log("Multi Bridge: segmento HLS sin bytes válidos (%s) -> descartando enlace" % sub_url, xbmc.LOGINFO)
+                        return False, None
+                    seg_low = seg_chunk[:200].lower()
+                    if b'<!doctype' in seg_low or b'<html' in seg_low:
+                        xbmc.log("Multi Bridge: segmento HLS devolvió HTML inválido: %s" % sub_url, xbmc.LOGINFO)
+                        return False, None
+                    if not detected_res:
                         w_s, h_s = _parse_ts_sps(seg_chunk)
                         if not h_s:
                             w_s, h_s = _parse_mp4_resolution(seg_chunk)
                         if h_s or w_s:
                             detected_res = _classify_resolution(w_s, h_s)
                 except Exception as e_seg:
-                    _err_s = str(e_seg).lower()
-                    if any(_b in _err_s for _b in ('401', '403', 'forbidden', 'unauthorized', 'ssl', 'certificate', 'connection reset', 'connection refused')):
-                        xbmc.log("Multi Bridge: segmento HLS bloqueado/caído (%s: %s) -> descartando enlace" % (sub_url, e_seg), xbmc.LOGINFO)
-                        return False, None
-                    # Si dio lentitud genérica pero el manifiesto respondió 200 OK, permitir que Kodi pruebe con su búfer
-                    xbmc.log("Multi Bridge: segmento HLS lento o advertencia (%s: %s), pero playlist m3u8 es válida -> conservando enlace" % (sub_url, e_seg), xbmc.LOGINFO)
+                    xbmc.log("Multi Bridge: segmento HLS inaccesible/timeout (%s: %s) -> descartando para evitar cuelgue en Kodi" % (sub_url, e_seg), xbmc.LOGINFO)
+                    return False, None
                 finally:
                     if r_seg is not None:
                         try: r_seg.close()
@@ -10992,6 +10990,10 @@ def _stop_player_cleanly(player=None):
     if player is None:
         player = xbmc.Player()
     try:
+        xbmc.PlayList(xbmc.PLAYLIST_VIDEO).clear()
+    except Exception:
+        pass
+    try:
         if xbmc.getCondVisibility("Player.Paused"):
             try: player.pause()
             except Exception: pass
@@ -11003,20 +11005,16 @@ def _stop_player_cleanly(player=None):
             player.stop()
     except Exception:
         pass
-    try:
-        xbmc.PlayList(xbmc.PLAYLIST_VIDEO).clear()
-    except Exception:
-        pass
     mon = xbmc.Monitor()
-    for _ in range(60):  # máx 3.0s esperando cierre limpio
+    for _ in range(40):  # máx 8.0s sin saturar GUI lock mientras CVideoPlayer::CloseFile() cierra
         try:
             if not player.isPlaying() and not xbmc.getCondVisibility("Player.HasMedia"):
                 break
         except Exception:
             break
-        if mon.waitForAbort(0.05):
+        if mon.waitForAbort(0.2):
             break
-    xbmc.sleep(250)
+    xbmc.sleep(200)
 
 
 def _abort_autoplay_playback(player=None, p_dialog=None, play_dispatch_ts=0.0):
@@ -12027,6 +12025,9 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
         pct = int((completed / float(total_channels)) * 100) if total_channels else 100
 
         if p_dialog.iscanceled():
+            _BG_TASK_ABORT_EVENT.set()
+            try: abort_all_network_sockets()
+            except Exception: pass
             xbmcgui.Window(10000).setProperty("bridge.autoplay_canceled", "true")
             try: p_dialog.close()
             except: pass
@@ -12055,6 +12056,15 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
             b_prefs = _get_filter_prefs()
 
             for cand in normal_cand:
+                if p_dialog.iscanceled():
+                    _BG_TASK_ABORT_EVENT.set()
+                    try: abort_all_network_sockets()
+                    except Exception: pass
+                    xbmcgui.Window(10000).setProperty("bridge.autoplay_canceled", "true")
+                    try: p_dialog.close()
+                    except: pass
+                    _dismiss_plugin_handle(handle, wait_ms=200)
+                    return False
                 if not _is_preferred_lang_candidate(cand, b_prefs, all_done=all_done):
                     continue
 
@@ -12092,6 +12102,9 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                 res_start = time.time()
                 while _th_res.is_alive() and (time.time() - res_start) < cand_timeout:
                     if p_dialog.iscanceled():
+                        _BG_TASK_ABORT_EVENT.set()
+                        try: abort_all_network_sockets()
+                        except Exception: pass
                         xbmcgui.Window(10000).setProperty("bridge.autoplay_canceled", "true")
                         try: p_dialog.close()
                         except: pass
@@ -12100,6 +12113,15 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                     _close_busy_dialogs()
                     xbmc.sleep(150)
                 _th_res.join(timeout=0.2)
+                if p_dialog.iscanceled():
+                    _BG_TASK_ABORT_EVENT.set()
+                    try: abort_all_network_sockets()
+                    except Exception: pass
+                    xbmcgui.Window(10000).setProperty("bridge.autoplay_canceled", "true")
+                    try: p_dialog.close()
+                    except: pass
+                    _dismiss_plugin_handle(handle, wait_ms=200)
+                    return False
                 ok, li = _res_box[0], _res_box[1]
 
                 if ok and li:
@@ -12107,6 +12129,15 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                     try: m_url = li.getPath()
                     except: pass
                     is_ok, real_res = _check_stream_url_playable(m_url, server_name=srv_name, timeout=3.0)
+                    if p_dialog.iscanceled():
+                        _BG_TASK_ABORT_EVENT.set()
+                        try: abort_all_network_sockets()
+                        except Exception: pass
+                        xbmcgui.Window(10000).setProperty("bridge.autoplay_canceled", "true")
+                        try: p_dialog.close()
+                        except: pass
+                        _dismiss_plugin_handle(handle, wait_ms=200)
+                        return False
                     if m_url and is_ok:
                         if real_res and not _is_cam_quality(cand):
                             cand.real_quality = real_res
