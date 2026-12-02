@@ -1,0 +1,217 @@
+{
+  "custom_paths": [
+    [
+      "movie.main_menu",
+      "plugin://plugin.video.themoviedb.helper/?info=dir_movie&tmdb_type=None",
+      "Películas",
+      "",
+      ""
+    ],
+    [
+      "tvshow.main_menu",
+      "plugin://plugin.video.themoviedb.helper/?info=dir_tv&tmdb_type=None",
+      "Series",
+      "",
+      ""
+    ],
+    [
+      "custom1.main_menu",
+      "plugin://plugin.video.themoviedb.helper/?info=dir_sync&tmdb_type=None",
+      "Personal",
+      "",
+      ""
+    ],
+    [
+      "custom2.main_menu",
+      "plugin://plugin.video.wltvhelper",
+      "TV",
+      "",
+      ""
+    ],
+    [
+      "custom3.main_menu",
+      "plugin://plugin.video.themoviedb.helper/?info=dir_random&tmdb_type=None",
+      "Aleatorio",
+      "",
+      ""
+    ],
+    [
+      "custom1.submenu.1",
+      "plugin://plugin.video.themoviedb.helper/?info=dir_trakt&tmdb_type=None",
+      "Mostrar más",
+      "",
+      ""
+    ],
+    [
+      "movie.widget.1",
+      "plugin://plugin.video.themoviedb.helper/?info=genres&tmdb_type=movie",
+      "Géneros",
+      "WidgetListCategory",
+      "Géneros | Category"
+    ],
+    [
+      "movie.widget.2",
+      "plugin://plugin.video.themoviedb.helper/?info=trending_week&tmdb_type=movie",
+      "Tendencia esta semana",
+      "WidgetListBigPoster",
+      "Tendencia esta semana | BigPoster"
+    ],
+    [
+      "movie.widget.3",
+      "plugin://plugin.video.themoviedb.helper/?info=popular&tmdb_type=movie",
+      "Popular",
+      "WidgetListBigPoster",
+      "Popular | BigPoster"
+    ],
+    [
+      "movie.widget.4",
+      "plugin://plugin.video.themoviedb.helper/?info=top_rated&tmdb_type=movie",
+      "Los más valorados",
+      "WidgetListBigPoster",
+      "Los más valorados | BigPoster"
+    ],
+    [
+      "movie.widget.5",
+      "plugin://plugin.video.themoviedb.helper/?info=now_playing&tmdb_type=movie",
+      "En cines",
+      "WidgetListBigPoster",
+      "En cines | BigPoster"
+    ],
+    [
+      "movie.widget.6",
+      "plugin://plugin.video.themoviedb.helper/?info=revenue_movies&tmdb_type=movie",
+      "Mayores ingresos",
+      "WidgetListBigPoster",
+      "Mayores ingresos | BigPoster"
+    ],
+    [
+      "tvshow.widget.1",
+      "plugin://plugin.video.themoviedb.helper/?info=trending_week&tmdb_type=tv",
+      "Tendencia esta semana",
+      "WidgetListBigPoster",
+      "Tendencia esta semana | BigPoster"
+    ],
+    [
+      "tvshow.widget.2",
+      "plugin://plugin.video.themoviedb.helper/?info=popular&tmdb_type=tv",
+      "Popular",
+      "WidgetListBigPoster",
+      "Popular | BigPoster"
+    ],
+    [
+      "tvshow.widget.3",
+      "plugin://plugin.video.themoviedb.helper/?info=top_rated&tmdb_type=tv",
+      "Los más valorados",
+      "WidgetListBigPoster",
+      "Los más valorados | BigPoster"
+    ],
+    [
+      "tvshow.widget.4",
+      "plugin://plugin.video.themoviedb.helper/?info=most_voted&tmdb_type=tv",
+      "Más votada",
+      "WidgetListBigPoster",
+      "Más votada | BigPoster"
+    ],
+    [
+      "custom1.widget.1",
+      "plugin://plugin.video.bridge.multi/?view=continue_watching",
+      "Continuar Viendo",
+      "WidgetListBigLandscape",
+      "Continuar Viendo | BigLandscape"
+    ],
+    [
+      "custom1.widget.2",
+      "plugin://plugin.video.themoviedb.helper/?info=trakt_nextepisodes&tmdb_type=tv&list_name=Tus+pr%C3%B3ximos+episodios",
+      "Próximo episodio",
+      "WidgetListBigLandscape",
+      "Próximo episodio | BigLandscape"
+    ],
+    [
+      "custom1.widget.3",
+      "plugin://plugin.video.themoviedb.helper/?info=trakt_watchlist&tmdb_type=both&list_name=Combinado+Lista+de+seguimiento",
+      "Lista",
+      "WidgetListBigPoster",
+      "Lista | BigPoster"
+    ],
+    [
+      "custom1.widget.4",
+      "plugin://plugin.video.themoviedb.helper/?info=trakt_history&tmdb_type=both&list_name=Visto+recientemente+Combinado",
+      "Visto recientemente",
+      "WidgetListBigPoster",
+      "Visto recientemente | BigPoster"
+    ],
+    [
+      "custom2.widget.1",
+      "plugin://plugin.video.wltvhelper/worldtv/showcountries/LAC",
+      "Latinoamerica",
+      "WidgetListEpisodes",
+      "Latinoamerica | LandscapeInfo"
+    ],
+    [
+      "custom2.widget.2",
+      "plugin://plugin.video.wltvhelper/worldtv",
+      "Internacional",
+      "WidgetListEpisodes",
+      "Internacional | LandscapeInfo"
+    ],
+    [
+      "custom2.widget.3",
+      "plugin://plugin.video.wltvhelper/skylinewebcams",
+      "Cámaras de seguridad",
+      "WidgetListCategory",
+      "Cámaras de seguridad | Category"
+    ],
+    [
+      "custom3.widget.1",
+      "plugin://plugin.video.themoviedb.helper/?info=trakt_becausemostwatched&tmdb_type=movie",
+      "Recomendados",
+      "WidgetListBigPoster",
+      "Recomendados | BigPoster"
+    ],
+    [
+      "custom3.widget.2",
+      "plugin://plugin.video.themoviedb.helper/?info=trakt_recommendations&tmdb_type=movie",
+      "Sugeridos",
+      "WidgetListBigPoster",
+      "Sugeridos | BigPoster"
+    ]
+  ],
+  "skin_strings": {
+    "MenuMovieLabelDB": "Películas",
+    "MenuTVShowLabelDB": "Series",
+    "MenuCustom1LabelDB": "Personal",
+    "MenuCustom2LabelDB": "TV",
+    "MenuCustom3LabelDB": "Aleatorio",
+    "custom1.main_menu_icon": "special://skin/extras/icons/actor.png",
+    "custom2.main_menu_icon": "special://skin/extras/icons/tv.png",
+    "custom3.main_menu_icon": "special://skin/extras/icons/Genres/action.png"
+  },
+  "skin_bools_true": [
+    "firsttimerun",
+    "Defaults.Initialized",
+    "NoIconMainMenu",
+    "NoIconSilhouettes",
+    "HomeMenuNoCustom2Button",
+    "HomeMenuNoCustom4Button",
+    "HomeMenuNoCustom5Button",
+    "HomeMenuNoCustom6Button",
+    "HomeMenuNoMusicButton",
+    "HomeMenuNoMusicVideoButton",
+    "HomeMenuNoTVButton",
+    "HomeMenuNoRadioButton",
+    "HomeMenuNoGamesButton",
+    "HomeMenuNoProgramsButton",
+    "HomeMenuNoPicturesButton",
+    "HomeMenuNoVideosButton",
+    "HomeMenuNoFavButton",
+    "HomeMenuNoWeatherButton",
+    "FENtastic.Submenu.custom1",
+    "EnableWidgetFanart"
+  ],
+  "skin_bools_false": [
+    "HomeMenuNoMoviesButton",
+    "HomeMenuNoTVShowsButton",
+    "HomeMenuNoCustom1Button",
+    "HomeMenuNoCustom3Button"
+  ]
+}
