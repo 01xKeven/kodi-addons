@@ -2,7 +2,9 @@
 <window>
 	<defaultcontrol>9000</defaultcontrol>
 	<backgroundcolor>background</backgroundcolor>
-	<onload>RunScript(script.fentastic.helper,mode=check_for_update&amp;skin_id=skin.fentastic)</onload>
+	<onload condition="Skin.HasSetting(TrailerPlaying)">Skin.Reset(TrailerPlaying)</onload>
+	<onload condition="String.IsEmpty(Window(Home).Property(fentastic.home_booted))">RunScript(script.fentastic.helper,mode=home_startup&amp;skin_id=skin.fentastic)</onload>
+	<onload condition="String.IsEmpty(Window(Home).Property(fentastic.home_booted))">SetProperty(fentastic.home_booted,true)</onload>
 	<onload condition="String.IsEmpty(Skin.String(PowerButtonMode))">Skin.SetString(PowerButtonMode,Show Shutdown Menu)</onload>
 	<onload condition="String.IsEmpty(Skin.String(SearchBehavior))">Skin.SetString(SearchBehavior,1)</onload>
 	<onload condition="String.IsEmpty(Skin.String(TopBarCustomMenuIcon))">Skin.SetString(TopBarCustomMenuIcon,icons/system.png)</onload>
@@ -10,11 +12,6 @@
 	<onload condition="!Skin.HasSetting(Defaults.Initialized)">Skin.SetBool(NoIconMainMenu)</onload>
 	<onload condition="!Skin.HasSetting(Defaults.Initialized)">Skin.SetBool(Defaults.Initialized)</onload>
 	<onload condition="!Skin.HasSetting(firsttimerun)">ActivateWindow(1112)</onload>
-	<onload>RunScript(script.fentastic.helper,mode=check_for_profile_change&amp;skin_id=skin.fentastic)</onload>
-	<onload condition="String.IsEmpty(Window(Home).Property(fentastic.starting_widgets))">RunScript(script.fentastic.helper,mode=starting_widgets)</onload>
-	<onload condition="String.IsEmpty(Window(Home).Property(fentastic.starting_widgets))">SetProperty(fentastic.starting_widgets,true)</onload>
-	<onload>RunScript(script.fentastic.helper,mode=modify_keymap)</onload>
-	<onload>RunScript(script.fentastic.helper,mode=fix_black_screen)</onload>
 	<onload condition="Skin.HasSetting(CinemaLookFeel) + String.IsEmpty(Window(Home).Property(fentastic.cinema_section))">SetProperty(fentastic.cinema_section,movies,home)</onload>
 	<onload condition="Skin.HasSetting(CinemaLookFeel)">SetFocus(1700)</onload>
 	<controls>
@@ -26,10 +23,10 @@
 			<control type="group" id="2000">
 				<left>0</left>
 				<width>2312</width>
-				<animation effect="slide" time="300" start="0,0" end="462,0" tween="sine" easing="inout" condition="!Skin.HasSetting(CinemaLookFeel) + ![Skin.HasSetting(Enable.FullscreenWidgets) + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !Control.HasFocus(9000) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)]">Conditional</animation>
+				<animation effect="slide" time="180" start="0,0" end="462,0" tween="sine" easing="inout" condition="!Skin.HasSetting(CinemaLookFeel) + ![Skin.HasSetting(Enable.FullscreenWidgets) + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !Control.HasFocus(9000) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)]">Conditional</animation>
 				<include>OpenClose_Right</include>
 				<visible>!Skin.HasSetting(TrailerPlaying)</visible>
-				<animation effect="slide" time="700" start="1380,0" end="0,0" tween="sine" easing="inout">VisibleChange</animation>
+				<animation effect="slide" time="220" start="1380,0" end="0,0" tween="sine" easing="inout">VisibleChange</animation>
 				<control type="group" id="29000">
 					<visible>false</visible>
 					<include content="Visible_Right_Delayed">
@@ -1207,7 +1204,7 @@
 						<onup>700</onup>
 						<ondown condition="Skin.HasSetting(EstuaryLookFeel) + !Skin.HasSetting(HomeNoSearchButton) + !Skin.HasSetting(Enable.Favourites) + !Skin.HasSetting(Enable.AddonBrowser) + !Skin.HasSetting(Enable.MaintenanceTools)">701</ondown>
 						<ondown>700</ondown>
-						<scrolltime tween="cubic" easing="out">500</scrolltime>
+						<scrolltime tween="cubic" easing="out">240</scrolltime>
 						<include condition="Skin.HasSetting(FENtasticHybrid)">FENtasticHybridMainMenuLayout</include>
 						<include condition="!Skin.HasSetting(FENtasticHybrid)">FENtasticStandardMainMenuLayout</include>
 						<!-- FENtastic Main Menu Items -->

@@ -66,7 +66,7 @@
 	<include name="WidgetGroupListCommon">
 		<orientation>vertical</orientation>
 		<height>100%</height>
-		<scrolltime tween="cubic" easing="out">500</scrolltime>
+		<scrolltime tween="cubic" easing="out">280</scrolltime>
 		<itemgap>-160</itemgap>
 		<usecontrolcoords>true</usecontrolcoords>
 		<onup condition="Skin.HasSetting(CinemaLookFeel)">1700</onup>
@@ -2132,7 +2132,7 @@
 		</control>
 	</include>
 	<include name="WidgetListCommon">
-		<scrolltime tween="cubic" easing="out">500</scrolltime>
+		<scrolltime tween="cubic" easing="out">280</scrolltime>
 		<orientation>horizontal</orientation>
 		<onleft condition="[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)">$PARAM[list_id]</onleft>
 		<onleft condition="![[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)]">9000</onleft>
@@ -2151,7 +2151,7 @@
 		<!-- <preloaditems>2</preloaditems> -->
 	</include>
 	<include name="WidgetListCommonStacked">
-		<scrolltime tween="cubic" easing="out">500</scrolltime>
+		<scrolltime tween="cubic" easing="out">280</scrolltime>
 		<orientation>horizontal</orientation>
 		<onleft condition="[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)">$PARAM[list_id]</onleft>
 		<onleft condition="![[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)]">9000</onleft>
