@@ -208,6 +208,46 @@ def _thread_aware_set_resolved_url(h_arg, succeeded, listitem):
 
 xbmcplugin.setResolvedUrl = _thread_aware_set_resolved_url
 
+
+def _lookup_trakt_slug_from_tmdbhelper(tmdb_id, is_series):
+    if not tmdb_id:
+        return ''
+    try:
+        db_path = xbmcvfs.translatePath('special://profile/addon_data/plugin.video.themoviedb.helper/database_07/ItemDetails.db')
+        if not db_path or not os.path.exists(db_path):
+            return ''
+        item_key = f"{'tv' if is_series else 'movie'}.{tmdb_id}"
+        con = sqlite3.connect(f'file:{db_path}?mode=ro', uri=True, timeout=0.3)
+        try:
+            row = con.execute('SELECT trakt_slug FROM simplecache WHERE id=? LIMIT 1', (item_key,)).fetchone()
+            return str(row[0] or '') if row else ''
+        finally:
+            con.close()
+    except Exception:
+        return ''
+
+
+def _build_script_trakt_ids(tmdb_id='', imdb_id='', tvdb_id='', trakt_id='', is_series=False):
+    ids = {}
+    if trakt_id and str(trakt_id).lower() not in ('none', 'null', ''):
+        ids['trakt'] = int(trakt_id) if str(trakt_id).isdigit() else trakt_id
+    if imdb_id and str(imdb_id).lower() not in ('none', 'null', ''):
+        ids['imdb'] = imdb_id
+    slug = _lookup_trakt_slug_from_tmdbhelper(tmdb_id, is_series)
+    if slug:
+        ids['slug'] = slug
+    if ids.get('trakt') or (not is_series and ids.get('imdb')):
+        if tmdb_id:
+            ids['tmdb'] = int(tmdb_id) if str(tmdb_id).isdigit() else tmdb_id
+        if tvdb_id:
+            ids['tvdb'] = int(tvdb_id) if str(tvdb_id).isdigit() else tvdb_id
+    elif not ids:
+        if tmdb_id:
+            ids['tmdb'] = int(tmdb_id) if str(tmdb_id).isdigit() else tmdb_id
+        if tvdb_id:
+            ids['tvdb'] = int(tvdb_id) if str(tvdb_id).isdigit() else tvdb_id
+    return ids
+
 _PT_THREAD_LOCAL = threading.local()
 _PT_HOOKED_IDS = set()
 _PT_HOOK_LOCK = threading.Lock()
@@ -2633,10 +2673,7 @@ def _get_balandro_modules():
                 if imdb_id: listitem.setProperty('imdb_id', imdb_id)
                 if tvdb_id: listitem.setProperty('tvdb_id', tvdb_id)
 
-                trakt_payload = {}
-                if tmdb_id: trakt_payload['tmdb'] = int(tmdb_id) if tmdb_id.isdigit() else tmdb_id
-                if imdb_id: trakt_payload['imdb'] = imdb_id
-                if tvdb_id: trakt_payload['tvdb'] = int(tvdb_id) if tvdb_id.isdigit() else tvdb_id
+                trakt_payload = _build_script_trakt_ids(tmdb_id, imdb_id, tvdb_id, '', is_ep)
                 if trakt_payload:
                     listitem.setProperty('script.trakt.ids', json.dumps(trakt_payload))
 
@@ -9462,12 +9499,8 @@ def sync_tmdbhelper_playerstring(meta=None):
         xbmc.log(f"Multi Bridge: TMDbHelper.PlayerInfoString sincronizado -> {p_str}", xbmc.LOGINFO)
         # Sincronizar IDs directamente para script.trakt (scrobbler global)
         try:
-            _tr_ids = {}
-            if t_id: _tr_ids['tmdb'] = int(t_id) if str(t_id).isdigit() else t_id
-            if i_id: _tr_ids['imdb'] = i_id
-            if tv_id: _tr_ids['tvdb'] = int(tv_id) if str(tv_id).isdigit() else tv_id
             _tr_val = str(meta.get('trakt') or '')
-            if _tr_val: _tr_ids['trakt'] = int(_tr_val) if _tr_val.isdigit() else _tr_val
+            _tr_ids = _build_script_trakt_ids(t_id, i_id, tv_id, _tr_val, is_series)
             if _tr_ids:
                 _tr_json = json.dumps(_tr_ids)
                 xbmcgui.Window(10000).setProperty('script.trakt.ids', _tr_json)
@@ -9615,10 +9648,7 @@ def set_listitem_info(listitem, info=None, meta=None, skip_art=False):
     if tvdb_id: listitem.setProperty('tvdb_id', str(tvdb_id))
     listitem.setProperty('tmdb_type', 'episode' if is_series else 'movie')
 
-    trakt_payload = {}
-    if tmdb_id: trakt_payload['tmdb'] = int(tmdb_id) if str(tmdb_id).isdigit() else tmdb_id
-    if imdb_id: trakt_payload['imdb'] = imdb_id
-    if tvdb_id: trakt_payload['tvdb'] = int(tvdb_id) if str(tvdb_id).isdigit() else tvdb_id
+    trakt_payload = _build_script_trakt_ids(tmdb_id, imdb_id, tvdb_id, trakt_id, is_series)
     if trakt_payload:
         listitem.setProperty('script.trakt.ids', json.dumps(trakt_payload))
 

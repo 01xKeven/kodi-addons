@@ -5,7 +5,52 @@ import xbmcgui
 import xbmcvfs
 import os
 import socket
+import sqlite3
 import urllib.request
+
+
+def _lookup_trakt_slug_from_tmdbhelper(tmdb_id, is_series):
+    """Lee trakt_slug desde ItemDetails.db de TMDb Helper en solo lectura."""
+    if not tmdb_id:
+        return ''
+    try:
+        db_path = xbmcvfs.translatePath('special://profile/addon_data/plugin.video.themoviedb.helper/database_07/ItemDetails.db')
+        if not db_path or not os.path.exists(db_path):
+            return ''
+        item_key = f"{'tv' if is_series else 'movie'}.{tmdb_id}"
+        con = sqlite3.connect(f'file:{db_path}?mode=ro', uri=True, timeout=0.3)
+        try:
+            row = con.execute('SELECT trakt_slug FROM simplecache WHERE id=? LIMIT 1', (item_key,)).fetchone()
+            return str(row[0] or '') if row else ''
+        finally:
+            con.close()
+    except Exception:
+        return ''
+
+
+def _build_script_trakt_ids(tmdb_id='', imdb_id='', tvdb_id='', trakt_id='', is_series=False):
+    """Construye script.trakt.ids evitando que script.trakt use TMDB ID como Trakt ID."""
+    ids = {}
+    if trakt_id and str(trakt_id).lower() not in ('none', 'null', ''):
+        ids['trakt'] = int(trakt_id) if str(trakt_id).isdigit() else trakt_id
+    if imdb_id and str(imdb_id).lower() not in ('none', 'null', ''):
+        ids['imdb'] = imdb_id
+    slug = _lookup_trakt_slug_from_tmdbhelper(tmdb_id, is_series)
+    if slug:
+        ids['slug'] = slug
+    # script.trakt best_id() prefiere trakt > imdb(solo peliculas) > tmdb > tvdb > slug.
+    # Si falta trakt en series, no exponer tmdb/tvdb para que use slug valido en api.trakt.tv.
+    if ids.get('trakt') or (not is_series and ids.get('imdb')):
+        if tmdb_id:
+            ids['tmdb'] = int(tmdb_id) if str(tmdb_id).isdigit() else tmdb_id
+        if tvdb_id:
+            ids['tvdb'] = int(tvdb_id) if str(tvdb_id).isdigit() else tvdb_id
+    elif not ids:
+        if tmdb_id:
+            ids['tmdb'] = int(tmdb_id) if str(tmdb_id).isdigit() else tmdb_id
+        if tvdb_id:
+            ids['tvdb'] = int(tvdb_id) if str(tvdb_id).isdigit() else tvdb_id
+    return ids
 
 def _is_internet_connected(monitor=None):
     if monitor and monitor.abortRequested():
@@ -623,11 +668,7 @@ def _inject_active_playback_metadata(player, properties_only=False):
     try:
         w = xbmcgui.Window(10000)
         # Trakt
-        tr_ids = {}
-        if tmdb_id: tr_ids['tmdb'] = int(tmdb_id) if str(tmdb_id).isdigit() else tmdb_id
-        if imdb_id: tr_ids['imdb'] = imdb_id
-        if tvdb_id: tr_ids['tvdb'] = int(tvdb_id) if str(tvdb_id).isdigit() else tvdb_id
-        if trakt_id: tr_ids['trakt'] = int(trakt_id) if str(trakt_id).isdigit() else trakt_id
+        tr_ids = _build_script_trakt_ids(tmdb_id, imdb_id, tvdb_id, trakt_id, is_series)
         if tr_ids:
             w.setProperty('script.trakt.ids', json.dumps(tr_ids))
 
