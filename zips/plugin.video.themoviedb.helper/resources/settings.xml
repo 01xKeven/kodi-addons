@@ -212,7 +212,7 @@
                 </setting>
                 <setting id="widgets_fast_essential" type="boolean" label="32556" help="32557">
                     <level>0</level>
-                    <default>false</default>
+                    <default>true</default>
                     <control type="toggle"/>
                 </setting>
             </group>
