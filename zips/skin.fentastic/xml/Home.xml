@@ -533,7 +533,7 @@
 						<ondown>14100</ondown>
 						<onfocus>SetProperty(fentastic.widget_focus,true,home)</onfocus>
 						<onunfocus>ClearProperty(fentastic.widget_focus,home)</onunfocus>
-						<preloaditems>2</preloaditems>
+						<preloaditems>1</preloaditems>
 						<scrolltime tween="cubic" easing="out">500</scrolltime>
 						<orientation>vertical</orientation>
 						<pagecontrol>14010</pagecontrol>
@@ -575,7 +575,7 @@
 						<onback condition="[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)">ClearProperty(fentastic.widget_focus,home)</onback>
 						<onfocus>SetProperty(fentastic.widget_focus,true,home)</onfocus>
 						<onunfocus>ClearProperty(fentastic.widget_focus,home)</onunfocus>
-						<preloaditems>2</preloaditems>
+						<preloaditems>1</preloaditems>
 						<scrolltime tween="cubic" easing="out">500</scrolltime>
 						<orientation>vertical</orientation>
 						<pagecontrol>14010</pagecontrol>

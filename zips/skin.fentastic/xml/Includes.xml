@@ -604,7 +604,7 @@
 						<onright>$PARAM[group_id]30</onright>
 						<onup>$PARAM[group_id]50</onup>
 						<ondown>$PARAM[group_id]50</ondown>
-						<preloaditems>2</preloaditems>
+						<preloaditems>1</preloaditems>
 						<pagecontrol>$PARAM[group_id]30</pagecontrol>
 						<scrolltime tween="cubic" easing="out">500</scrolltime>
 						<itemlayout height="365" width="280">
@@ -1315,7 +1315,7 @@
 					<animation effect="fade" start="100" end="bg_alpha" time="0" condition="!Control.IsVisible(31111)">Conditional</animation>
 					<animation effect="fade" start="0" end="100" time="300" condition="Window.Previous(fullscreenvideo) | Window.Previous(FullscreenGame) | Window.Previous(startup)">WindowOpen</animation>
 					<include>ColoredBackgroundImages</include>
-					<include>RainDropAnimationBackground</include>
+					<include condition="Skin.HasSetting(ShowRainDrops)">RainDropAnimationBackground</include>
 				</control>
 				<control type="group" id="31111">
 					<visible>![Window.IsActive(Home) | Window.IsActive(1121) | Window.IsActive(favouritesbrowser)] + [![Player.HasVideo | [Player.HasAudio + Visualisation.Enabled + !String.IsEmpty(Visualisation.Name)]] | !String.IsEmpty(Window(Videos).Property(PlayingBackgroundMedia))]</visible>

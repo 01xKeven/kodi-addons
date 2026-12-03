@@ -13,7 +13,7 @@
 				<onleft>9000</onleft>
 				<onright>531</onright>
 				<pagecontrol>531</pagecontrol>
-				<preloaditems>2</preloaditems>
+				<preloaditems>1</preloaditems>
 				<onup>52</onup>
 				<ondown>52</ondown>
 				<scrolltime tween="cubic" easing="out">500</scrolltime>
