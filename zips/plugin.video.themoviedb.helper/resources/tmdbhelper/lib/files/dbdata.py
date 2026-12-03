@@ -80,8 +80,8 @@ class DatabaseCore:
             cursor.execute("PRAGMA synchronous=NORMAL")
             cursor.execute("PRAGMA foreign_keys=ON")
         cursor.execute("PRAGMA temp_store=MEMORY")
-        cursor.execute("PRAGMA cache_size=-8000")
-        cursor.execute("PRAGMA mmap_size=268435456")
+        cursor.execute("PRAGMA cache_size=-4000")
+        cursor.execute("PRAGMA mmap_size=0")
         return connection
 
     def init_database(self):
@@ -119,7 +119,14 @@ class DatabaseCore:
     def get_database(self, read_only=False, log_level=1):
         timeout = self._db_read_timeout if read_only else self._db_timeout
         try:
-            connection = sqlite3.connect(self._db_file, timeout=timeout)
+            if read_only:
+                import os
+                if os.path.exists(self._db_file):
+                    connection = sqlite3.connect(f'file:{self._db_file}?mode=ro', uri=True, timeout=timeout)
+                else:
+                    connection = sqlite3.connect(self._db_file, timeout=timeout)
+            else:
+                connection = sqlite3.connect(self._db_file, timeout=timeout)
         except Exception as error:
             self.kodi_log(f'CACHE: ERROR while retrieving _database: {error}\n{self._sc_name}', log_level)
             return

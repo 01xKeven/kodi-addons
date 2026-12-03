@@ -26,6 +26,11 @@ class Router():
         return container.get_directory(items_only, build_items)
 
     def run(self):
-        if self.params.get('info') == 'play':
+        info = self.params.get('info')
+        if info == 'empty':
+            import xbmcplugin
+            xbmcplugin.endOfDirectory(self.handle, succeeded=True)
+            return
+        if info == 'play':
             return self.play_player()
         self.get_directory()

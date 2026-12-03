@@ -224,17 +224,10 @@ class Poller(WindowChecker):
     def poller(self):
         while not self.update_monitor.abortRequested() and not self.exit:
             suppress_active = self._check_suppress_play_fail()
-            self.get_current_base_window()
-            self.get_current_window()
 
             if self.get_window_property('ServiceStop', is_home=True):
                 self.exit = True
                 break
-
-            # sit idle when on fullscreen video and treat like screensaver
-            if self.is_on_fullscreen:
-                self._on_fullscreen()
-                continue
 
             # Sit idle in a holding pattern if the skin doesn't need the service monitor yet
             if self.is_on_disabled:
@@ -242,6 +235,14 @@ class Poller(WindowChecker):
                     self._on_clear()
                     self._cleared_property = True
                 self._on_idle(0.15 if suppress_active else 5)
+                continue
+
+            self.get_current_base_window()
+            self.get_current_window()
+
+            # sit idle when on fullscreen video and treat like screensaver
+            if self.is_on_fullscreen:
+                self._on_fullscreen()
                 continue
 
             # Sit idle in a holding pattern if screen saver is active
