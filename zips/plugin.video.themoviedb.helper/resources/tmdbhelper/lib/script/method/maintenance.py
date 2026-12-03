@@ -97,9 +97,32 @@ class DatabaseMaintenance:
         from tmdbhelper.lib.addon.logger import TimerFunc
         from tmdbhelper.lib.items.database.database import ItemDetailsDatabase
         from tmdbhelper.lib.query.database.database import FindQueriesDatabase
+        if not force:
+            # Evitar VACUUM bloqueante (~28s en BD >90MB WAL) justo tras terminar un video
+            for db_cls in (ItemDetailsDatabase, FindQueriesDatabase):
+                try:
+                    db = db_cls()
+                    db.execute_sql("PRAGMA wal_checkpoint(PASSIVE)")
+                    db.execute_sql("PRAGMA optimize")
+                except Exception:
+                    pass
+            return
         with TimerFunc('Vacuuming databases:', inline=True):
-            ItemDetailsDatabase().execute_sql("VACUUM")
-            FindQueriesDatabase().execute_sql("VACUUM")
+            for db_cls in (ItemDetailsDatabase, FindQueriesDatabase):
+                conn = None
+                try:
+                    conn = db_cls().get_database(read_only=False)
+                    if conn:
+                        conn.isolation_level = None
+                        conn.execute("VACUUM")
+                except Exception:
+                    pass
+                finally:
+                    if conn:
+                        try:
+                            conn.close()
+                        except Exception:
+                            pass
 
     def delete_legacy_folders(self, force=False):
         """ Once-off routine to delete old unused database versions to avoid wasting disk space """

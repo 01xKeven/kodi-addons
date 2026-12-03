@@ -198,20 +198,28 @@ class PlayerMonitor(Player, CommonMonitorFunctions):
         Player.__init__(self)
         CommonMonitorFunctions.__init__(self)
         self.property_prefix = 'Player'
+        self._last_playback_time = 0
+        self._last_playback_total = 0
         self.reset_properties()
 
     def onAVStarted(self):
+        self._last_playback_time = 0
+        self._last_playback_total = 0
         self.get_playingitem()
 
     def onAVChange(self):
         self.get_playingitem()
 
     def onPlayBackEnded(self):
+        if self.scrobbler and self.scrobbler.total_time:
+            self.scrobbler.current_time = self.scrobbler.total_time
         self.scrobbler_stop()
         self.refresh_mdblist_watched()
         self.reset_properties()
 
     def onPlayBackStopped(self):
+        if self.scrobbler and not self.isPlayingVideo() and self._last_playback_time > 0:
+            self.scrobbler.update_time(self.tmdb_type, self.tmdb_id, self._last_playback_time)
         self.scrobbler_stop()
         self.refresh_mdblist_watched()
         self.reset_properties()
@@ -279,7 +287,13 @@ class PlayerMonitor(Player, CommonMonitorFunctions):
         if not self.scrobbler:
             return
         self.scrobbler_update()
-        self.scrobbler.stop(self.tmdb_type, self.tmdb_id)
+        if self.isPlayingVideo():
+            ttype = self.tmdb_type or self.scrobbler.tmdb_type
+            tid = self.tmdb_id or self.scrobbler.tmdb_id
+        else:
+            ttype = self.scrobbler.tmdb_type
+            tid = self.scrobbler.tmdb_id
+        self.scrobbler.stop(ttype, tid)
 
     def scrobbler_sync(self):
         if not self.scrobbler or not self.isPlayingVideo():
@@ -295,7 +309,18 @@ class PlayerMonitor(Player, CommonMonitorFunctions):
     def scrobbler_update(self):
         if not self.scrobbler or not self.isPlayingVideo():
             return
-        self.scrobbler.update_time(self.tmdb_type, self.tmdb_id, self.getTime())
+        try:
+            cur_time = self.getTime()
+            tot_time = self.getTotalTime()
+            if cur_time and cur_time > 0:
+                self._last_playback_time = cur_time
+            if tot_time and tot_time > 0:
+                self._last_playback_total = tot_time
+                if not self.scrobbler.total_time:
+                    self.scrobbler.total_time = tot_time
+        except Exception:
+            cur_time = self._last_playback_time
+        self.scrobbler.update_time(self.tmdb_type, self.tmdb_id, cur_time)
 
     @cached_property
     def player_item(self):

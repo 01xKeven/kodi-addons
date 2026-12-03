@@ -189,7 +189,9 @@ class PlayerScrobbler():
 
     @is_scrobbling
     def stop(self, tmdb_type, tmdb_id):
-        if not self.started or self.stopped:
+        if self.stopped:
+            return
+        if not self.started and self.progress < 80:
             return
         kodi_log(f'SCROBBLER: [Stop] {self.content_id} -- {self.progress:.2f}%', 2)
         self.scrobble('stop') if not self.syncing else None

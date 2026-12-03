@@ -149,8 +149,17 @@ class DatabaseCore:
         try:
             if connection:
                 return self.database_execute(connection, query, data=data)
-            with self.get_database(read_only=read_only) as connection:
-                return self.database_execute(connection, query, data=data)
+            conn = self.get_database(read_only=read_only)
+            if not conn:
+                return
+            try:
+                with conn:
+                    return self.database_execute(conn, query, data=data)
+            finally:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
         except Exception as database_exception:
             self.kodi_log(f'CACHE: database GET DATABASE ERROR! -- {database_exception}\n{self._sc_name} -- read_only: {read_only}', 2)
 
