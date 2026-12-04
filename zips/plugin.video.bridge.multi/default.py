@@ -17749,6 +17749,11 @@ class _FloatingLinksDialog(xbmcgui.WindowXMLDialog):
                 type_label = 'FALLIDO'
 
             # Colores base y estilo de tarjeta
+            if qb == '4K': q_color = 'FFFF00FF'
+            elif qb == '1080p': q_color = 'FFDAA520'
+            elif qb == '720p': q_color = 'FF9932CC'
+            else: q_color = 'FF6495ED'
+
             if is_failed:
                 base_color = 'FFFF4444'
                 hl_focus = '40FF3333'
@@ -17764,11 +17769,6 @@ class _FloatingLinksDialog(xbmcgui.WindowXMLDialog):
                 hl_focus = '3500E5FF'
                 hl_dim = '1800E5FF'
                 title_color_focus = 'FFE0FFFF'
-            elif is_captcha:
-                base_color = 'FFFFA500'  # Naranja distintivo para Captchas
-                hl_focus = '35FFA500'
-                hl_dim = '18FFA500'
-                title_color_focus = 'FFFFD700'
             else:
                 if qb == '4K': base_color = 'FFFF00FF'
                 elif qb == '1080p': base_color = 'FFDAA520'
@@ -17778,7 +17778,7 @@ class _FloatingLinksDialog(xbmcgui.WindowXMLDialog):
                 hl_dim = '15' + base_color[2:]
                 title_color_focus = 'FFCCCCFF'
 
-            # Linea 1: Nombre (Estilo 2A: Servidor + Canal sin repetir titulo del episodio)
+            # Linea 1: Nombre (Estilo B: Solo Servidor o nombre tecnico torrent)
             raw_title = _safe_str(getattr(lnk, 'title', '')).strip()
             clean_title = re.sub(r'\[/??COLOR.*?\]', '', raw_title).strip()
             clean_title = re.sub(r'\[/?B\]', '', clean_title).strip()
@@ -17794,28 +17794,19 @@ class _FloatingLinksDialog(xbmcgui.WindowXMLDialog):
             else:
                 main_label = srv_display
 
-            if ch:
-                main_label += '  [COLOR FFCDBEFF][B][%s][/B][/COLOR]' % ch
-
             if is_failed and not main_label.startswith('[FALLIDO]'):
                 main_label = '[FALLIDO] ' + main_label
 
-            # Linea 2: Metadatos utiles sin repetir servidor ni idioma
+            # Linea 2: Canal + estado/datos tecnicos (sin peso ni HTTP repetido)
             parts = []
+            if ch:
+                parts.append('[COLOR FFAF9EFF][B]%s[/B][/COLOR]' % ch)
             if is_curr_playing:
                 parts.append('[COLOR FF00FF7F][B]► EN REPRODUCCIÓN[/B][/COLOR]')
             if is_captcha:
                 parts.append('[COLOR orange][B](ENLACE CAPTCHA)[/B][/COLOR]')
-
-            # Tamano
-            size_val = _safe_str(getattr(lnk, 'size', '') or getattr(lnk, 'filesize', '') or '').strip()
-            if not size_val and hasattr(lnk, 'infoLabels') and isinstance(lnk.infoLabels, dict):
-                size_val = _safe_str(lnk.infoLabels.get('size', '')).strip()
-            if not size_val:
-                m_sz = re.search(r'(\d+(?:\.\d+)?\s*(?:GB|MB|GiB|MiB))', raw_title + ' ' + url_val, re.I)
-                if m_sz: size_val = m_sz.group(1).upper()
-            if size_val and size_val != 'N/A':
-                parts.append('[COLOR lime][B]%s[/B][/COLOR]' % size_val)
+            if is_torrent:
+                parts.append('[COLOR FF00E5FF][B]TORRENT[/B][/COLOR]')
 
             # Extension
             m_ext = re.search(r'\.(mkv|mp4|avi|ts)(?:\s|$|\?|\|)', raw_title + ' ' + url_val, re.I)
@@ -17843,9 +17834,6 @@ class _FloatingLinksDialog(xbmcgui.WindowXMLDialog):
             if is_failed:
                 parts.append('[COLOR red][B][FALLIDO][/B][/COLOR]')
 
-            if not parts:
-                parts.append('[COLOR FF00BFFF][B]%s[/B][/COLOR]' % ('TORRENT' if is_torrent else 'HTTP'))
-
             # Bandera de idioma para el lado derecho de la fila
             lang = _format_language(lnk)
             item_flag = ''
@@ -17869,6 +17857,7 @@ class _FloatingLinksDialog(xbmcgui.WindowXMLDialog):
             li.setProperty('bridge.count', '%d.' % (idx + 1))
             li.setProperty('bridge.src_index', str(src_idx))
             li.setProperty('bridge.quality', qb)
+            li.setProperty('bridge.quality_color', q_color)
             li.setProperty('bridge.type', type_label)
             li.setProperty('bridge.highlight', base_color)
             li.setProperty('bridge.highlight_dim', hl_dim)

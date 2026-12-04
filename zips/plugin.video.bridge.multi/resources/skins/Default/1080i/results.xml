@@ -206,24 +206,16 @@
                         </control>
                     </control>
 
-                    <!-- COLUMNA IZQUIERDA: CALIDAD Y TIPO -->
+                    <!-- COLUMNA IZQUIERDA: SOLO CALIDAD (PROPUESTA B) -->
                     <control type="group">
                         <left>15</left><top>15</top>
                         <width>175</width><height>110</height>
                         <control type="label">
-                            <left>0</left><top>16</top>
-                            <width>175</width><height>42</height>
+                            <left>0</left><top>34</top>
+                            <width>175</width><height>44</height>
                             <font>font30</font>
                             <align>center</align><aligny>center</aligny>
-                            <label>[COLOR $INFO[ListItem.Property(bridge.highlight)]][B]$INFO[ListItem.Property(bridge.quality)][/B][/COLOR]</label>
-                        </control>
-                        <control type="label">
-                            <left>0</left><top>60</top>
-                            <width>175</width><height>34</height>
-                            <font>font13</font>
-                            <textcolor>FFA0A5B2</textcolor>
-                            <align>center</align><aligny>center</aligny>
-                            <label>[B]$INFO[ListItem.Property(bridge.type)][/B]</label>
+                            <label>[COLOR $INFO[ListItem.Property(bridge.quality_color)]][B]$INFO[ListItem.Property(bridge.quality)][/B][/COLOR]</label>
                         </control>
                     </control>
 
@@ -320,24 +312,16 @@
                             </control>
                         </control>
 
-                        <!-- COLUMNA IZQUIERDA -->
+                        <!-- COLUMNA IZQUIERDA: SOLO CALIDAD (PROPUESTA B) -->
                         <control type="group">
                             <left>15</left><top>15</top>
                             <width>175</width><height>110</height>
                             <control type="label">
-                                <left>0</left><top>16</top>
-                                <width>175</width><height>42</height>
+                                <left>0</left><top>34</top>
+                                <width>175</width><height>44</height>
                                 <font>font30</font>
                                 <align>center</align><aligny>center</aligny>
                                 <label>[B]$INFO[ListItem.Property(bridge.quality)][/B]</label>
-                            </control>
-                            <control type="label">
-                                <left>0</left><top>60</top>
-                                <width>175</width><height>34</height>
-                                <font>font13</font>
-                                <textcolor>FFD2D7E1</textcolor>
-                                <align>center</align><aligny>center</aligny>
-                                <label>[B]$INFO[ListItem.Property(bridge.type)][/B]</label>
                             </control>
                         </control>
 
