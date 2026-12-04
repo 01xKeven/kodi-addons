@@ -76,12 +76,40 @@
                 <texture colordiffuse="FFffa500">white.png</texture>
             </control>
             <control type="label">
-                <left>20</left><top>0</top>
-                <width>460</width><height>70</height>
+                <left>20</left><top>14</top>
+                <width>170</width><height>44</height>
                 <font>font13</font>
-                <textcolor>FFFFFFFF</textcolor>
+                <textcolor>FFFFA500</textcolor>
                 <align>left</align><aligny>center</aligny>
-                <label>[B][COLOR orange]$INFO[Window.Property(bridge.lang_text)][/COLOR][/B]</label>
+                <label>[B]IDIOMAS:[/B]</label>
+            </control>
+            <control type="image">
+                <left>192</left><top>18</top>
+                <width>54</width><height>36</height>
+                <aspectratio>keep</aspectratio>
+                <texture>$INFO[Window.Property(bridge.lang_flag_1)]</texture>
+                <visible>!String.IsEmpty(Window.Property(bridge.lang_flag_1))</visible>
+            </control>
+            <control type="image">
+                <left>258</left><top>18</top>
+                <width>54</width><height>36</height>
+                <aspectratio>keep</aspectratio>
+                <texture>$INFO[Window.Property(bridge.lang_flag_2)]</texture>
+                <visible>!String.IsEmpty(Window.Property(bridge.lang_flag_2))</visible>
+            </control>
+            <control type="image">
+                <left>324</left><top>18</top>
+                <width>54</width><height>36</height>
+                <aspectratio>keep</aspectratio>
+                <texture>$INFO[Window.Property(bridge.lang_flag_3)]</texture>
+                <visible>!String.IsEmpty(Window.Property(bridge.lang_flag_3))</visible>
+            </control>
+            <control type="image">
+                <left>390</left><top>18</top>
+                <width>54</width><height>36</height>
+                <aspectratio>keep</aspectratio>
+                <texture>$INFO[Window.Property(bridge.lang_flag_4)]</texture>
+                <visible>!String.IsEmpty(Window.Property(bridge.lang_flag_4))</visible>
             </control>
         </control>
 
@@ -151,73 +179,98 @@
                         <texture colordiffuse="$INFO[ListItem.Property(bridge.highlight_dim)]">white.png</texture>
                     </control>
 
+                    <!-- BARRA DE ACENTO IZQUIERDA (2A) -->
+                    <control type="image">
+                        <left>0</left><top>15</top>
+                        <width>7</width><height>110</height>
+                        <texture colordiffuse="$INFO[ListItem.Property(bridge.highlight)]">white.png</texture>
+                    </control>
+
                     <!-- BORDE DESTACADO PARA ENLACE EN REPRODUCCION -->
                     <control type="group">
                         <visible>String.IsEqual(ListItem.Property(bridge.is_playing),true)</visible>
-                        <!-- Borde Superior -->
                         <control type="image">
                             <left>0</left><top>15</top>
                             <width>1300</width><height>2</height>
                             <texture colordiffuse="FF00FF7F">white.png</texture>
                         </control>
-                        <!-- Borde Inferior -->
                         <control type="image">
                             <left>0</left><top>123</top>
                             <width>1300</width><height>2</height>
                             <texture colordiffuse="FF00FF7F">white.png</texture>
                         </control>
-                        <!-- Borde Izquierdo (barra de acento destacada) -->
-                        <control type="image">
-                            <left>0</left><top>15</top>
-                            <width>5</width><height>110</height>
-                            <texture colordiffuse="FF00FF7F">white.png</texture>
-                        </control>
-                        <!-- Borde Derecho -->
                         <control type="image">
                             <left>1298</left><top>15</top>
                             <width>2</width><height>110</height>
                             <texture colordiffuse="FF00FF7F">white.png</texture>
                         </control>
                     </control>
-                    
+
                     <!-- COLUMNA IZQUIERDA: CALIDAD Y TIPO -->
                     <control type="group">
-                        <left>0</left><top>15</top>
-                        <width>200</width><height>110</height>
+                        <left>15</left><top>15</top>
+                        <width>175</width><height>110</height>
                         <control type="label">
-                            <left>0</left><top>15</top>
-                            <width>200</width><height>40</height>
+                            <left>0</left><top>16</top>
+                            <width>175</width><height>42</height>
                             <font>font30</font>
                             <align>center</align><aligny>center</aligny>
                             <label>[COLOR $INFO[ListItem.Property(bridge.highlight)]][B]$INFO[ListItem.Property(bridge.quality)][/B][/COLOR]</label>
                         </control>
                         <control type="label">
-                            <left>0</left><top>55</top>
-                            <width>200</width><height>40</height>
-                            <font>font30</font>
+                            <left>0</left><top>60</top>
+                            <width>175</width><height>34</height>
+                            <font>font13</font>
+                            <textcolor>FFA0A5B2</textcolor>
                             <align>center</align><aligny>center</aligny>
-                            <label>[COLOR $INFO[ListItem.Property(bridge.highlight)]][B]$INFO[ListItem.Property(bridge.type)][/B][/COLOR]</label>
+                            <label>[B]$INFO[ListItem.Property(bridge.type)][/B]</label>
                         </control>
                     </control>
-                    
-                    <!-- LINEA 1: NOMBRE / TITULO -->
+
+                    <!-- LINEA 1: SERVIDOR + CANAL -->
+                    <control type="image">
+                        <top>26</top><left>205</left>
+                        <width>26</width><height>26</height>
+                        <aspectratio>keep</aspectratio>
+                        <texture colordiffuse="FFFFA500">icon_external_link.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(bridge.is_captcha),true)</visible>
+                    </control>
                     <control type="label">
-                        <top>22</top><left>210</left>
-                        <width max="1070">auto</width><height>30</height>
+                        <top>24</top><left>205</left>
+                        <width max="970">auto</width><height>32</height>
                         <font>font14</font>
-                        <textcolor>FF9c9a9b</textcolor>
+                        <textcolor>FFD2D7E1</textcolor>
                         <align>left</align><aligny>center</aligny>
                         <label>[UPPERCASE]$INFO[ListItem.Property(bridge.count)]  $INFO[ListItem.Property(bridge.name)][/UPPERCASE]</label>
+                        <visible>!String.IsEqual(ListItem.Property(bridge.is_captcha),true)</visible>
                     </control>
-                    
-                    <!-- LINEA 2: METADATOS Y SERVIDORES (TAMANO | SERVIDOR | CANAL | IDIOMA) -->
                     <control type="label">
-                        <top>62</top><left>210</left>
-                        <width max="1070">auto</width><height>40</height>
+                        <top>24</top><left>239</left>
+                        <width max="936">auto</width><height>32</height>
+                        <font>font14</font>
+                        <textcolor>FFFFD700</textcolor>
+                        <align>left</align><aligny>center</aligny>
+                        <label>[UPPERCASE]$INFO[ListItem.Property(bridge.count)]  $INFO[ListItem.Property(bridge.name)][/UPPERCASE]</label>
+                        <visible>String.IsEqual(ListItem.Property(bridge.is_captcha),true)</visible>
+                    </control>
+
+                    <!-- LINEA 2: METADATOS UTILES -->
+                    <control type="label">
+                        <top>66</top><left>205</left>
+                        <width max="970">auto</width><height>36</height>
                         <font>font13</font>
-                        <textcolor>FF808080</textcolor>
+                        <textcolor>FFA0A5B2</textcolor>
                         <align>left</align><aligny>center</aligny>
                         <label>[UPPERCASE]$INFO[ListItem.Property(bridge.info_line_unfocus)][/UPPERCASE]</label>
+                    </control>
+
+                    <!-- BANDERA GRANDE A LA DERECHA -->
+                    <control type="image">
+                        <left>1200</left><top>48</top>
+                        <width>66</width><height>44</height>
+                        <aspectratio>keep</aspectratio>
+                        <texture>$INFO[ListItem.Property(bridge.lang_flag)]</texture>
+                        <visible>!String.IsEmpty(ListItem.Property(bridge.lang_flag))</visible>
                     </control>
                 </itemlayout>
 
@@ -227,42 +280,39 @@
                         <animation type="Focus">
                             <effect type="zoom" start="100" end="102" time="100" tween="sine" easing="inout" center="650,60" />
                         </animation>
-                        
+
                         <control type="image">
                             <left>0</left><top>15</top>
                             <width>1300</width><height>110</height>
                             <texture colordiffuse="$INFO[ListItem.Property(bridge.highlight_focus)]">white.png</texture>
                         </control>
-                        
-                        <!-- GRADIENTE HORIZONTAL -->
+
                         <control type="image">
                             <left>0</left><top>15</top>
                             <width>1300</width><height>110</height>
                             <texture flipx="true" colordiffuse="$INFO[ListItem.Property(bridge.highlight)]">gradient-diffuse-horizontal.png</texture>
                         </control>
 
+                        <!-- BARRA DE ACENTO IZQUIERDA (2A) -->
+                        <control type="image">
+                            <left>0</left><top>15</top>
+                            <width>7</width><height>110</height>
+                            <texture colordiffuse="$INFO[ListItem.Property(bridge.highlight)]">white.png</texture>
+                        </control>
+
                         <!-- BORDE DESTACADO PARA ENLACE EN REPRODUCCION -->
                         <control type="group">
                             <visible>String.IsEqual(ListItem.Property(bridge.is_playing),true)</visible>
-                            <!-- Borde Superior -->
                             <control type="image">
                                 <left>0</left><top>15</top>
                                 <width>1300</width><height>2</height>
                                 <texture colordiffuse="FF00FF7F">white.png</texture>
                             </control>
-                            <!-- Borde Inferior -->
                             <control type="image">
                                 <left>0</left><top>123</top>
                                 <width>1300</width><height>2</height>
                                 <texture colordiffuse="FF00FF7F">white.png</texture>
                             </control>
-                            <!-- Borde Izquierdo (barra de acento destacada) -->
-                            <control type="image">
-                                <left>0</left><top>15</top>
-                                <width>5</width><height>110</height>
-                                <texture colordiffuse="FF00FF7F">white.png</texture>
-                            </control>
-                            <!-- Borde Derecho -->
                             <control type="image">
                                 <left>1298</left><top>15</top>
                                 <width>2</width><height>110</height>
@@ -272,47 +322,77 @@
 
                         <!-- COLUMNA IZQUIERDA -->
                         <control type="group">
-                            <left>0</left><top>15</top>
-                            <width>200</width><height>110</height>
+                            <left>15</left><top>15</top>
+                            <width>175</width><height>110</height>
                             <control type="label">
-                                <left>0</left><top>15</top>
-                                <width>200</width><height>40</height>
+                                <left>0</left><top>16</top>
+                                <width>175</width><height>42</height>
                                 <font>font30</font>
                                 <align>center</align><aligny>center</aligny>
                                 <label>[B]$INFO[ListItem.Property(bridge.quality)][/B]</label>
                             </control>
                             <control type="label">
-                                <left>0</left><top>55</top>
-                                <width>200</width><height>40</height>
-                                <font>font30</font>
+                                <left>0</left><top>60</top>
+                                <width>175</width><height>34</height>
+                                <font>font13</font>
+                                <textcolor>FFD2D7E1</textcolor>
                                 <align>center</align><aligny>center</aligny>
                                 <label>[B]$INFO[ListItem.Property(bridge.type)][/B]</label>
                             </control>
                         </control>
 
                         <!-- LINEA 1 CON AUTO-SCROLL AL ENFOCAR -->
+                        <control type="image">
+                            <top>26</top><left>205</left>
+                            <width>26</width><height>26</height>
+                            <aspectratio>keep</aspectratio>
+                            <texture colordiffuse="FFFFD700">icon_external_link.png</texture>
+                            <visible>String.IsEqual(ListItem.Property(bridge.is_captcha),true)</visible>
+                        </control>
                         <control type="label">
-                            <top>22</top><left>210</left>
-                            <width>1050</width><height>30</height>
+                            <top>24</top><left>205</left>
+                            <width>970</width><height>32</height>
                             <font>font14</font>
-                            <textcolor>$INFO[ListItem.Property(bridge.title_color_focus)]</textcolor> 
+                            <textcolor>FFFFFFFF</textcolor>
                             <align>left</align><aligny>center</aligny>
-                            <label>[B][COLOR $INFO[ListItem.Property(bridge.title_color_focus)]][UPPERCASE]$INFO[ListItem.Property(bridge.count)]  $INFO[ListItem.Property(bridge.name)][/UPPERCASE][/COLOR][/B]</label>
+                            <label>[B][UPPERCASE]$INFO[ListItem.Property(bridge.count)]  $INFO[ListItem.Property(bridge.name)][/UPPERCASE][/B]</label>
                             <scroll>true</scroll>
                             <scrolloutdelay>3000</scrolloutdelay>
                             <scrollspeed>60</scrollspeed>
+                            <visible>!String.IsEqual(ListItem.Property(bridge.is_captcha),true)</visible>
+                        </control>
+                        <control type="label">
+                            <top>24</top><left>239</left>
+                            <width>936</width><height>32</height>
+                            <font>font14</font>
+                            <textcolor>FFFFD700</textcolor>
+                            <align>left</align><aligny>center</aligny>
+                            <label>[B][UPPERCASE]$INFO[ListItem.Property(bridge.count)]  $INFO[ListItem.Property(bridge.name)][/UPPERCASE][/B]</label>
+                            <scroll>true</scroll>
+                            <scrolloutdelay>3000</scrolloutdelay>
+                            <scrollspeed>60</scrollspeed>
+                            <visible>String.IsEqual(ListItem.Property(bridge.is_captcha),true)</visible>
                         </control>
 
                         <!-- LINEA 2 CON AUTO-SCROLL Y COLORES VIBRANTES -->
                         <control type="label">
-                            <top>62</top><left>210</left>
-                            <width>1050</width><height>40</height>
+                            <top>66</top><left>205</left>
+                            <width>970</width><height>36</height>
                             <font>font13</font>
                             <textcolor>FFCCCCCC</textcolor>
                             <align>left</align><aligny>center</aligny>
                             <label>[UPPERCASE]$INFO[ListItem.Property(bridge.info_line_focus)][/UPPERCASE]</label>
                             <scroll>true</scroll>
                             <scrolloutdelay>3000</scrolloutdelay>
+                        </control>
+
+                        <!-- BANDERA GRANDE A LA DERECHA -->
+                        <control type="image">
+                            <left>1200</left><top>48</top>
+                            <width>66</width><height>44</height>
+                            <aspectratio>keep</aspectratio>
+                            <texture>$INFO[ListItem.Property(bridge.lang_flag)]</texture>
+                            <visible>!String.IsEmpty(ListItem.Property(bridge.lang_flag))</visible>
                         </control>
                     </control>
                 </focusedlayout>

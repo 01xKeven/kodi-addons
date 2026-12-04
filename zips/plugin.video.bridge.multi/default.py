@@ -17641,8 +17641,24 @@ class _FloatingLinksDialog(xbmcgui.WindowXMLDialog):
                     found_langs.remove(preferred)
             ordered.extend(sorted(list(found_langs)))
             self.setProperty('bridge.lang_text', 'AUDIO: ' + ' / '.join(ordered[:3]))
+            flag_list = []
+            for lg_item in ordered:
+                if 'LATINO' in lg_item:
+                    fl = 'flag_mx.png'
+                elif 'CAST' in lg_item or 'ESP' in lg_item:
+                    fl = 'flag_es.png'
+                elif 'VOSE' in lg_item or 'ING' in lg_item or 'ENG' in lg_item or 'SUB' in lg_item:
+                    fl = 'flag_vose.png'
+                else:
+                    fl = 'flag_other.png'
+                if fl not in flag_list:
+                    flag_list.append(fl)
+            for fi in range(4):
+                self.setProperty('bridge.lang_flag_%d' % (fi + 1), flag_list[fi] if fi < len(flag_list) else '')
         else:
             self.setProperty('bridge.lang_text', '')
+            for fi in range(4):
+                self.setProperty('bridge.lang_flag_%d' % (fi + 1), '')
 
     def _extract_codec(self, name):
         for pattern, label in self._CODEC_PATTERNS:
@@ -17762,37 +17778,34 @@ class _FloatingLinksDialog(xbmcgui.WindowXMLDialog):
                 hl_dim = '15' + base_color[2:]
                 title_color_focus = 'FFCCCCFF'
 
-            # Linea 1: Nombre
+            # Linea 1: Nombre (Estilo 2A: Servidor + Canal sin repetir titulo del episodio)
             raw_title = _safe_str(getattr(lnk, 'title', '')).strip()
-            clean_title = re.sub(r'\[/?COLOR.*?\]', '', raw_title).strip()
+            clean_title = re.sub(r'\[/??COLOR.*?\]', '', raw_title).strip()
             clean_title = re.sub(r'\[/?B\]', '', clean_title).strip()
             url_val = _safe_str(getattr(lnk, 'url', '')).strip()
             url_fn = url_val.split('|')[0].split('?')[0].rstrip('/').split('/')[-1] if url_val else ''
 
-            if len(clean_title) < 5 or clean_title.lower() in ('directo', 'torrent', 'enlace', 'stream', 'reproducir'):
-                if len(url_fn) > 5 and '.' in url_fn and not url_fn.lower().endswith(('.php', '.html', '.htm')):
-                    clean_title = url_fn
-                else:
-                    clean_title = '%s - %s' % (meta_title, srv_name or 'Servidor')
+            ch = _format_channel(lnk)
+            srv_display = srv_name.upper() if (srv_name and srv_name.lower() not in ('directo', 'unknown', '', 'http')) else 'HTTP'
+            if is_torrent and len(url_fn) > 8 and '.' in url_fn and not url_fn.lower().endswith(('.php', '.html', '.htm')):
+                main_label = url_fn
+            elif is_torrent and len(clean_title) >= 8 and meta_title.lower() not in clean_title.lower():
+                main_label = re.sub(r'(?i)\s*[\[(]\s*(?:4k|uhd|2160p?|1080p?|720p?|480p?|sd|hd|fhd)\s*[\])]\s*$', '', clean_title).strip()
+            else:
+                main_label = srv_display
 
-            # Quitar etiqueta de resolucion redundante al final del titulo (ej. [1080P], (720p))
-            clean_title = re.sub(r'(?i)\s*\[\s*(?:4k|uhd|2160p?|1080p?|720p?|480p?|sd|hd|fhd)\s*\]\s*$', '', clean_title).strip()
-            clean_title = re.sub(r'(?i)\s*\(\s*(?:4k|uhd|2160p?|1080p?|720p?|480p?|sd|hd|fhd)\s*\)\s*$', '', clean_title).strip()
+            if ch:
+                main_label += '  [COLOR FFCDBEFF][B][%s][/B][/COLOR]' % ch
 
-            if is_failed and not clean_title.startswith('[FALLIDO]'):
-                clean_title = '[FALLIDO] ' + clean_title
-            elif is_curr_playing and not clean_title.startswith('[EN REPRODUCCIÓN]'):
-                clean_title = '[EN REPRODUCCIÓN] ' + clean_title
-            if _is_web_captcha_server(srv_name, lnk):
-                if '(CAPTCHA)' not in clean_title and '(REQUIERE CAPTCHA)' not in clean_title:
-                    clean_title += ' [COLOR orange](CAPTCHA)[/COLOR]'
+            if is_failed and not main_label.startswith('[FALLIDO]'):
+                main_label = '[FALLIDO] ' + main_label
 
-            # Linea 2: Metadatos estructurados
+            # Linea 2: Metadatos utiles sin repetir servidor ni idioma
             parts = []
-
-            # Badge destacado si esta en reproduccion
             if is_curr_playing:
                 parts.append('[COLOR FF00FF7F][B]► EN REPRODUCCIÓN[/B][/COLOR]')
+            if is_captcha:
+                parts.append('[COLOR orange][B](ENLACE CAPTCHA)[/B][/COLOR]')
 
             # Tamano
             size_val = _safe_str(getattr(lnk, 'size', '') or getattr(lnk, 'filesize', '') or '').strip()
@@ -17803,39 +17816,6 @@ class _FloatingLinksDialog(xbmcgui.WindowXMLDialog):
                 if m_sz: size_val = m_sz.group(1).upper()
             if size_val and size_val != 'N/A':
                 parts.append('[COLOR lime][B]%s[/B][/COLOR]' % size_val)
-
-                        # Servidor
-            if is_torrent:
-                if srv_name and srv_name.lower() not in ('torrent', 'magnet', 'unknown', ''):
-                    parts.append('[COLOR FF00E5FF][B]TORRENT (%s)[/B][/COLOR]' % srv_name.upper())
-                else:
-                    parts.append('[COLOR FF00E5FF][B]TORRENT[/B][/COLOR]')
-            elif srv_name and srv_name.lower() not in ('directo', 'torrent', 'unknown', '', 'http'):
-                parts.append('[COLOR FF00BFFF][B]%s[/B][/COLOR]' % srv_name.upper())
-                if _is_web_captcha_server(srv_name, lnk):
-                    parts.append('[COLOR orange][B](REQUIERE CAPTCHA)[/B][/COLOR]')
-            else:
-                parts.append('[COLOR FF00BFFF][B]HTTP[/B][/COLOR]')
-
-            # Canal / Proveedor
-            ch = _format_channel(lnk)
-            if ch:
-                parts.append('[COLOR FF7B68EE][B]%s[/B][/COLOR]' % ch)
-
-            # Idioma
-            lang = _format_language(lnk)
-            if lang:
-                lang_up = lang.upper()
-                if 'LATINO' in lang_up:
-                    parts.append('[COLOR yellow][B]LATINO[/B][/COLOR]')
-                elif 'CAST' in lang_up or 'ESP' in lang_up:
-                    parts.append('[COLOR gold][B]CASTELLANO[/B][/COLOR]')
-                elif 'SUB' in lang_up or 'VOSE' in lang_up:
-                    parts.append('[COLOR FF87CEEB][B]VOSE[/B][/COLOR]')
-                elif 'ENG' in lang_up or 'ING' in lang_up:
-                    parts.append('[COLOR white][B]INGLÉS[/B][/COLOR]')
-                else:
-                    parts.append('[COLOR yellow][B]%s[/B][/COLOR]' % lang)
 
             # Extension
             m_ext = re.search(r'\.(mkv|mp4|avi|ts)(?:\s|$|\?|\|)', raw_title + ' ' + url_val, re.I)
@@ -17863,12 +17843,29 @@ class _FloatingLinksDialog(xbmcgui.WindowXMLDialog):
             if is_failed:
                 parts.append('[COLOR red][B][FALLIDO][/B][/COLOR]')
 
-            info_line_colored = " | ".join(parts)
-            info_line_unfocus = re.sub(r'\[/?COLOR.*?\]', '', info_line_colored)
+            if not parts:
+                parts.append('[COLOR FF00BFFF][B]%s[/B][/COLOR]' % ('TORRENT' if is_torrent else 'HTTP'))
+
+            # Bandera de idioma para el lado derecho de la fila
+            lang = _format_language(lnk)
+            item_flag = ''
+            if lang:
+                lang_up = lang.upper()
+                if 'LATINO' in lang_up:
+                    item_flag = 'flag_mx.png'
+                elif 'CAST' in lang_up or 'ESP' in lang_up:
+                    item_flag = 'flag_es.png'
+                elif 'VOSE' in lang_up or 'ING' in lang_up or 'ENG' in lang_up or 'SUB' in lang_up:
+                    item_flag = 'flag_vose.png'
+                else:
+                    item_flag = 'flag_other.png'
+
+            info_line_colored = "  •  ".join(parts)
+            info_line_unfocus = re.sub(r'\[/??COLOR.*?\]', '', info_line_colored)
             info_line_unfocus = re.sub(r'\[/?B\]', '', info_line_unfocus)
 
             # ListItem
-            li = xbmcgui.ListItem(clean_title)
+            li = xbmcgui.ListItem(main_label)
             li.setProperty('bridge.count', '%d.' % (idx + 1))
             li.setProperty('bridge.src_index', str(src_idx))
             li.setProperty('bridge.quality', qb)
@@ -17877,7 +17874,9 @@ class _FloatingLinksDialog(xbmcgui.WindowXMLDialog):
             li.setProperty('bridge.highlight_dim', hl_dim)
             li.setProperty('bridge.highlight_focus', hl_focus)
             li.setProperty('bridge.is_playing', 'true' if is_curr_playing else 'false')
-            li.setProperty('bridge.name', clean_title)
+            li.setProperty('bridge.is_captcha', 'true' if is_captcha else 'false')
+            li.setProperty('bridge.lang_flag', item_flag)
+            li.setProperty('bridge.name', main_label)
             li.setProperty('bridge.title_color_focus', title_color_focus)
             li.setProperty('bridge.info_line_unfocus', info_line_unfocus)
             li.setProperty('bridge.info_line_focus', info_line_colored)
