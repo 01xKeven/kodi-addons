@@ -1995,7 +1995,7 @@
 							<height>110</height>
 							<bottom>60</bottom>
 							<font>font36_title</font>
-							<label>Season $INFO[ListItem.Season], Episode $INFO[ListItem.Episode]</label>
+							<label>Temporada $INFO[ListItem.Season], Episodio $INFO[ListItem.Episode]</label>
 							<visible>String.IsEqual(ListItem.DbType,episode)</visible>
 						</control>
 					</control>

@@ -23,43 +23,43 @@
 				<onback condition="!String.IsEqual(Window(Home).Property(FENtastic.DirectDialog1106),true)">Dialog.Close(1106)</onback>
 				<content>
 					<item>
-						<label>Account Manager</label>
+						<label>Gestor de cuentas</label>
 						<visible>System.HasAddon(script.module.acctmgr) + [System.HasAddon(plugin.video.themoviedb.helper) | System.HasAddon(plugin.video.umbrella) | System.HasAddon(plugin.video.pov) | System.HasAddon(plugin.video.gears) | System.HasAddon(plugin.video.redlight)] + !Skin.HasSetting(ToolsNoAccountManager)</visible>
 						<onclick>Dialog.Close(1106)</onclick>
 						<onclick>RunAddon(script.module.acctmgr)</onclick>
 					</item>
 					<item>
-						<label>Authorize Services</label>
+						<label>Autorizar servicios</label>
 						<visible>[System.HasAddon(plugin.video.themoviedb.helper) | System.HasAddon(plugin.video.fenlight) | System.HasAddon(plugin.video.umbrella) | System.HasAddon(plugin.video.pov) | System.HasAddon(plugin.video.gears) | System.HasAddon(plugin.video.redlight) | System.HasAddon(script.module.resolveurl) | System.HasAddon(plugin.video.youtube)] + !Skin.HasSetting(ToolsNoAuthorizeServices)</visible>
 						<onclick>Dialog.Close(1106)</onclick>
 						<onclick>ActivateWindow(1111)</onclick>
 					</item>
 					<item>
-						<label>Maintenance</label>
+						<label>Mantenimiento</label>
 						<visible>!Skin.HasSetting(ToolsNoMaintenance)</visible>
 						<onclick>Dialog.Close(1106)</onclick>
 						<onclick>ActivateWindow(1120)</onclick>
 					</item>
 					<item>
-						<label>Custom Configs</label>
+						<label>Configuraciones personalizadas</label>
 						<visible>!Skin.HasSetting(ToolsNoCustomConfigs)</visible>
 						<onclick>Dialog.Close(1106)</onclick>
 						<onclick>ActivateWindow(1126)</onclick>
 					</item>
 					<item>
-    						<label>Pre-Made Configs</label>
+    						<label>Configuraciones predefinidas</label>
     						<visible>[System.HasAddon(plugin.video.themoviedb.helper) | System.HasAddon(plugin.video.fenlight) | System.HasAddon(plugin.video.umbrella) | System.HasAddon(plugin.video.pov) | System.HasAddon(plugin.video.gears) | System.HasAddon(plugin.video.redlight)] + !Skin.HasSetting(Enable.PreMadeConfigs)</visible>
     						<onclick>Dialog.Close(1106)</onclick>
     						<onclick>RunScript(script.fentastic.helper,mode=pre_config)</onclick>
 					</item>
 					<item>
-						<label>Backup &amp; Restore</label>
+						<label>Copia de seguridad y restauración</label>
 						<visible>!Skin.HasSetting(ToolsNoBackupRestore)</visible>
 						<onclick>Dialog.Close(1106)</onclick>
 						<onclick>ActivateWindow(1123)</onclick>
 					</item>
 					<item>
-						<label>Video Cache Config</label>
+						<label>Configuración de caché de vídeo</label>
 						<visible>!Skin.HasSetting(ToolsNoVideoCacheConfig)</visible>
 						<onclick>Dialog.Close(1106)</onclick>
 						<onclick>RunScript(script.fentastic.helper,mode=advanced_set)</onclick>

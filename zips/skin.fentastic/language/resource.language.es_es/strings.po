@@ -747,3 +747,58 @@ msgstr "Sistema"
 #~ msgctxt "#31138"
 #~ msgid "Player process info"
 #~ msgstr "Información de procesos del Reproductor"
+msgctxt "#31506"
+msgid "Display seek bar at bottom of screen"
+msgstr "Mostrar barra de progreso en la parte inferior de la pantalla"
+
+msgctxt "#31612"
+msgid "Widget related settings: Set widget limits and tailor category/stacked widgets"
+msgstr "Ajustes de widgets: configura límites y personaliza widgets de categoría o apilados"
+
+msgctxt "#31613"
+msgid "Search related settings: Configure a search provider and user experience"
+msgstr "Ajustes de búsqueda: configura el proveedor de búsqueda y la experiencia de usuario"
+
+msgctxt "#31614"
+msgid "Optional skin related settings: Configure the Look & Feel and other available options"
+msgstr "Ajustes opcionales de la skin: configura la apariencia y otras opciones disponibles"
+
+msgctxt "#31615"
+msgid "Color related settings: Change the default skin color"
+msgstr "Ajustes de color: cambia el tema de color predeterminado de la skin"
+
+msgctxt "#31616"
+msgid "MDBList ratings & trailer settings: Add your MDBList API key and configure"
+msgstr "Valoraciones de MDBList y tráileres: añade tu clave API de MDBList y configúrala"
+
+msgctxt "#31617"
+msgid "Extra Info: View setup guide and the current changelog"
+msgstr "Información adicional: consulta la guía de configuración y el registro de cambios"
+
+msgctxt "#31618"
+msgid "Audio language"
+msgstr "Idioma de audio"
+
+msgctxt "#31619"
+msgid "Subtitle language"
+msgstr "Idioma de subtítulos"
+
+msgctxt "#31620"
+msgid "Audio settings"
+msgstr "Ajustes de audio"
+
+msgctxt "#31621"
+msgid "Subtitle settings"
+msgstr "Ajustes de subtítulos"
+
+msgctxt "#31622"
+msgid "Subtitle offset"
+msgstr "Desfase de subtítulos"
+
+msgctxt "#31623"
+msgid "Top bar menu: Configure the custom menu and show or hide individual menu items."
+msgstr "Menú de barra superior: configura el menú personalizado y muestra u oculta elementos."
+
+msgctxt "#31624"
+msgid "Name and avatar"
+msgstr "Nombre y avatar"

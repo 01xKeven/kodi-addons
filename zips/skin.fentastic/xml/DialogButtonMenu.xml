@@ -19,25 +19,25 @@
 				<include>ButtonMenuList_dialog</include>
 				<content>
 					<item>
-						<label>Reload skin</label>
+						<label>Recargar skin</label>
 						<onclick>Dialog.Close(all)</onclick>
 						<onclick>ReloadSkin()</onclick>
 						<visible>!Skin.HasSetting(PowerMenuNoReloadSkin)</visible>
 					</item>
 					<item>
-						<label>Skin settings</label>
+						<label>Ajustes de skin</label>
 						<onclick>Dialog.Close(all)</onclick>
 						<onclick>ActivateWindow(SkinSettings.xml)</onclick>
 						<visible>!Skin.HasSetting(PowerMenuNoSettings)</visible>
 					</item>
 					<item>
-						<label>Toggle debugging</label>
+						<label>Activar/desactivar depuración</label>
 						<onclick>Dialog.Close(all)</onclick>
 						<onclick>Skin.ToggleDebug()</onclick>
 						<visible>!Skin.HasSetting(PowerMenuNoDebugging)</visible>
 					</item>
 					<item>
-						<label>System information</label>
+						<label>Información del sistema</label>
 						<onclick>Dialog.Close(all)</onclick>
 						<onclick>ActivateWindow(systeminfo)</onclick>
 						<visible>!Skin.HasSetting(PowerMenuNoSystemInfo)</visible>
