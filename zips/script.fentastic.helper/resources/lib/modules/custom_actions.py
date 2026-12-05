@@ -54,7 +54,7 @@ def copy_file(src, dst):
         ensure_dir(os.path.dirname(dst))
         xbmcvfs.copy(src, dst)
     except Exception as e:
-        dialog.notification("Backup Error", str(e), xbmcgui.NOTIFICATION_ERROR, 3000)
+        dialog.notification("Error de respaldo", str(e), xbmcgui.NOTIFICATION_ERROR, 3000)
 
 # Fix black screen  
 def fix_black_screen():
@@ -159,9 +159,9 @@ def modify_keymap():
 def set_image(target="other"):
     default_background_dir = "special://skin/extras/backgrounds/"
     settings = {
-        "home": ("HomeCustomBackground", "LastHomeBackgroundDir", "Choose Home Screen Background Image"),
-        "other": ("CustomBackground", "LastBackgroundDir", "Choose Background Image for Other Windows"),
-        "search": ("SearchResultsBackground", "LastSearchBackgroundDir", "Choose Search Results Background"),
+        "home": ("HomeCustomBackground", "LastHomeBackgroundDir", "Elegir imagen de fondo de inicio"),
+        "other": ("CustomBackground", "LastBackgroundDir", "Elegir imagen de fondo para otras ventanas"),
+        "search": ("SearchResultsBackground", "LastSearchBackgroundDir", "Elegir fondo de resultados de búsqueda"),
     }
     skin_string, last_dir_string, dialog_title = settings.get(target, settings["other"])
 
@@ -217,7 +217,7 @@ def set_image_logo():
         last_dir += "/"
 
     # Start browser IN last_dir
-    image_file = xbmcgui.Dialog().browse(2, "Choose Custom Home Screen Logo", "files", ".jpg|.jpeg|.png|.bmp", False, False, last_dir, False)
+    image_file = xbmcgui.Dialog().browse(2, "Elegir logotipo personalizado de inicio", "files", ".jpg|.jpeg|.png|.bmp", False, False, last_dir, False)
 
     if image_file and image_file.lower().endswith((".jpg", ".jpeg", ".png", ".bmp")):
 
@@ -288,6 +288,16 @@ def _get_color_option(color):
 	return None, None
 
 
+COLOR_NAMES_ES = {
+    'Amber': 'Ámbar', 'Aqua': 'Aguamarina', 'Brown': 'Marrón', 'Charcoal': 'Carbón',
+    'Chartreuse': 'Verde lima', 'Cobalt': 'Cobalto', 'Concrete': 'Gris cemento',
+    'Copper': 'Cobre', 'Crimson': 'Carmesí', 'Emerald': 'Esmeralda', 'Gold': 'Dorado',
+    'Green': 'Verde', 'Indigo': 'Índigo', 'Lavender': 'Lavanda', 'Midnight': 'Azul medianoche',
+    'Orange': 'Naranja', 'Pink': 'Rosa', 'Purple': 'Morado', 'Rose': 'Rosa suave',
+    'Sapphire': 'Zafiro', 'Slate': 'Pizarra', 'Tangerine': 'Mandarina',
+    'Teal': 'Verde azulado', 'Violet': 'Violeta',
+}
+
 def set_skin_color(color=None, reload_skin=True, show_notification=False):
 	try:
             if not color:
@@ -319,7 +329,7 @@ def set_skin_color(color=None, reload_skin=True, show_notification=False):
                     xbmc.executebuiltin('ReloadSkin()')
 
             if show_notification:
-                    dialog.notification('FENtastic Plus', f'{color_label} colour applied', addon_icon, 3000)
+                    dialog.notification('FENtastic Plus', f"Color {COLOR_NAMES_ES.get(color_label, color_label)} aplicado", addon_icon, 3000)
 
             return True
 
@@ -578,7 +588,7 @@ def focus_cinema_section():
 	xbmc.executebuiltin('SetFocus(%s)' % menu_id)
 	xbmc.sleep(150)
 	if not xbmc.getCondVisibility('ControlGroup(%s).HasFocus' % menu_id):
-		dialog.notification('Cinema', 'This section has no available widgets.', xbmcgui.NOTIFICATION_INFO, 3000)
+		dialog.notification('Cine', 'Esta sección no tiene widgets disponibles.', xbmcgui.NOTIFICATION_INFO, 3000)
 		xbmc.executebuiltin('SetFocus(1700)')
 		return False
 	return True
@@ -707,7 +717,7 @@ cleanup = round(float(packagesize) + float(thumbnailsize), 2)
 
 #Clear thumbnails
 def clear_thumbnails():
-    yes_clear = dialog.yesno('Clear Thumbnails', f'Total Size: [COLOR gold]{thumbnailsize}[/COLOR]\n\nWould you like to clear thumbnails?', nolabel='No', yeslabel='Yes')  # Are you sure?
+    yes_clear = dialog.yesno('Limpiar miniaturas', f'Tamaño total: [COLOR gold]{thumbnailsize}[/COLOR]\n\n¿Quieres limpiar las miniaturas?', nolabel='No', yeslabel='Sí')  # Are you sure?
     if not yes_clear:
         quit()
     else:
@@ -722,12 +732,12 @@ def clear_thumbnails():
         except:
             xbmc.log('%s DB Purging Failed.' % textures_db, xbmc.LOGINFO)
         xbmc.sleep(1000)
-        xbmcgui.Dialog().ok('FENtastic Plus', 'Thumbnails Cleared!\n\nTo refresh thumbs, Kodi will now force close.')  # Thumbnails Deleted
+        xbmcgui.Dialog().ok('FENtastic Plus', '¡Miniaturas limpiadas!\n\nPara actualizar las miniaturas, Kodi se cerrará ahora.')  # Thumbnails Deleted
         os._exit(1)
 
 #Clear packages
 def clear_packages():
-    yes_clear = dialog.yesno('Clear Packages', f'Total Size: [COLOR gold]{packagesize}[/COLOR]\n\nWould you like to clear packages?', nolabel='No', yeslabel='Yes')  # Are you sure?
+    yes_clear = dialog.yesno('Limpiar paquetes', f'Tamaño total: [COLOR gold]{packagesize}[/COLOR]\n\n¿Quieres limpiar los paquetes?', nolabel='No', yeslabel='Sí')  # Are you sure?
     if not yes_clear:
         quit()
     else:
@@ -741,7 +751,7 @@ def clear_packages():
                        shutil.rmtree(file_path)
             except Exception as e:
                 xbmc.log('Failed to delete %s. Reason: %s' % (file_path, e), xbmc.LOGINFO)
-        xbmcgui.Dialog().ok('FENtastic Plus', f'[COLOR gold]{str(file_count)}[/COLOR] Packages Cleared!')  # Packages Deleted
+        xbmcgui.Dialog().ok('FENtastic Plus', f'¡[COLOR gold]{str(file_count)}[/COLOR] paquetes eliminados!')  # Packages Deleted
 
 #Set video cache settings    
 def advanced_set(buffer, ram, read):
@@ -753,7 +763,7 @@ def advanced_set(buffer, ram, read):
     xbmc.executebuiltin('Action(Back)')
 
 def advanced_settings():
-    selection = xbmcgui.Dialog().select('Select the Ram Size of your device', ['1GB Devices (E.g. 1st-3rd gen Firestick/Firestick Lite)','1.5GB Devices (E.g. 4k Firestick)','2GB+ Devices (E.g. Shield Pro/Shield Tube/FireTV Cube)','Default (Reset to Default)'])  # Select Ram Size
+    selection = xbmcgui.Dialog().select('Selecciona la memoria RAM de tu dispositivo', ['Dispositivos de 1 GB (ej. Firestick 1.ª-3.ª gen / Lite)','Dispositivos de 1.5 GB (ej. Firestick 4K)','Dispositivos de 2 GB+ (ej. PC / Shield Pro / FireTV Cube)','Predeterminado (restablecer)'])  # Select Ram Size
     if selection==0:
         advanced_set('2', '128', '0')
     elif selection==1:
@@ -765,7 +775,7 @@ def advanced_settings():
     else:
         return
     xbmc.sleep(1000)
-    xbmcgui.Dialog().notification('FENtastic Plus', 'Video Cache Settings updated!', addon_icon, 3000)
+    xbmcgui.Dialog().notification('FENtastic Plus', '¡Ajustes de caché de vídeo actualizados!', addon_icon, 3000)
 
 #Pretty print for xml files
 def _pretty_print(current, parent=None, index=-1, depth=0):

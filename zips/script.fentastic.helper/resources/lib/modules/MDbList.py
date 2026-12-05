@@ -111,7 +111,7 @@ class MDbListAPI:
         self.dbcur.execute("DELETE FROM ratings")
         self.dbcon.commit()
         dialog = xbmcgui.Dialog()
-        dialog.ok("FENtastic", "All ratings have been cleared from the database.")
+        dialog.ok("FENtastic", "Todas las valoraciones han sido eliminadas de la base de datos.")
 
     def get_cached_info(self, imdb_id):
         self.dbcur.execute(
@@ -241,9 +241,9 @@ def play_trailer():
 
 
 def set_api_key():
-    keyboard = xbmc.Keyboard("", "Enter MDbList API Key")
+    keyboard = xbmc.Keyboard("", "Introduce la clave API de MDbList")
     keyboard.doModal()
     if keyboard.isConfirmed() and keyboard.getText():
         xbmc.executebuiltin(f"Skin.SetString(mdblist_api_key,{keyboard.getText()})")
         from modules.custom_actions import addon_icon
-        xbmcgui.Dialog().notification('FENtastic Plus', 'mdblist API key set!', addon_icon, 3000)
+        xbmcgui.Dialog().notification('FENtastic Plus', '¡Clave API de MDbList guardada!', addon_icon, 3000)

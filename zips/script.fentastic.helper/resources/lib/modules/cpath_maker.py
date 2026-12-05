@@ -88,74 +88,74 @@ main_include_dict = {
     "custom6": {"main_menu": None, "widget": "Custom6Widgets"},
 }
 widget_types = (
-    ("Poster", "WidgetListPoster"),
-    ("BigPoster", "WidgetListBigPoster"),
-    ("Landscape", "WidgetListLandscape"),
-    ("BigLandscape", "WidgetListBigLandscape"),
-    ("LandscapeInfo", "WidgetListEpisodes"),
-    ("BigLandscapeInfo", "WidgetListBigEpisodes"),
-    ("Category", "WidgetListCategory"),
+    ("Póster", "WidgetListPoster"),
+    ("Póster grande", "WidgetListBigPoster"),
+    ("Horizontal", "WidgetListLandscape"),
+    ("Horizontal grande", "WidgetListBigLandscape"),
+    ("Horizontal con info", "WidgetListEpisodes"),
+    ("Horizontal grande con info", "WidgetListBigEpisodes"),
+    ("Categoría", "WidgetListCategory"),
 )
 default_path = "fentastic://root"
 
 FENTASTIC_HELPER_ACTIONS = (
-    ("Save Preset", "Save the current skin configuration as a preset", "save_quick_preset"),
-    ("My Presets", "Choose a saved preset with confirmation", "select_quick_preset"),
-    ("Manage Presets", "Rename or delete saved presets", "manage_quick_presets"),
-    ("Create Backup", "Back up the current configuration", "backup_config"),
-    ("Restore Backup", "Restore a backed-up configuration", "restore_config"),
-    ("Import Backup", "Import a configuration backup", "import_config"),
-    ("Export Backup", "Export a configuration backup", "export_config"),
-    ("Backup Favourites", "Back up Kodi favourites", "backup_favs"),
-    ("Restore Favourites", "Restore Kodi favourites", "restore_favs"),
-    ("Import Favourites", "Import Kodi favourites", "import_favs"),
-    ("Export Favourites", "Export Kodi favourites", "export_favs"),
-    ("Backup GUI Settings", "Back up Kodi GUI settings", "backup_gui"),
-    ("Restore GUI Settings", "Restore Kodi GUI settings", "restore_gui"),
-    ("Import GUI Settings", "Import Kodi GUI settings", "import_gui"),
-    ("Export GUI Settings", "Export Kodi GUI settings", "export_gui"),
-    ("Backup Advanced Settings", "Back up advancedsettings.xml", "backup_advanced"),
-    ("Restore Advanced Settings", "Restore advancedsettings.xml", "restore_advanced"),
-    ("Import Advanced Settings", "Import advancedsettings.xml", "import_advanced"),
-    ("Export Advanced Settings", "Export advancedsettings.xml", "export_advanced"),
-    ("Restore Default GUI", "Restore default Kodi GUI settings", "restore_gui_dflt"),
-    ("Restore Default Skin", "Restore default FENtastic Plus settings", "restore_skin_dflt"),
-    ("Clear Packages", "Remove cached Kodi package files", "clear_pkgs"),
-    ("Clear Thumbnails", "Clear Kodi thumbnail cache", "clear_thumbnails"),
-    ("Search Input", "Open the FENtastic search keyboard", "search_input"),
-    ("Change Background", "Choose a custom background image", "set_image"),
-    ("Change Logo", "Choose a custom logo image", "set_image_logo"),
-    ("Video Cache Configuration", "Configure Kodi video cache settings", "advanced_set"),
-    ("Set Backup Directory", "Choose the directory used for backups", "set_backup_directory"),
-    ("Force Close Kodi", "Force Kodi to close", "force_close"),
+    ("Guardar preajuste", "Guardar la configuración actual de la skin como preajuste", "save_quick_preset"),
+    ("Mis preajustes", "Elegir un preajuste guardado con confirmación", "select_quick_preset"),
+    ("Administrar preajustes", "Renombrar o eliminar preajustes guardados", "manage_quick_presets"),
+    ("Crear respaldo", "Respaldar la configuración actual", "backup_config"),
+    ("Restaurar respaldo", "Restaurar una configuración respaldada", "restore_config"),
+    ("Importar respaldo", "Importar un respaldo de configuración", "import_config"),
+    ("Exportar respaldo", "Exportar un respaldo de configuración", "export_config"),
+    ("Respaldar favoritos", "Respaldar los favoritos de Kodi", "backup_favs"),
+    ("Restaurar favoritos", "Restaurar los favoritos de Kodi", "restore_favs"),
+    ("Importar favoritos", "Importar favoritos de Kodi", "import_favs"),
+    ("Exportar favoritos", "Exportar favoritos de Kodi", "export_favs"),
+    ("Respaldar ajustes de interfaz", "Respaldar los ajustes de interfaz (GUI) de Kodi", "backup_gui"),
+    ("Restaurar ajustes de interfaz", "Restaurar los ajustes de interfaz (GUI) de Kodi", "restore_gui"),
+    ("Importar ajustes de interfaz", "Importar ajustes de interfaz (GUI) de Kodi", "import_gui"),
+    ("Exportar ajustes de interfaz", "Exportar ajustes de interfaz (GUI) de Kodi", "export_gui"),
+    ("Respaldar ajustes avanzados", "Respaldar advancedsettings.xml", "backup_advanced"),
+    ("Restaurar ajustes avanzados", "Restaurar advancedsettings.xml", "restore_advanced"),
+    ("Importar ajustes avanzados", "Importar advancedsettings.xml", "import_advanced"),
+    ("Exportar ajustes avanzados", "Exportar advancedsettings.xml", "export_advanced"),
+    ("Restaurar interfaz predeterminada", "Restaurar los ajustes de interfaz de Kodi por defecto", "restore_gui_dflt"),
+    ("Restaurar skin predeterminada", "Restaurar los ajustes predeterminados de FENtastic Plus", "restore_skin_dflt"),
+    ("Limpiar paquetes", "Eliminar archivos de paquetes en caché de Kodi", "clear_pkgs"),
+    ("Limpiar miniaturas", "Limpiar la caché de miniaturas de Kodi", "clear_thumbnails"),
+    ("Cuadro de búsqueda", "Abrir el teclado de búsqueda de FENtastic", "search_input"),
+    ("Cambiar fondo", "Elegir una imagen de fondo personalizada", "set_image"),
+    ("Cambiar logotipo", "Elegir un logotipo personalizado", "set_image_logo"),
+    ("Configuración de caché de vídeo", "Configurar los ajustes de caché de vídeo de Kodi", "advanced_set"),
+    ("Elegir carpeta de respaldos", "Elegir la carpeta para guardar los respaldos", "set_backup_directory"),
+    ("Forzar cierre de Kodi", "Forzar el cierre de Kodi", "force_close"),
 )
 
 FENTASTIC_DIALOGS = (
-    ("Maintenance & Tools", 1106),
-    ("Authorize Services", 1111),
+    ("Mantenimiento y herramientas", 1106),
+    ("Autorizar servicios", 1111),
     ("Trakt", 1108),
     ("Real-Debrid", 1113),
     ("Premiumize", 1114),
     ("All-Debrid", 1115),
     ("TorBox", 1116),
     ("OffCloud", 1117),
-    ("Maintenance", 1120),
-    ("Clear Add-on Cache", 1122),
-    ("Presets", 1126),
-    ("Featured Presets", 1158),
-    ("My Presets", 1127),
-    ("Manage Presets", 1128),
-    ("Preset Actions", 1129),
-    ("One-Click Presets", 1130),
-    ("Backup & Restore", 1123),
-    ("Manage Backups", 1124),
-    ("Favourites", 1155),
-    ("GUI Settings", 1156),
-    ("Advanced Settings", 1135),
-    ("Skin/GUI Defaults", 1157),
-    ("Search", 1107),
-    ("Choose Look & Feel", 1152),
-    ("Choose Colour Preset", 1154),
+    ("Mantenimiento", 1120),
+    ("Limpiar caché de add-ons", 1122),
+    ("Preajustes", 1126),
+    ("Preajustes destacados", 1158),
+    ("Mis preajustes", 1127),
+    ("Administrar preajustes", 1128),
+    ("Acciones de preajustes", 1129),
+    ("Preajustes en un clic", 1130),
+    ("Respaldo y restauración", 1123),
+    ("Administrar respaldos", 1124),
+    ("Favoritos", 1155),
+    ("Ajustes de interfaz (GUI)", 1156),
+    ("Ajustes avanzados", 1135),
+    ("Valores predeterminados", 1157),
+    ("Búsqueda", 1107),
+    ("Elegir apariencia", 1152),
+    ("Elegir tema de color", 1154),
 )
 
 
@@ -163,7 +163,7 @@ def choose_fentastic_dialog():
 	list_items = []
 
 	for label, window_id in FENTASTIC_DIALOGS:
-		listitem = Listitem(label, "Open the %s dialog" % label, offscreen=True)
+		listitem = Listitem(label, "Abrir el diálogo %s" % label, offscreen=True)
 		listitem.setArt({"icon": "DefaultAddonProgram.png"})
 		listitem.setProperty(
 			"item",
@@ -175,7 +175,7 @@ def choose_fentastic_dialog():
 		)
 		list_items.append(listitem)
 
-	choice = dialog.select("FENtastic Dialogs", list_items, useDetails=True)
+	choice = dialog.select("Diálogos de FENtastic", list_items, useDetails=True)
 	if choice == -1:
 		return {}
 
@@ -380,7 +380,7 @@ def get_favourites_directory():
 		if not action:
 			continue
 
-		label = favourite.get("name") or "Favourite"
+		label = favourite.get("name") or "Favorito"
 		thumbnail = favourite.get("thumb") or "DefaultFavourites.png"
 		results.append({
 			"label": label,
@@ -398,43 +398,43 @@ def files_get_directory(directory, properties=["title", "file", "thumbnail"]):
 
     if directory == "fentastic://root":
         return [
-            {"label": "Video add-ons", "file": "addons://sources/video/", "thumbnail": "DefaultAddon.png", "filetype": "directory"},
-            {"label": "Programs", "file": "addons://sources/executable/", "thumbnail": "DefaultAddon.png", "filetype": "directory"},
-            {"label": "Skin playlists", "file": "special://skin/playlists/", "thumbnail": "DefaultPlaylist.png", "filetype": "directory"},
-            {"label": "User playlists", "file": "special://profile/playlists/", "thumbnail": "DefaultPlaylist.png", "filetype": "directory"},
-            {"label": "Video library", "file": "library://video/", "thumbnail": "DefaultFolder.png", "filetype": "directory"},
-            {"label": "Video sources", "file": "sources://video/", "thumbnail": "DefaultFolder.png", "filetype": "directory"},
-            {"label": "Music add-ons", "file": "addons://sources/audio/", "thumbnail": "DefaultAddon.png", "filetype": "directory"},
-            {"label": "Music library", "file": "library://music/", "thumbnail": "DefaultMusicAlbums.png", "filetype": "directory"},
-            {"label": "Music sources", "file": "sources://music/", "thumbnail": "DefaultFolder.png", "filetype": "directory"},
-            {"label": "Pictures", "file": "sources://pictures/", "thumbnail": "DefaultPicture.png", "filetype": "directory"},
-            {"label": "Live TV", "file": "pvr://tv/", "thumbnail": "DefaultTVShows.png", "filetype": "directory"},
+            {"label": "Add-ons de vídeo", "file": "addons://sources/video/", "thumbnail": "DefaultAddon.png", "filetype": "directory"},
+            {"label": "Programas", "file": "addons://sources/executable/", "thumbnail": "DefaultAddon.png", "filetype": "directory"},
+            {"label": "Listas de la skin", "file": "special://skin/playlists/", "thumbnail": "DefaultPlaylist.png", "filetype": "directory"},
+            {"label": "Listas de usuario", "file": "special://profile/playlists/", "thumbnail": "DefaultPlaylist.png", "filetype": "directory"},
+            {"label": "Biblioteca de vídeo", "file": "library://video/", "thumbnail": "DefaultFolder.png", "filetype": "directory"},
+            {"label": "Fuentes de vídeo", "file": "sources://video/", "thumbnail": "DefaultFolder.png", "filetype": "directory"},
+            {"label": "Add-ons de música", "file": "addons://sources/audio/", "thumbnail": "DefaultAddon.png", "filetype": "directory"},
+            {"label": "Biblioteca de música", "file": "library://music/", "thumbnail": "DefaultMusicAlbums.png", "filetype": "directory"},
+            {"label": "Fuentes de música", "file": "sources://music/", "thumbnail": "DefaultFolder.png", "filetype": "directory"},
+            {"label": "Imágenes", "file": "sources://pictures/", "thumbnail": "DefaultPicture.png", "filetype": "directory"},
+            {"label": "TV en vivo", "file": "pvr://tv/", "thumbnail": "DefaultTVShows.png", "filetype": "directory"},
             {"label": "Radio", "file": "pvr://radio/", "thumbnail": "DefaultMusicSongs.png", "filetype": "directory"},
-            {"label": "Favourites", "file": "favourites://", "thumbnail": "DefaultFavourites.png", "filetype": "directory"},
+            {"label": "Favoritos", "file": "favourites://", "thumbnail": "DefaultFavourites.png", "filetype": "directory"},
         ]
 
     if directory == "library://video/":
         return [
-            {"label": "Movies", "file": "videodb://movies/", "thumbnail": "DefaultMovies.png", "filetype": "directory"},
-            {"label": "TV shows", "file": "videodb://tvshows/", "thumbnail": "DefaultTVShows.png", "filetype": "directory"},
-            {"label": "Music videos", "file": "videodb://musicvideos/", "thumbnail": "DefaultMusicVideos.png", "filetype": "directory"},
-            {"label": "Recently added movies", "file": "videodb://recentlyaddedmovies/", "thumbnail": "DefaultFolder.png", "filetype": "directory"},
-            {"label": "Recently added episodes", "file": "videodb://recentlyaddedepisodes/", "thumbnail": "DefaultFolder.png", "filetype": "directory"},
-            {"label": "In-progress TV shows", "file": "videodb://inprogresstvshows", "thumbnail": "DefaultFolder.png", "filetype": "directory"},
+            {"label": "Películas", "file": "videodb://movies/", "thumbnail": "DefaultMovies.png", "filetype": "directory"},
+            {"label": "Series", "file": "videodb://tvshows/", "thumbnail": "DefaultTVShows.png", "filetype": "directory"},
+            {"label": "Vídeos musicales", "file": "videodb://musicvideos/", "thumbnail": "DefaultMusicVideos.png", "filetype": "directory"},
+            {"label": "Películas añadidas recientemente", "file": "videodb://recentlyaddedmovies/", "thumbnail": "DefaultFolder.png", "filetype": "directory"},
+            {"label": "Episodios añadidos recientemente", "file": "videodb://recentlyaddedepisodes/", "thumbnail": "DefaultFolder.png", "filetype": "directory"},
+            {"label": "Series en progreso", "file": "videodb://inprogresstvshows", "thumbnail": "DefaultFolder.png", "filetype": "directory"},
         ]
 
     if directory == "library://music/":
         return [
-            {"label": "Genres", "file": "musicdb://genres/", "thumbnail": "DefaultMusicGenres.png", "filetype": "directory"},
-            {"label": "Artists", "file": "musicdb://artists/", "thumbnail": "DefaultMusicArtists.png", "filetype": "directory"},
-            {"label": "Albums", "file": "musicdb://albums/", "thumbnail": "DefaultMusicAlbums.png", "filetype": "directory"},
-            {"label": "Songs", "file": "musicdb://songs/", "thumbnail": "DefaultMusicSongs.png", "filetype": "directory"},
+            {"label": "Géneros", "file": "musicdb://genres/", "thumbnail": "DefaultMusicGenres.png", "filetype": "directory"},
+            {"label": "Intérpretes", "file": "musicdb://artists/", "thumbnail": "DefaultMusicArtists.png", "filetype": "directory"},
+            {"label": "Álbumes", "file": "musicdb://albums/", "thumbnail": "DefaultMusicAlbums.png", "filetype": "directory"},
+            {"label": "Canciones", "file": "musicdb://songs/", "thumbnail": "DefaultMusicSongs.png", "filetype": "directory"},
             {"label": "Top 100", "file": "musicdb://top100/", "thumbnail": "DefaultMusicTop100.png", "filetype": "directory"},
-            {"label": "Recently added albums", "file": "musicdb://recentlyaddedalbums/", "thumbnail": "DefaultMusicRecentlyAdded.png", "filetype": "directory"},
-            {"label": "Recently played albums", "file": "musicdb://recentlyplayedalbums/", "thumbnail": "DefaultMusicRecentlyPlayed.png", "filetype": "directory"},
-            {"label": "Compilations", "file": "musicdb://compilations/", "thumbnail": "DefaultMusicCompilations.png", "filetype": "directory"},
-            {"label": "Years", "file": "musicdb://years/", "thumbnail": "DefaultMusicYears.png", "filetype": "directory"},
-            {"label": "Singles", "file": "musicdb://singles/", "thumbnail": "DefaultMusicSongs.png", "filetype": "directory"},
+            {"label": "Álbumes añadidos recientemente", "file": "musicdb://recentlyaddedalbums/", "thumbnail": "DefaultMusicRecentlyAdded.png", "filetype": "directory"},
+            {"label": "Álbumes reproducidos recientemente", "file": "musicdb://recentlyplayedalbums/", "thumbnail": "DefaultMusicRecentlyPlayed.png", "filetype": "directory"},
+            {"label": "Recopilatorios", "file": "musicdb://compilations/", "thumbnail": "DefaultMusicCompilations.png", "filetype": "directory"},
+            {"label": "Años", "file": "musicdb://years/", "thumbnail": "DefaultMusicYears.png", "filetype": "directory"},
+            {"label": "Sencillos", "file": "musicdb://singles/", "thumbnail": "DefaultMusicSongs.png", "filetype": "directory"},
         ]
 
     allowed_prefixes = (
@@ -561,13 +561,13 @@ class CPaths:
 
         # Only show "No Path" when we're using this for main menu paths
         if allow_no_path and file == default_path:
-            no_path_item = Listitem("[COLOR dodgerblue]-- No Path --[/COLOR]", "Disable action / use no path", offscreen=True)
+            no_path_item = Listitem("[COLOR dodgerblue]-- Sin ruta --[/COLOR]", "Desactivar acción / sin ruta", offscreen=True)
             no_path_item.setArt({"icon": ""})
-            no_path_item.setProperty("item", json.dumps({"label": "No Path", "file": "noop", "thumbnail": ""}))
+            no_path_item.setProperty("item", json.dumps({"label": "Sin ruta", "file": "noop", "thumbnail": ""}))
             list_items.append(no_path_item)
 
         if file != default_path:
-            listitem = Listitem("Use [COLOR dodgerblue]%s[/COLOR] as path" % label, "Set as path", offscreen=True)
+            listitem = Listitem("Usar [COLOR dodgerblue]%s[/COLOR] como ruta" % label, "Establecer como ruta", offscreen=True)
             listitem.setArt({"icon": thumbnail})
             listitem.setProperty("item", json.dumps({"label": label, "file": file, "thumbnail": thumbnail}))
             list_items.append(listitem)
@@ -582,7 +582,7 @@ class CPaths:
 
             is_action = i.get("filetype") == "action"
             item_label = stripped_label if is_action else "%s »" % stripped_label
-            item_description = "Use favourite" if is_action else "Browse path..."
+            item_description = "Usar favorito" if is_action else "Explorar ruta..."
 
             listitem = Listitem(item_label, item_description, offscreen=True)
             listitem.setArt({"icon": i["thumbnail"]})
@@ -596,7 +596,7 @@ class CPaths:
 
         if file == default_path:
             if allow_dialogs:
-                helper_item = Listitem("FENtastic Helper", "Choose a FENtastic Helper action", offscreen=True)
+                helper_item = Listitem("FENtastic Helper", "Elegir una acción de FENtastic Helper", offscreen=True)
                 helper_item.setArt({"icon": "DefaultAddonProgram.png"})
                 helper_item.setProperty("item", json.dumps({
                     "label": "FENtastic Helper",
@@ -605,21 +605,21 @@ class CPaths:
                 }))
                 list_items.append(helper_item)
 
-                dialogs_item = Listitem("FENtastic Dialogs", "Choose a FENtastic dialog", offscreen=True)
+                dialogs_item = Listitem("Diálogos de FENtastic", "Elegir un diálogo de FENtastic", offscreen=True)
                 dialogs_item.setArt({"icon": "DefaultAddonProgram.png"})
                 dialogs_item.setProperty("item", json.dumps({
-                    "label": "FENtastic Dialogs",
+                    "label": "Diálogos de FENtastic",
                     "file": "__fentastic_dialogs__",
                     "thumbnail": "DefaultAddonProgram.png",
                 }))
                 list_items.append(dialogs_item)
 
-            manual_item = Listitem("Enter path manually", "Type a Kodi path or built-in action", offscreen=True)
+            manual_item = Listitem("Introducir ruta manualmente", "Escribir una ruta de Kodi o acción integrada", offscreen=True)
             manual_item.setArt({"icon": "DefaultKeyboard.png"})
-            manual_item.setProperty("item", json.dumps({"label": "Manual entry", "file": "__manual_entry__", "thumbnail": ""}))
+            manual_item.setProperty("item", json.dumps({"label": "Entrada manual", "file": "__manual_entry__", "thumbnail": ""}))
             list_items.append(manual_item)
 
-        choice = dialog.select("Choose path", list_items, useDetails=True)
+        choice = dialog.select("Elegir ruta", list_items, useDetails=True)
         if choice == -1:
             return {}
 
@@ -631,13 +631,13 @@ class CPaths:
 
         if choice.get("filetype") == "action":
             if not allow_actions:
-                dialog.ok("Favourites", "Individual favourites cannot be used as widget paths.")
+                dialog.ok("Favoritos", "Los favoritos individuales no se pueden usar como rutas de widget.")
                 return self.path_browser(label=label, file=file, thumbnail=thumbnail, allow_no_path=allow_no_path, allow_actions=allow_actions, allow_dialogs=allow_dialogs)
             return choice
 
         if choice["file"] == "__fentastic_helper__":
             if not allow_actions:
-                dialog.ok("FENtastic Helper", "FENtastic Helper actions cannot be used for widgets.")
+                dialog.ok("FENtastic Helper", "Las acciones de FENtastic Helper no se pueden usar como widgets.")
                 return self.path_browser(label=label, file=file, thumbnail=thumbnail, allow_no_path=allow_no_path, allow_actions=allow_actions, allow_dialogs=allow_dialogs)
 
             helper_action = choose_fentastic_helper_action()
@@ -654,7 +654,7 @@ class CPaths:
             return self.path_browser(label=label, file=file, thumbnail=thumbnail, allow_no_path=allow_no_path, allow_actions=allow_actions, allow_dialogs=allow_dialogs)
 
         if choice["file"] == "__manual_entry__":
-            heading = "Enter Kodi path or action" if allow_actions else "Enter Kodi path"
+            heading = "Introduce ruta o acción de Kodi" if allow_actions else "Introduce ruta de Kodi"
             manual_entry = dialog.input(heading, type=xbmcgui.INPUT_ALPHANUM).strip()
 
             if not manual_entry:
@@ -662,14 +662,14 @@ class CPaths:
 
             if not is_valid_manual_entry(manual_entry, allow_actions=allow_actions):
                 example = (
-                    "Enter a valid Kodi path or one of these actions:[CR][CR]"
+                    "Introduce una ruta válida de Kodi o una de estas acciones:[CR][CR]"
                     "[COLOR gold]ActivateWindow(...)[/COLOR][CR]"
                     "[COLOR gold]RunScript(...)[/COLOR]"
                     if allow_actions else
-                    "Enter a valid Kodi directory path such as:[CR][CR]"
+                    "Introduce una ruta de carpeta válida de Kodi, por ejemplo:[CR][CR]"
                     "[COLOR gold]plugin://plugin.video.example/[/COLOR]"
                 )
-                dialog.ok("Invalid Entry", example)
+                dialog.ok("Entrada no válida", example)
                 return self.path_browser(label=label, file=file, thumbnail=thumbnail, allow_no_path=allow_no_path, allow_actions=allow_actions, allow_dialogs=allow_dialogs)
 
             return {
@@ -785,7 +785,7 @@ class CPaths:
                 favourites_added = True
             cpath_list_id = list_id + k
             cpath_path, cpath_header, cpath_type, cpath_label = (get_widget_content_path(original_path), v["cpath_header"], v["cpath_type"], v["cpath_label"],)
-            body = (xmls.stacked_media_xml_body if "Stacked" in cpath_label else xmls.media_xml_body)
+            body = (xmls.stacked_media_xml_body if ("Stacked" in cpath_type or "Stacked" in cpath_label or "Apilado" in cpath_label) else xmls.media_xml_body)
             body = body.format(cpath_type=cpath_type, cpath_path=cpath_path, cpath_header=cpath_header, cpath_list_id=cpath_list_id,)
             body = add_widget_addon_visible_condition(body, get_widget_addon_visible_condition(cpath_path))
             if "&amp;" not in body:
@@ -829,7 +829,7 @@ class CPaths:
         action_choice = self.manage_action(cpath_setting, context)
         if action_choice == "clear_path":
             self.make_default_xml()
-            dialog.ok("FENtastic", "Path cleared")
+            dialog.ok("FENtastic", "Ruta borrada")
             return None
         if action_choice is None:
             return None
@@ -846,7 +846,7 @@ class CPaths:
     def manage_widgets(self):
         active_cpaths = self.fetch_current_cpaths()
         widget_choices = ["Widget %s : %s" % (count, active_cpaths.get(count, {}).get("cpath_label", "")) for count in range(1, 11)]
-        choice = dialog.select("Choose widget", widget_choices)
+        choice = dialog.select("Elegir widget", widget_choices)
         if choice == -1:
             return self.make_widget_xml(active_cpaths)
         active_cpath_check = choice + 1
@@ -887,8 +887,8 @@ class CPaths:
 
     def manage_submenu(self):
         active_cpaths = self.fetch_current_cpaths()
-        submenu_choices = ["Submenu %s : %s" % (count, active_cpaths.get(count, {}).get("cpath_header", "")) for count in range(1, max_submenu_items + 1)]
-        choice = dialog.select("Choose submenu item", submenu_choices)
+        submenu_choices = ["Submenú %s : %s" % (count, active_cpaths.get(count, {}).get("cpath_header", "")) for count in range(1, max_submenu_items + 1)]
+        choice = dialog.select("Elegir elemento del submenú", submenu_choices)
         if choice == -1:
             return self.make_submenu_xml(active_cpaths)
 
@@ -899,7 +899,7 @@ class CPaths:
         else:
             result = self.path_browser(allow_actions=True, allow_dialogs=True)
             if result:
-                label = dialog.input("Set submenu label", defaultt=result.get("label", ""))
+                label = dialog.input("Nombre del submenú", defaultt=result.get("label", ""))
                 if label:
                     self.add_cpath_to_database(cpath_setting, result.get("file", ""), label, "", "")
 
@@ -956,8 +956,8 @@ class CPaths:
         self.write_xml(xml_file, final_format, reload_skin=reload_skin)
 
     def set_topbar_custom_menu_heading(self):
-        current_heading = xbmc.getInfoLabel("Skin.String(TopBarCustomMenuLabel)") or "Custom Menu"
-        heading = dialog.input("Set custom dialog heading", defaultt=current_heading).strip()
+        current_heading = xbmc.getInfoLabel("Skin.String(TopBarCustomMenuLabel)") or "Menú personalizado"
+        heading = dialog.input("Título del menú personalizado", defaultt=current_heading).strip()
         if not heading:
             return
         xbmc.executebuiltin("Skin.SetString(TopBarCustomMenuLabel,%s)" % heading)
@@ -966,10 +966,10 @@ class CPaths:
         default_icon = "icons/system.png"
 
         choices = [
-            "Set / change icon",
-            "Restore default icon",
+            "Establecer / cambiar icono",
+            "Restaurar icono predeterminado",
         ]
-        choice = dialog.select("Custom menu icon", choices)
+        choice = dialog.select("Icono del menú personalizado", choices)
         if choice == -1:
             return
 
@@ -978,7 +978,7 @@ class CPaths:
             if not last_folder or not xbmcvfs.exists(last_folder):
                 last_folder = "special://skin/extras/topbar/"
 
-            icon = dialog.browse(2, "Select custom menu icon", "pictures", ".png|.jpg|.jpeg|.gif|.tbn", False, False, last_folder)
+            icon = dialog.browse(2, "Seleccionar icono del menú personalizado", "pictures", ".png|.jpg|.jpeg|.gif|.tbn", False, False, last_folder)
             if not icon or not icon.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".tbn")):
                 return
 
@@ -992,9 +992,9 @@ class CPaths:
 
     def manage_topbar_custom_menu(self):
         active_cpaths = self.fetch_current_cpaths()
-        menu_choices = ["Custom menu %s : %s" % (count, active_cpaths.get(count, {}).get("cpath_header", "")) for count in range(1, max_topbar_custom_menu_items + 1)]
+        menu_choices = ["Menú personalizado %s : %s" % (count, active_cpaths.get(count, {}).get("cpath_header", "")) for count in range(1, max_topbar_custom_menu_items + 1)]
 
-        choice = dialog.select("Manage custom menu", menu_choices)
+        choice = dialog.select("Administrar menú personalizado", menu_choices)
         if choice == -1:
             return
 
@@ -1006,7 +1006,7 @@ class CPaths:
         else:
             result = self.path_browser(allow_actions=True, allow_dialogs=True)
             if result:
-                label = dialog.input("Set custom menu label", defaultt=result.get("label", ""))
+                label = dialog.input("Nombre del menú personalizado", defaultt=result.get("label", ""))
                 if label:
                     self.add_cpath_to_database(cpath_setting, result.get("file", ""), label, "", "")
 
@@ -1019,11 +1019,11 @@ class CPaths:
     # WIDGET CONFIGURATION
     # -------------------------------------------------
     def widget_header(self, default_header):
-        header = dialog.input("Set widget label", defaultt=default_header)
+        header = dialog.input("Nombre del widget", defaultt=default_header)
         return header or None
 
     def main_menu_header(self, default_header):
-        header = dialog.input("Set Main Menu label", defaultt=default_header)
+        header = dialog.input("Nombre del menú principal", defaultt=default_header)
         return header or None
 
     def get_widget_type(self, cpath_type):
@@ -1034,7 +1034,7 @@ class CPaths:
                 return widget_type
         return None
 
-    def widget_type(self, label="Choose widget display type", type_limit=7, cpath_path=None):
+    def widget_type(self, label="Elegir tipo de visualización del widget", type_limit=7, cpath_path=None):
         available_widget_types = (widget_types[0:2] if is_favourites_path(cpath_path) else widget_types[0:type_limit])
         choice = dialog.select(label, [i[0] for i in available_widget_types])
         if choice == -1:
@@ -1065,12 +1065,12 @@ class CPaths:
         
         default_movie_string_id = 342
         default_tvshow_string_id = 20343
-        default_custom1_string = "Custom 1"
-        default_custom2_string = "Custom 2"
-        default_custom3_string = "Custom 3"
-        default_custom4_string = "Custom 4"
-        default_custom5_string = "Custom 5"
-        default_custom6_string = "Custom 6"
+        default_custom1_string = "Personalizado 1"
+        default_custom2_string = "Personalizado 2"
+        default_custom3_string = "Personalizado 3"
+        default_custom4_string = "Personalizado 4"
+        default_custom5_string = "Personalizado 5"
+        default_custom6_string = "Personalizado 6"
         
         default_movie_value = (xbmc.getLocalizedString(default_movie_string_id) if not movie_cpath_header else movie_cpath_header)
         default_tvshow_value = (xbmc.getLocalizedString(default_tvshow_string_id) if not tvshow_cpath_header else tvshow_cpath_header)
@@ -1094,13 +1094,13 @@ class CPaths:
         xbmc.executebuiltin("Skin.SetString(MenuCustom6LabelDB,%s)" % default_custom6_value)
 
     def manage_action(self, cpath_setting, context="widget"):
-        choices = [("Rename", "rename_path"), ("Remake", "remake_path"), ("Remove", "clear_path"),]
+        choices = [("Renombrar", "rename_path"), ("Rehacer", "remake_path"), ("Eliminar", "clear_path"),]
         if context in ("widget", "submenu", "topbar_custom_menu"):
-            choices = [("Move up", "move_up"), ("Move down", "move_down"),] + choices
+            choices = [("Subir", "move_up"), ("Bajar", "move_down"),] + choices
         if context == "widget":
-            choices.insert(2, ("Display type", "display_type"))
+            choices.insert(2, ("Tipo de visualización", "display_type"))
 
-        choice = dialog.select("%s options" % self.path_type.capitalize().replace("_", " "), [i[0] for i in choices],)
+        choice = dialog.select("Opciones de %s" % self.path_type.capitalize().replace("_", " "), [i[0] for i in choices],)
         if choice == -1:
             return None
 
@@ -1108,7 +1108,7 @@ class CPaths:
         if action in ["move_up", "move_down"]:
             parts = cpath_setting.split(".")
             if len(parts) < 3 or not parts[-1].isdigit():
-                dialog.ok("FENtastic", "Cannot move this %s" % context)
+                dialog.ok("FENtastic", "No se puede mover este %s" % context)
                 return None
             current_order = int(parts[-1])
             if context == "widget":
@@ -1133,11 +1133,11 @@ class CPaths:
                 if context == "widget":
                     self.handle_widget_remake(result, cpath_setting)
                 elif context == "submenu":
-                    label = dialog.input("Set submenu label", defaultt=result.get("label", ""))
+                    label = dialog.input("Nombre del submenú", defaultt=result.get("label", ""))
                     if label:
                         self.add_cpath_to_database(cpath_setting, cpath_path, label, "", "")
                 elif context == "topbar_custom_menu":
-                    label = dialog.input("Set custom menu label", defaultt=result.get("label", ""))
+                    label = dialog.input("Nombre del menú personalizado", defaultt=result.get("label", ""))
                     if label:
                         self.add_cpath_to_database(cpath_setting, cpath_path, label, "", "")
                 elif context == "main_menu":
@@ -1147,7 +1147,7 @@ class CPaths:
                         return None
                     self.add_cpath_to_database(cpath_setting, cpath_path, cpath_header, "", "")
                     self.make_main_menu_xml(self.fetch_current_cpaths())
-                    dialog.ok("FENtastic", "Main menu remade")
+                    dialog.ok("FENtastic", "Menú principal rehecho")
 
         elif action == "rename_path":
             result = self.fetch_one_cpath(cpath_setting)
@@ -1167,16 +1167,16 @@ class CPaths:
                 if not widget_type:
                     return None
                 if "Stacked" in cpath_type:
-                    cpath_label = "%s | Stacked (%s) | Category" % (cpath_header, widget_type,)
+                    cpath_label = "%s | Apilado (%s) | Categoría" % (cpath_header, widget_type,)
                 else:
                     cpath_label = "%s | %s" % (cpath_header, widget_type)
                 self.update_cpath_in_database(cpath_setting, cpath_path, cpath_header, result["cpath_type"], cpath_label,)
             elif context == "submenu":
-                cpath_header = dialog.input("Set submenu label", defaultt=default_header or "")
+                cpath_header = dialog.input("Nombre del submenú", defaultt=default_header or "")
                 if cpath_header:
                     self.update_cpath_in_database(cpath_setting, cpath_path, cpath_header, "", "")
             elif context == "topbar_custom_menu":
-                cpath_header = dialog.input("Set custom menu label", defaultt=default_header or "")
+                cpath_header = dialog.input("Nombre del menú personalizado", defaultt=default_header or "")
                 if cpath_header:
                     self.update_cpath_in_database(cpath_setting, cpath_path, cpath_header, "", "")
             elif context == "main_menu":
@@ -1185,14 +1185,14 @@ class CPaths:
                     cpath_map = {
                         "movie.main_menu": xbmc.getLocalizedString(342),
                         "tvshow.main_menu": xbmc.getLocalizedString(20343),
-                        "custom1.main_menu": "Custom 1",
-                        "custom2.main_menu": "Custom 2",
-                        "custom3.main_menu": "Custom 3",
-                        "custom4.main_menu": "Custom 4",
-                        "custom5.main_menu": "Custom 5",
-                        "custom6.main_menu": "Custom 6",
+                        "custom1.main_menu": "Personalizado 1",
+                        "custom2.main_menu": "Personalizado 2",
+                        "custom3.main_menu": "Personalizado 3",
+                        "custom4.main_menu": "Personalizado 4",
+                        "custom5.main_menu": "Personalizado 5",
+                        "custom6.main_menu": "Personalizado 6",
                     }
-                    cpath_header = cpath_map.get(cpath_setting, "Default main menu label not found")
+                    cpath_header = cpath_map.get(cpath_setting, "Etiqueta predeterminada del menú principal no encontrada")
                 self.update_cpath_in_database(cpath_setting, cpath_path, cpath_header, "", "")
                 self.make_main_menu_xml(self.fetch_current_cpaths())
 
@@ -1210,7 +1210,7 @@ class CPaths:
             self.remove_cpath_from_database(cpath_setting)
             if context == "main_menu":
                 self.make_default_xml()
-                dialog.ok("FENtastic", "Path cleared")
+                dialog.ok("FENtastic", "Ruta borrada")
         return None
 
     def swap_widgets(self, parts, current_order, new_order):
@@ -1231,11 +1231,11 @@ class CPaths:
         widget_type = self.widget_type(cpath_path=cpath_path)
         if not widget_type:
             return
-        if widget_type[0] == "Category" and dialog.yesno("Stacked widget", "Make [COLOR accent_color][B]%s[/B][/COLOR] a stacked widget?" % cpath_header,):
-            widget_type = self.widget_type(label="Choose stacked widget display type", cpath_path=cpath_path)
+        if widget_type[1] == "WidgetListCategory" and dialog.yesno("Widget apilado", "¿Convertir [COLOR accent_color][B]%s[/B][/COLOR] en un widget apilado?" % cpath_header,):
+            widget_type = self.widget_type(label="Elegir tipo de visualización del widget apilado", cpath_path=cpath_path)
             if not widget_type:
                 return
-            cpath_type, cpath_label = "%sStacked" % widget_type[1], "%s | Stacked (%s) | Category" % (cpath_header, widget_type[0])
+            cpath_type, cpath_label = "%sStacked" % widget_type[1], "%s | Apilado (%s) | Categoría" % (cpath_header, widget_type[0])
         else:
             cpath_type, cpath_label = widget_type[1], "%s | %s" % (cpath_header, widget_type[0],)
         if add_to_db:
@@ -1296,7 +1296,7 @@ class CPaths:
     <includes>
         <include name="%s">
             <item>
-                <label>Empty</label>
+                <label>Vacío</label>
                 <onclick>noop</onclick>
                 <visible>false</visible>
             </item>
@@ -1329,9 +1329,9 @@ def _eligible_menu_types():
 def manage_submenus():
     menu_types = _eligible_menu_types()
     if not menu_types:
-        dialog.ok("FENtastic", "No configured main menu items are currently enabled.")
+        dialog.ok("FENtastic", "No hay elementos configurados del menú principal activados actualmente.")
         return
-    choice = dialog.select("Choose main menu item", [item[0] for item in menu_types])
+    choice = dialog.select("Elegir elemento del menú principal", [item[0] for item in menu_types])
     if choice == -1:
         return
     return CPaths("%s.submenu" % menu_types[choice][1]).manage_submenu()
@@ -1340,9 +1340,9 @@ def manage_submenus():
 def manage_widget_menus():
     menu_types = _eligible_menu_types()
     if not menu_types:
-        dialog.ok("FENtastic", "No configured main menu items are currently enabled.")
+        dialog.ok("FENtastic", "No hay elementos configurados del menú principal activados actualmente.")
         return
-    choice = dialog.select("Choose main menu item", [item[0] for item in menu_types])
+    choice = dialog.select("Elegir elemento del menú principal", [item[0] for item in menu_types])
     if choice == -1:
         return
     return CPaths("%s.widget" % menu_types[choice][1]).manage_widgets()
@@ -1367,28 +1367,28 @@ def manage_main_menu_icon(cpath_setting):
     # Popup UI to manage main menu icon
     media_type = cpath_setting.split(".")[0]
     heading_map = {
-        "movie": "Movies main menu icon",
-        "tvshow": "TV Shows main menu icon",
-        "custom1": "Custom 1 main menu icon",
-        "custom2": "Custom 2 main menu icon",
-        "custom3": "Custom 3 main menu icon",
-        "custom4": "Custom 4 main menu icon",
-        "custom5": "Custom 5 main menu icon",
-        "custom6": "Custom 6 main menu icon",
+        "movie": "Icono del menú principal: Películas",
+        "tvshow": "Icono del menú principal: Series",
+        "custom1": "Icono del menú principal: Personalizado 1",
+        "custom2": "Icono del menú principal: Personalizado 2",
+        "custom3": "Icono del menú principal: Personalizado 3",
+        "custom4": "Icono del menú principal: Personalizado 4",
+        "custom5": "Icono del menú principal: Personalizado 5",
+        "custom6": "Icono del menú principal: Personalizado 6",
     }
-    heading = heading_map.get(media_type, "Main menu icon")
+    heading = heading_map.get(media_type, "Icono del menú principal")
 
     current_icon = xbmc.getInfoLabel("Skin.String(%s)" % cpath_setting)
 
     items = []
 
-    li_set = Listitem("Set / change icon", offscreen=True)
+    li_set = Listitem("Establecer / cambiar icono", offscreen=True)
     if current_icon:
         li_set.setArt({"icon": current_icon, "thumb": current_icon})
         li_set.setLabel2(current_icon)
     items.append(li_set)
 
-    li_clear = Listitem("Clear custom icon", offscreen=True)
+    li_clear = Listitem("Borrar icono personalizado", offscreen=True)
     if current_icon:
         li_clear.setArt({"icon": current_icon, "thumb": current_icon})
     items.append(li_clear)
@@ -1403,7 +1403,7 @@ def manage_main_menu_icon(cpath_setting):
         if not last_folder or not xbmcvfs.exists(last_folder):
             last_folder = "special://skin/extras/icons/"
 
-        icon = dialog.browse(2, "Select icon image", "pictures", ".png|.jpg|.jpeg|.gif|.tbn", False, False, last_folder,)
+        icon = dialog.browse(2, "Seleccionar imagen de icono", "pictures", ".png|.jpg|.jpeg|.gif|.tbn", False, False, last_folder,)
         if not icon:
             return
 
@@ -1411,12 +1411,12 @@ def manage_main_menu_icon(cpath_setting):
         xbmc.executebuiltin("Skin.SetString(fentastic.last_icon_folder,%s)" % folder_only)
 
         xbmc.executebuiltin("Skin.SetString(%s,%s)" % (cpath_setting, icon))
-        xbmcgui.Dialog().notification("FENtastic", "Main menu icon updated", icon, 3000)
+        xbmcgui.Dialog().notification("FENtastic", "Icono del menú principal actualizado", icon, 3000)
 
     # OPTION 2: Clear icon
     elif choice == 1 and current_icon:
         xbmc.executebuiltin("Skin.SetString(%s,)" % cpath_setting)
-        xbmcgui.Dialog().notification("FENtastic", "Main menu icon cleared", "", 3000)
+        xbmcgui.Dialog().notification("FENtastic", "Icono del menú principal borrado", "", 3000)
 
     xbmc.sleep(150)
     main_menu_key = "%s.main_menu" % media_type
@@ -1543,7 +1543,7 @@ def remake_all_cpaths(silent=False):
     starting_widgets()
 
     if not silent:
-        xbmcgui.Dialog().ok("FENtastic", "Menus and widgets remade")
+        xbmcgui.Dialog().ok("FENtastic", "Menús y widgets rehechos")
 
 
 # -------------------------------------------------
@@ -1582,7 +1582,7 @@ def starting_widgets():
                 active_widget = active_cpaths.get(count, {})
                 if not active_widget:
                     continue
-                if "Stacked" not in active_widget["cpath_label"]:
+                if ("Stacked" not in active_widget["cpath_type"] and "Stacked" not in active_widget["cpath_label"] and "Apilado" not in active_widget["cpath_label"]):
                     continue
                 cpath_setting = active_widget["cpath_setting"]
                 if not cpath_setting:

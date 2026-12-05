@@ -28,7 +28,7 @@ def _read_favourites():
 		action = (favourite.text or "").strip()
 		if not action:
 			continue
-		results.append({"name": favourite.get("name", "Favourite"), "thumb": favourite.get("thumb", ""), "action": action,})
+		results.append({"name": favourite.get("name", "Favorito"), "thumb": favourite.get("thumb", ""), "action": action,})
 	return results
 
 

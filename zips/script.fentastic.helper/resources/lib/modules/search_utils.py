@@ -125,7 +125,7 @@ class SPaths:
 
     def search_input(self, search_term=None):
         if not search_term or not search_term.strip():
-            title = ("Search" if xbmcgui.getCurrentWindowId() == WINDOW_HOME else "New Search")
+            title = ("Buscar" if xbmcgui.getCurrentWindowId() == WINDOW_HOME else "Nueva búsqueda")
             kb = xbmc.Keyboard("", title)
             kb.doModal()
             if not kb.isConfirmed():
@@ -222,7 +222,7 @@ class SPaths:
         if not installed:
             xbmcgui.Dialog().notification(
                 'FENtastic',
-                'No search providers are installed'
+                'No hay proveedores de búsqueda instalados'
             )
             return
 
@@ -239,7 +239,7 @@ class SPaths:
                 break
 
         choice = xbmcgui.Dialog().select(
-            'Choose Search Provider',
+            'Elegir proveedor de búsqueda',
             labels,
             preselect=preselect
         )
@@ -268,7 +268,7 @@ class SPaths:
         
     def remove_all_spaths(self):    # Clear search history
         dialog = xbmcgui.Dialog()
-        if not dialog.yesno("FENtastic","Are you sure you want to clear all search history?"):
+        if not dialog.yesno("FENtastic","¿Seguro que quieres borrar todo el historial de búsqueda?"):
             return
 
         self.clear_all()
@@ -282,3 +282,45 @@ class SPaths:
 
         # Exit search UI entirely
         xbmc.executebuiltin("ActivateWindow(home)")
+
+    def _prompt_tmdb_search(self, title, plugin_url_template):
+        kb = xbmc.Keyboard("", title)
+        kb.doModal()
+        if not kb.isConfirmed():
+            return
+        term = kb.getText().strip()
+        if not term:
+            return
+        encoded = quote(term)
+        target_url = plugin_url_template.format(query=encoded)
+        xbmc.executebuiltin(f'ActivateWindow(10025,"{target_url}",return)')
+
+    def search_studios(self):
+        self._prompt_tmdb_search(
+            "Buscar estudios / productoras",
+            "plugin://plugin.video.themoviedb.helper/?info=search&tmdb_type=company&query={query}",
+        )
+
+    def search_actors(self):
+        self._prompt_tmdb_search(
+            "Buscar actores / actrices",
+            "plugin://plugin.video.themoviedb.helper/?info=search&tmdb_type=person&query={query}",
+        )
+
+    def search_trakt_lists(self):
+        provider = xbmc.getInfoLabel("Skin.String(current_search_provider)") or "0"
+        if provider == "0":
+            self._prompt_tmdb_search(
+                "Buscar listas de Trakt",
+                "plugin://plugin.video.themoviedb.helper/?info=trakt_searchlists&tmdb_type=both&query={query}",
+            )
+            return
+        fallback_urls = {
+            "1": "plugin://plugin.video.fenlight/?&mode=navigator.my_content&name=My%20Lists",
+            "2": "plugin://plugin.video.umbrella/?action=trakt_Navigator",
+            "3": "plugin://plugin.video.pov/?mode=navigator.my_content&name=32454",
+            "4": "plugin://plugin.video.gears/?&mode=navigator.my_content&name=My%20Lists",
+            "5": "plugin://plugin.video.redlight/?&mode=navigator.my_content&name=My%20Lists",
+        }
+        url = fallback_urls.get(provider, fallback_urls["1"])
+        xbmc.executebuiltin(f'ActivateWindow(10025,"{url}",return)')

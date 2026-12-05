@@ -143,6 +143,21 @@ def routing():
 
         return SPaths().open_search_window()
 
+    if mode == "search_trakt_lists":
+        from modules.search_utils import SPaths
+
+        return SPaths().search_trakt_lists()
+
+    if mode == "search_studios":
+        from modules.search_utils import SPaths
+
+        return SPaths().search_studios()
+
+    if mode == "search_actors":
+        from modules.search_utils import SPaths
+
+        return SPaths().search_actors()
+
     if mode == "set_api_key":
         from modules.MDbList import set_api_key
 
@@ -277,12 +292,16 @@ def routing():
     # Power Mode Select
     # -------------------------------------------------
     if mode == "power_mode_select":
-        choices = ["Force Close", "Quit Kodi", "Show Shutdown Menu"]
+        options = [
+            ("Forzar cierre", "Force Close"),
+            ("Salir de Kodi", "Quit Kodi"),
+            ("Mostrar menú de apagado", "Show Shutdown Menu"),
+        ]
 
-        ret = dialog.select("Power Button Mode", choices)
+        ret = dialog.select("Modo del botón de encendido", [o[0] for o in options])
 
         if ret >= 0:
-            value = choices[ret]
+            value = options[ret][1]
             xbmc.executebuiltin(f"Skin.SetString(PowerButtonMode,{value})")
         return
 
@@ -291,12 +310,16 @@ def routing():
     # OSD Audio Button Select
     # -------------------------------------------------
     if mode == "osd_audio_button_select":
-            choices = ["Next audio stream", "Audio settings", "Disabled"]
+            options = [
+                ("Siguiente pista de audio", "Next audio stream"),
+                ("Ajustes de audio", "Audio settings"),
+                ("Desactivado", "Disabled"),
+            ]
 
-            ret = dialog.select("Audio Button Behavior", choices)
+            ret = dialog.select("Comportamiento del botón de audio", [o[0] for o in options])
 
             if ret >= 0:
-                    value = choices[ret]
+                    value = options[ret][1]
                     xbmc.executebuiltin(f"Skin.SetString(OSDAudioButtonMode,{value})")
             return
 
@@ -305,12 +328,16 @@ def routing():
     # OSD Subtitle Button Select
     # -------------------------------------------------
     if mode == "osd_subtitle_button_select":
-            choices = ["Next subtitle", "Subtitle settings", "Disabled"]
+            options = [
+                ("Siguiente subtítulo", "Next subtitle"),
+                ("Ajustes de subtítulos", "Subtitle settings"),
+                ("Desactivado", "Disabled"),
+            ]
 
-            ret = dialog.select("Subtitle Button Behavior", choices)
+            ret = dialog.select("Comportamiento del botón de subtítulos", [o[0] for o in options])
 
             if ret >= 0:
-                    value = choices[ret]
+                    value = options[ret][1]
                     xbmc.executebuiltin(f"Skin.SetString(OSDSubtitleButtonMode,{value})")
             return
 
@@ -329,12 +356,12 @@ def routing():
     # -------------------------------------------------
     if mode == "splash_on":
         from modules.custom_actions import splash, addon_icon
-        dialog.notification('FENtastic Plus', 'Splash Enabled!', addon_icon, 3000)
+        dialog.notification('FENtastic Plus', '¡Pantalla de inicio activada!', addon_icon, 3000)
         return splash('true')
 
     if mode == "splash_off":
         from modules.custom_actions import splash, addon_icon
-        dialog.notification('FENtastic Plus', 'Splash Disabled!', addon_icon, 3000)
+        dialog.notification('FENtastic Plus', '¡Pantalla de inicio desactivada!', addon_icon, 3000)
         return splash('false')
 
 
@@ -426,12 +453,12 @@ def routing():
     if mode == "import_gui":
         from modules.backup_restore import import_backup
 
-        return import_backup("gui_bkup", "guisettings.xml", "GUI settings")
+        return import_backup("gui_bkup", "guisettings.xml", "ajustes de interfaz (GUI)")
 
     if mode == "export_gui":
         from modules.backup_restore import export_backup
 
-        return export_backup("gui_bkup", "GUI settings")
+        return export_backup("gui_bkup", "ajustes de interfaz (GUI)")
 
 
     # Backup & Restore Favourites
@@ -450,12 +477,12 @@ def routing():
     if mode == "import_favs":
         from modules.backup_restore import import_backup
 
-        return import_backup("favs_bkup", "favourites.xml", "favourites")
+        return import_backup("favs_bkup", "favourites.xml", "favoritos")
 
     if mode == "export_favs":
         from modules.backup_restore import export_backup
 
-        return export_backup("favs_bkup", "favourites")
+        return export_backup("favs_bkup", "favoritos")
 
 
     # Advanced Settings backup / restore / import / export
@@ -479,7 +506,7 @@ def routing():
             elif kodi_version.startswith("21"):
                     saved_defaults = translatePath("special://skin/resources/gui_skin_dflt/K21/")
             else:
-                    dialog.notification("FENtastic Plus", "Unsupported Kodi version.", xbmcgui.NOTIFICATION_ERROR, 3000)
+                    dialog.notification("FENtastic Plus", "Versión de Kodi no compatible.", xbmcgui.NOTIFICATION_ERROR, 3000)
                     return
 
             return restore_gui(saved_defaults)

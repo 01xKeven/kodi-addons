@@ -59,7 +59,7 @@ def widget_monitor(list_id):
                 switch_widget = False
             widget_label = xbmc.getInfoLabel("ListItem.Label")
             if display_delay:
-                stack_label_control.setLabel("Loading [COLOR accent_color][B]{}[/B][/COLOR] in [B]%0.2f[/B] seconds".format(widget_label) % (countdown))
+                stack_label_control.setLabel("Cargando [COLOR accent_color][B]{}[/B][/COLOR] en [B]%0.2f[/B] segundos".format(widget_label) % (countdown))
         if switch_widget:
             position = int(xbmc.getInfoLabel("Container(%s).Position" % list_id))
             cpath_label = xbmc.getInfoLabel("ListItem.Label")

@@ -8,25 +8,25 @@ import xbmcvfs
 
 
 MENU_ITEMS = {
-	"FENtasticMainMenuMovies": ("Movies", "!Skin.HasSetting(HomeMenuNoMoviesButton)"),
-	"FENtasticMainMenuTVShows": ("TV Shows", "!Skin.HasSetting(HomeMenuNoTVShowsButton)"),
-	"FENtasticMainMenuCustom1": ("Custom 1", "!Skin.HasSetting(HomeMenuNoCustom1Button)"),
-	"FENtasticMainMenuCustom2": ("Custom 2", "!Skin.HasSetting(HomeMenuNoCustom2Button)"),
-	"FENtasticMainMenuCustom3": ("Custom 3", "!Skin.HasSetting(HomeMenuNoCustom3Button)"),
-	"FENtasticMainMenuCustom4": ("Custom 4", "!Skin.HasSetting(HomeMenuNoCustom4Button)"),
-	"FENtasticMainMenuCustom5": ("Custom 5", "!Skin.HasSetting(HomeMenuNoCustom5Button)"),
-	"FENtasticMainMenuCustom6": ("Custom 6", "!Skin.HasSetting(HomeMenuNoCustom6Button)"),
-	"FENtasticMainMenuMusic": ("Music", "!Skin.HasSetting(HomeMenuNoMusicButton)"),
-	"FENtasticMainMenuDisc": ("Disc", "System.HasMediaDVD"),
-	"FENtasticMainMenuMusicVideos": ("Music videos", "!Skin.HasSetting(HomeMenuNoMusicVideoButton)"),
-	"FENtasticMainMenuLiveTV": ("Live TV", "!Skin.HasSetting(HomeMenuNoTVButton)"),
+	"FENtasticMainMenuMovies": ("Películas", "!Skin.HasSetting(HomeMenuNoMoviesButton)"),
+	"FENtasticMainMenuTVShows": ("Series", "!Skin.HasSetting(HomeMenuNoTVShowsButton)"),
+	"FENtasticMainMenuCustom1": ("Personalizado 1", "!Skin.HasSetting(HomeMenuNoCustom1Button)"),
+	"FENtasticMainMenuCustom2": ("Personalizado 2", "!Skin.HasSetting(HomeMenuNoCustom2Button)"),
+	"FENtasticMainMenuCustom3": ("Personalizado 3", "!Skin.HasSetting(HomeMenuNoCustom3Button)"),
+	"FENtasticMainMenuCustom4": ("Personalizado 4", "!Skin.HasSetting(HomeMenuNoCustom4Button)"),
+	"FENtasticMainMenuCustom5": ("Personalizado 5", "!Skin.HasSetting(HomeMenuNoCustom5Button)"),
+	"FENtasticMainMenuCustom6": ("Personalizado 6", "!Skin.HasSetting(HomeMenuNoCustom6Button)"),
+	"FENtasticMainMenuMusic": ("Música", "!Skin.HasSetting(HomeMenuNoMusicButton)"),
+	"FENtasticMainMenuDisc": ("Disco", "System.HasMediaDVD"),
+	"FENtasticMainMenuMusicVideos": ("Vídeos musicales", "!Skin.HasSetting(HomeMenuNoMusicVideoButton)"),
+	"FENtasticMainMenuLiveTV": ("TV en vivo", "!Skin.HasSetting(HomeMenuNoTVButton)"),
 	"FENtasticMainMenuRadio": ("Radio", "!Skin.HasSetting(HomeMenuNoRadioButton)"),
-	"FENtasticMainMenuGames": ("Games", "System.GetBool(gamesgeneral.enable) + !Skin.HasSetting(HomeMenuNoGamesButton)"),
+	"FENtasticMainMenuGames": ("Juegos", "System.GetBool(gamesgeneral.enable) + !Skin.HasSetting(HomeMenuNoGamesButton)"),
 	"FENtasticMainMenuAddons": ("Add-ons", "!Skin.HasSetting(HomeMenuNoProgramsButton)"),
-	"FENtasticMainMenuPictures": ("Pictures", "!Skin.HasSetting(HomeMenuNoPicturesButton)"),
-	"FENtasticMainMenuVideos": ("Videos", "!Skin.HasSetting(HomeMenuNoVideosButton)"),
-	"FENtasticMainMenuFavourites": ("Favourites", "!Skin.HasSetting(HomeMenuNoFavButton)"),
-	"FENtasticMainMenuWeather": ("Weather", "!Skin.HasSetting(HomeMenuNoWeatherButton)"),
+	"FENtasticMainMenuPictures": ("Imágenes", "!Skin.HasSetting(HomeMenuNoPicturesButton)"),
+	"FENtasticMainMenuVideos": ("Vídeos", "!Skin.HasSetting(HomeMenuNoVideosButton)"),
+	"FENtasticMainMenuFavourites": ("Favoritos", "!Skin.HasSetting(HomeMenuNoFavButton)"),
+	"FENtasticMainMenuWeather": ("El tiempo", "!Skin.HasSetting(HomeMenuNoWeatherButton)"),
 }
 
 DEFAULT_MENU_ORDER = (
@@ -56,14 +56,14 @@ INCLUDE_RE = re.compile(r'<include content="([^"]+)"/>')
 LABEL_RE = re.compile(r"<label>(.*?)</label>", re.IGNORECASE | re.DOTALL)
 
 CONFIGURABLE_MENU_TYPES = (
-	("Movies", "movie", "FENtasticMainMenuMovies"),
-	("TV Shows", "tvshow", "FENtasticMainMenuTVShows"),
-	("Custom 1", "custom1", "FENtasticMainMenuCustom1"),
-	("Custom 2", "custom2", "FENtasticMainMenuCustom2"),
-	("Custom 3", "custom3", "FENtasticMainMenuCustom3"),
-	("Custom 4", "custom4", "FENtasticMainMenuCustom4"),
-	("Custom 5", "custom5", "FENtasticMainMenuCustom5"),
-	("Custom 6", "custom6", "FENtasticMainMenuCustom6"),
+	("Películas", "movie", "FENtasticMainMenuMovies"),
+	("Series", "tvshow", "FENtasticMainMenuTVShows"),
+	("Personalizado 1", "custom1", "FENtasticMainMenuCustom1"),
+	("Personalizado 2", "custom2", "FENtasticMainMenuCustom2"),
+	("Personalizado 3", "custom3", "FENtasticMainMenuCustom3"),
+	("Personalizado 4", "custom4", "FENtasticMainMenuCustom4"),
+	("Personalizado 5", "custom5", "FENtasticMainMenuCustom5"),
+	("Personalizado 6", "custom6", "FENtasticMainMenuCustom6"),
 )
 
 CONFIGURED_MENU_FILES = {
@@ -125,7 +125,7 @@ def _has_configured_menu_item(item):
 	compact = re.sub(r"\s+", "", text).lower()
 	if "<item>" not in compact:
 		return False
-	if "<label>empty</label>" in compact:
+	if "<label>empty</label>" in compact or "<label>vacío</label>" in compact:
 		return False
 	if "<visible>false</visible>" in compact:
 		return False
@@ -150,7 +150,7 @@ def _get_menu_label(item):
 		return MENU_ITEMS[item][0]
 
 	label = match.group(1).strip()
-	if not label or label.lower() == "empty":
+	if not label or label.lower() in ("empty", "vacío"):
 		return MENU_ITEMS[item][0]
 
 	return label
@@ -202,7 +202,7 @@ def _save_and_reload(dialog, path, text, full_order, enabled_order):
 		_write_order(path, text, updated_order)
 	except Exception as exc:
 		xbmc.log("FENtastic Helper: Unable to save main menu order: %s" % exc, xbmc.LOGERROR)
-		dialog.ok("FENtastic", "Unable to save the main menu order.")
+		dialog.ok("FENtastic", "No se pudo guardar el orden del menú principal.")
 		return
 	xbmc.executebuiltin("ReloadSkin()")
 
@@ -216,29 +216,29 @@ def manage_main_menu_order():
 		full_order = _read_order(text)
 	except Exception as exc:
 		xbmc.log("FENtastic Helper: Unable to read main menu order: %s" % exc, xbmc.LOGERROR)
-		dialog.ok("FENtastic", "Unable to read the main menu order file.")
+		dialog.ok("FENtastic", "No se pudo leer el archivo de orden del menú principal.")
 		return
 
 	if len(full_order) != len(MENU_ITEMS):
-		dialog.ok("FENtastic", "The main menu order file is incomplete.")
+		dialog.ok("FENtastic", "El archivo de orden del menú principal está incompleto.")
 		return
 
 	enabled_order = _enabled_order(full_order)
 	if not enabled_order:
-		dialog.ok("FENtastic", "No main menu items are currently enabled.")
+		dialog.ok("FENtastic", "No hay elementos del menú principal activados actualmente.")
 		return
 
 	original_enabled_order = list(enabled_order)
 	selected = 0
 	while True:
 		labels = ["%d. %s" % (index + 1, _get_menu_label(item)) for index, item in enumerate(enabled_order)]
-		selected = dialog.select("Manage main menu order", labels, preselect=selected)
+		selected = dialog.select("Administrar orden del menú principal", labels, preselect=selected)
 		if selected < 0:
 			if enabled_order != original_enabled_order:
 				_save_and_reload(dialog, path, text, full_order, enabled_order)
 			return
 
-		action = dialog.select(_get_menu_label(enabled_order[selected]), ["Move up", "Move down"])
+		action = dialog.select(_get_menu_label(enabled_order[selected]), ["Subir", "Bajar"])
 		if action == 0:
 			selected = _move(enabled_order, selected, -1)
 		elif action == 1:
