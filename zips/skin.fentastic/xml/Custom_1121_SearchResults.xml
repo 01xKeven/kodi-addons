@@ -7,6 +7,24 @@
 		<control type="group" id="70900">
 			<visible>!String.IsEqual(Skin.String(SearchBusy),1)</visible>
 			<include>DefaultBackground</include>
+			<control type="image">
+				<depth>DepthBackground</depth>
+				<include>FullScreenDimensions</include>
+				<aspectratio>scale</aspectratio>
+				<animation effect="fade" time="400">VisibleChange</animation>
+				<texture colordiffuse="$VAR[BackgroundBrightnessVar]" fallback="special://skin/extras/backgrounds/redblur.png">$VAR[CustomBackgroundImage]</texture>
+				<visible>!Player.HasMedia + [String.IsEmpty(Container.ListItem.Art(fanart)) | ControlGroup(700).HasFocus | Control.HasFocus(9000)]</visible>
+			</control>
+			<control type="image">
+				<depth>DepthBackground</depth>
+				<include>FullScreenDimensions</include>
+				<include>BackgroundDiffuseBrightness</include>
+				<aspectratio>scale</aspectratio>
+				<animation effect="fade" time="400">VisibleChange</animation>
+				<texture colordiffuse="primary_background" fallback="special://skin/extras/backgrounds/redblur.png">$VAR[CustomBackgroundImage]</texture>
+				<visible>!Player.HasMedia + [String.IsEmpty(Container.ListItem.Art(fanart)) | ControlGroup(700).HasFocus | Control.HasFocus(9000)]</visible>
+				<visible>!String.IsEmpty(Skin.String(DefaultBackgroundDiffuseBrightness)) + !String.IsEqual(Skin.String(DefaultBackgroundDiffuseBrightness),Off)</visible>
+			</control>
 			<control type="multiimage">
 				<depth>DepthBackground</depth>
 				<include>FullScreenDimensions</include>
@@ -17,7 +35,7 @@
 				<animation effect="fade" start="100" end="0" time="300">WindowClose</animation>
 				<animation effect="fade" time="400">VisibleChange</animation>
 				<imagepath background="true" colordiffuse="bg_overlay">$VAR[HomeFanartVar]</imagepath>
-				<visible>!Player.HasMedia</visible>
+				<visible>!Player.HasMedia + !ControlGroup(700).HasFocus + !Control.HasFocus(9000)</visible>
 			</control>
 			<control type="group">
 				<animation effect="fade" start="100" end="0" time="200" tween="sine" condition="$EXP[infodialog_active]">Conditional</animation>
@@ -112,7 +130,7 @@
 									   + System.AddonIsEnabled(plugin.video.themoviedb.helper)">
 								<param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=tv&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="TV Shows"/>
+						  		<param name="widget_header" value="Series"/>
 						  		<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27012"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -123,7 +141,7 @@
 									   + System.AddonIsEnabled(plugin.video.fenlight)">
 								<param name="content_path" value="plugin://plugin.video.fenlight/?mode=build_tvshow_list&amp;action=tmdb_tv_search&amp;isFolder=true&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="TV Shows"/>
+						  		<param name="widget_header" value="Series"/>
 						  		<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27012"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -134,7 +152,7 @@
 									   + System.AddonIsEnabled(plugin.video.umbrella)">
 								<param name="content_path" value="plugin://plugin.video.umbrella/?action=tvSearchterm&amp;name=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="TV Shows"/>
+						  		<param name="widget_header" value="Series"/>
 						  		<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27012"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -145,7 +163,7 @@
 									   + System.AddonIsEnabled(plugin.video.pov)">
 								<param name="content_path" value="plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=tmdb_tv_search&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="TV Shows"/>
+						  		<param name="widget_header" value="Series"/>
 						  		<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27012"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -156,7 +174,7 @@
 									   + System.AddonIsEnabled(plugin.video.gears)">
 								<param name="content_path" value="plugin://plugin.video.gears/?mode=build_tvshow_list&amp;action=tmdb_tv_search&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="TV Shows"/>
+						  		<param name="widget_header" value="Series"/>
 						  		<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27012"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -167,7 +185,7 @@
 									   + System.AddonIsEnabled(plugin.video.redlight)">
 								<param name="content_path" value="plugin://plugin.video.redlight/?mode=build_tvshow_list&amp;action=tmdb_tv_search&amp;isFolder=true&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="TV Shows"/>
+						  		<param name="widget_header" value="Series"/>
 						  		<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27012"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -214,7 +232,7 @@
 									   + System.AddonIsEnabled(plugin.video.themoviedb.helper)">
 								<param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=collection&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="Collections"/>
+						  		<param name="widget_header" value="Colecciones"/>
 						  		<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27013"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -225,7 +243,7 @@
 									   + System.AddonIsEnabled(plugin.video.pov)">
 								<param name="content_path" value="plugin://plugin.video.pov/?mode=build_movie_list&amp;action=tmdb_movies_search_collections&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="Collections"/>
+						  		<param name="widget_header" value="Colecciones"/>
 						  		<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27013"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -239,7 +257,7 @@
 									   + System.AddonIsEnabled(plugin.video.themoviedb.helper)">
 								<param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=keyword&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="Keywords - TMDb"/>
+						  		<param name="widget_header" value="Palabras clave - TMDb"/>
 						  		<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27015"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -250,7 +268,7 @@
 									   + System.AddonIsEnabled(plugin.video.fenlight)">
 								<param name="content_path" value="plugin://plugin.video.fenlight/?mode=search.tmdb_keyword_movies&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="Keywords - TMDb"/>
+						  		<param name="widget_header" value="Palabras clave - TMDb"/>
 						  		<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27015"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -261,7 +279,7 @@
 									   + System.AddonIsEnabled(plugin.video.fenlight)">
 								<param name="content_path" value="plugin://plugin.video.fenlight/?mode=search.tmdb_keyword_tvshows&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="Keywords - TMDb"/>
+						  		<param name="widget_header" value="Palabras clave - TMDb"/>
 						  		<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27015"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -272,7 +290,7 @@
 									   + System.AddonIsEnabled(plugin.video.redlight)">
 								<param name="content_path" value="plugin://plugin.video.redlight/?mode=search.tmdb_keyword_movies&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="Keywords - TMDb"/>
+						  		<param name="widget_header" value="Palabras clave - TMDb"/>
 						  		<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27015"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -283,7 +301,7 @@
 									   + System.AddonIsEnabled(plugin.video.redlight)">
 								<param name="content_path" value="plugin://plugin.video.redlight/?mode=search.tmdb_keyword_tvshows&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="Keywords - TMDb"/>
+						  		<param name="widget_header" value="Palabras clave - TMDb"/>
 						  		<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27015"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -298,7 +316,7 @@
 									   + System.AddonIsEnabled(plugin.video.themoviedb.helper)">
 								<param name="content_path" value="$INFO[Skin.String(TMDBH.AllowTrakt),plugin://plugin.video.themoviedb.helper/?info=trakt_searchlists&amp;tmdb_type=both&amp;query=$INFO[Skin.String(SearchInputTraktEncoded)],]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="Trakt Lists"/>
+						  		<param name="widget_header" value="Listas de Trakt"/>
 						  		<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27017"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -318,7 +336,7 @@
 									   + System.AddonIsEnabled(plugin.video.fenlight)">
 								<param name="content_path" value="plugin://plugin.video.fenlight/?mode=trakt.list.search_trakt_lists&amp;query=$INFO[Skin.String(SearchInputTraktEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="Trakt Lists"/>
+						  		<param name="widget_header" value="Listas de Trakt"/>
 								<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27017"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -337,7 +355,7 @@
 									   + System.AddonIsEnabled(plugin.video.redlight)">
 								<param name="content_path" value="plugin://plugin.video.redlight/?mode=trakt.list.search_trakt_lists&amp;query=$INFO[Skin.String(SearchInputTraktEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="Trakt Lists"/>
+						  		<param name="widget_header" value="Listas de Trakt"/>
 								<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27017"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -356,7 +374,7 @@
 									   + System.AddonIsEnabled(plugin.video.pov)">
 								<param name="content_path" value="plugin://plugin.video.pov/?mode=build_trakt_list.search_trakt_lists&amp;search_title=$INFO[Skin.String(SearchInputTraktEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="Trakt Lists"/>
+						  		<param name="widget_header" value="Listas de Trakt"/>
 								<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27017"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -375,7 +393,7 @@
 									   + System.AddonIsEnabled(plugin.video.umbrella)">
 								<param name="content_path" value="plugin://plugin.video.umbrella/?action=trakt_search_lists&amp;media_type=movies&amp;name=$INFO[Skin.String(SearchInputTraktEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="Trakt Lists (Movies)"/>
+						  		<param name="widget_header" value="Listas de Trakt (Películas)"/>
 						  		<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27018"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -394,7 +412,7 @@
 									   + System.AddonIsEnabled(plugin.video.umbrella)">
 								<param name="content_path" value="plugin://plugin.video.umbrella/?action=trakt_search_lists&amp;media_type=tvshows&amp;name=$INFO[Skin.String(SearchInputTraktEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="Trakt Lists (TV Shows)"/>
+						  		<param name="widget_header" value="Listas de Trakt (Series)"/>
 						  		<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27019"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -413,7 +431,7 @@
 									   + System.AddonIsEnabled(plugin.video.gears)">
 								<param name="content_path" value="plugin://plugin.video.gears/?mode=trakt.list.search_trakt_lists&amp;query=$INFO[Skin.String(SearchInputTraktEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
-						  		<param name="widget_header" value="Trakt Lists"/>
+						  		<param name="widget_header" value="Listas de Trakt"/>
 						  		<param name="widget_target" value="videos"/>
 								<param name="list_id" value="27017"/>
 								<param name="visible" value="!String.IsEmpty(Skin.String(SearchInputEncoded))"/>
@@ -536,58 +554,58 @@
 								<param name="control_id" value="801"/>
 								<param name="onclick" value="RunScript(script.fentastic.helper,mode=select_search_provider)"/>
 								<param name="icon" value="icons/infodialogs/configure.png"/>
-								<param name="label" value="Switch Search Provider"/>
+								<param name="label" value="Cambiar proveedor de búsqueda"/>
 							</include>
 							<!-- Trakt Lists -->
 							<include content="IconButton">
 								<param name="control_id" value="802"/>
-								<param name="onclick" value="$VAR[TRAKTButtonActionsVar]"/>
+								<param name="onclick" value="RunScript(script.fentastic.helper,mode=search_trakt_lists)"/>
 								<param name="icon" value="icons/trakt.png"/>
-								<param name="label" value="Trakt Lists"/>
+								<param name="label" value="Listas de Trakt"/>
 							</include>
 							<!-- Studios -->
 							<include content="IconButton" condition="System.HasAddon(plugin.video.themoviedb.helper)">
 								<param name="control_id" value="803"/>
-								<param name="onclick" value="ActivateWindow(10025,plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=company)"/>
+								<param name="onclick" value="RunScript(script.fentastic.helper,mode=search_studios)"/>
 								<param name="icon" value="icons/infodialogs/record.png"/>
-								<param name="label" value="Search Studios"/>
+								<param name="label" value="Buscar estudios"/>
 							</include>
 							<!-- Actors -->
 							<include content="IconButton" condition="String.IsEqual(Skin.String(current_search_provider),0)">
 								<param name="control_id" value="804"/>
-								<param name="onclick" value="ActivateWindow(10025,plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=person)"/>
+								<param name="onclick" value="RunScript(script.fentastic.helper,mode=search_actors)"/>
 								<param name="icon" value="icons/people.png"/>
-								<param name="label" value="Search Actors"/>
+								<param name="label" value="Buscar actores"/>
 							</include>
 							<include content="IconButton" condition="String.IsEqual(Skin.String(current_search_provider),1)">
 								<param name="control_id" value="805"/>
 								<param name="onclick" value="ActivateWindow(10025,plugin://plugin.video.fenlight/?action=people&amp;mode=navigator.search_history&amp;name=People)"/>
 								<param name="icon" value="icons/people.png"/>
-								<param name="label" value="Search Actors"/>
+								<param name="label" value="Buscar actores"/>
 							</include>
 							<include content="IconButton" condition="String.IsEqual(Skin.String(current_search_provider),2)">
 								<param name="control_id" value="806"/>
 								<param name="onclick" value="ActivateWindow(1151)"/>
 								<param name="icon" value="icons/people.png"/>
-								<param name="label" value="Search Actors"/>
+								<param name="label" value="Buscar actores"/>
 							</include>
 							<include content="IconButton" condition="String.IsEqual(Skin.String(current_search_provider),3)">
 								<param name="control_id" value="807"/>
 								<param name="onclick" value="ActivateWindow(10025,plugin://plugin.video.pov/?action=people&amp;mode=search_history)"/>
 								<param name="icon" value="icons/people.png"/>
-								<param name="label" value="Search Actors"/>
+								<param name="label" value="Buscar actores"/>
 							</include>
 							<include content="IconButton" condition="String.IsEqual(Skin.String(current_search_provider),4)">
 								<param name="control_id" value="808"/>
 								<param name="onclick" value="ActivateWindow(10025,plugin://plugin.video.gears/?action=people&amp;mode=navigator.search_history&amp;name=People)"/>
 								<param name="icon" value="icons/people.png"/>
-								<param name="label" value="Search Actors"/>
+								<param name="label" value="Buscar actores"/>
 							</include>
 							<include content="IconButton" condition="String.IsEqual(Skin.String(current_search_provider),5)">
 								<param name="control_id" value="809"/>
 								<param name="onclick" value="ActivateWindow(10025,plugin://plugin.video.redlight/?action=people&amp;mode=navigator.search_history&amp;name=People)"/>
 								<param name="icon" value="icons/people.png"/>
-								<param name="label" value="Search Actors"/>
+								<param name="label" value="Buscar actores"/>
 							</include>
 							<!-- Search -->
 							<include content="IconButton">
@@ -601,7 +619,7 @@
 								<param name="control_id" value="811"/>
 								<param name="onclick" value="RunScript(script.fentastic.helper,mode=remove_all_spaths)"/>
 								<param name="icon" value="icons/infodialogs/uninstall.png"/>
-								<param name="label" value="Delete Search History"/>
+								<param name="label" value="Borrar historial de búsqueda"/>
 							</include>
 							<!-- Fullscreen -->
 							<include content="IconButton">
@@ -721,7 +739,72 @@
 						<aligny>center</aligny>
 						<height>98</height>
 						<font>font27</font>
-						<label>Search provider: [COLOR accent_color][B]$VAR[CurrentSearchProviderVar][/B][/COLOR]</label>
+						<label>Buscador: [COLOR accent_color][B]$VAR[CurrentSearchProviderVar][/B][/COLOR]</label>
+					</control>
+					<!-- Tooltip for the 5 toolbar buttons (802-811) -->
+					<control type="group">
+						<top>144</top>
+						<left>-23</left>
+						<width>300</width>
+						<height>38</height>
+						<visible>Control.HasFocus(802) | Control.HasFocus(803) | Control.HasFocus(804) | Control.HasFocus(805) | Control.HasFocus(806) | Control.HasFocus(807) | Control.HasFocus(808) | Control.HasFocus(809) | Control.HasFocus(810) | Control.HasFocus(811)</visible>
+						<animation effect="fade" start="0" end="100" time="150">Visible</animation>
+						<animation effect="fade" start="100" end="0" time="100">Hidden</animation>
+						<control type="image">
+							<width>300</width>
+							<height>38</height>
+							<texture border="10" colordiffuse="E61A1A2E">dialogs/dialog-bg-nobo.png</texture>
+						</control>
+						<control type="label">
+							<left>12</left>
+							<width>276</width>
+							<height>38</height>
+							<aligny>center</aligny>
+							<font>font12</font>
+							<textcolor>white</textcolor>
+							<label>Listas de Trakt</label>
+							<visible>Control.HasFocus(802)</visible>
+						</control>
+						<control type="label">
+							<left>12</left>
+							<width>276</width>
+							<height>38</height>
+							<aligny>center</aligny>
+							<font>font12</font>
+							<textcolor>white</textcolor>
+							<label>Buscar estudios</label>
+							<visible>Control.HasFocus(803)</visible>
+						</control>
+						<control type="label">
+							<left>12</left>
+							<width>276</width>
+							<height>38</height>
+							<aligny>center</aligny>
+							<font>font12</font>
+							<textcolor>white</textcolor>
+							<label>Buscar actores</label>
+							<visible>Control.HasFocus(804) | Control.HasFocus(805) | Control.HasFocus(806) | Control.HasFocus(807) | Control.HasFocus(808) | Control.HasFocus(809)</visible>
+						</control>
+						<control type="label">
+							<left>12</left>
+							<width>276</width>
+							<height>38</height>
+							<aligny>center</aligny>
+							<font>font12</font>
+							<textcolor>white</textcolor>
+							<label>Nueva búsqueda</label>
+							<visible>Control.HasFocus(810)</visible>
+						</control>
+						<control type="label">
+							<left>12</left>
+							<width>276</width>
+							<height>38</height>
+							<aligny>center</aligny>
+							<font>font12</font>
+							<textcolor>white</textcolor>
+							<label>Borrar historial</label>
+							<visible>Control.HasFocus(811)</visible>
+						</control>
 					</control>
 					<control type="label">
 						<top>180</top>
@@ -730,7 +813,7 @@
 						<aligny>center</aligny>
 						<height>98</height>
 						<font>font36_title</font>
-						<label>Recent searches:</label>
+						<label>Búsquedas recientes:</label>
 					</control>
 					<control type="label">
 						<visible>Skin.HasSetting(DefaultSearchWindowBehavior) + Integer.IsGreater(Skin.String(SearchHistoryCount),0) + !String.IsEqual(Window(1121).Property(fentastic.results),1)</visible>
@@ -743,7 +826,7 @@
 						<font>font14</font>
 						<textcolor>unfocused_text</textcolor>
 						<wrapmultiline>true</wrapmultiline>
-						<label>What you can do here:[CR][CR]Explore your past searches on the left, switch the search provider, dive into TRAKT lists using the TRAKT button, search companies/studios, search for actors/actresses, click the search icon to initiate a new search, clear your recent search history.</label>
+						<label>Qué puedes hacer aquí:[CR][CR]Explora tus búsquedas anteriores a la izquierda, cambia el proveedor de búsqueda, navega por listas de TRAKT con el botón TRAKT, busca estudios/productoras, busca actores/actrices, pulsa el icono de lupa para iniciar una nueva búsqueda o borra tu historial reciente.</label>
 					</control>
 					<control type="label">
 						<visible>Skin.GetBool(show_search_help) + !Skin.HasSetting(DefaultSearchWindowBehavior)</visible>
@@ -753,7 +836,7 @@
 						<aligny>center</aligny>
 						<height>98</height>
 						<font>font36_title</font>
-						<label>What you can do here:</label>
+						<label>Qué puedes hacer aquí:</label>
 					</control>
 					<control type="label">
 						<visible>Skin.HasSetting(show_search_help) + !Skin.HasSetting(DefaultSearchWindowBehavior)</visible>
@@ -765,7 +848,7 @@
 						<font>font12</font>
 						<textcolor>unfocused_text</textcolor>
 						<wrapmultiline>true</wrapmultiline>
-						<label>1. Explore your past searches[CR]2. Switch the search provider[CR]3. Dive into Trakt lists[CR]4. Search companies/studios[CR]5. Search for actors/actresses[CR]6. Initiate a new Movie/TV search[CR]7. Clear your recent search history</label>
+						<label>1. Explora tus búsquedas anteriores[CR]2. Cambia el proveedor de búsqueda[CR]3. Explora listas de Trakt[CR]4. Busca estudios o productoras[CR]5. Busca actores o actrices[CR]6. Inicia una nueva búsqueda de películas o series[CR]7. Borra tu historial de búsqueda reciente</label>
 					</control>
 				</control>
 				<control type="group">
@@ -783,7 +866,7 @@
 						<height>98</height>
 						<font>font37</font>
 						<textcolor>unfocused_text</textcolor>
-						<label>Search results for: [B]$INFO[Skin.String(SearchInput)][/B]</label>
+						<label>Resultados de búsqueda para: [B]$INFO[Skin.String(SearchInput)][/B]</label>
 					</control>
 				</control>
 			</control>

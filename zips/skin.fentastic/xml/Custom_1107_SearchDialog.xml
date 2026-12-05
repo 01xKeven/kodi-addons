@@ -25,7 +25,7 @@
 				<content>
 					<!-- MOVIES -->
 					<item>
-						<label>Movies</label>
+						<label>Películas</label>
 						<onclick>Dialog.Close(1107)</onclick>
 						<onclick condition="String.IsEqual(Skin.String(current_search_provider),0)">ActivateWindow(10025,"plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=movie",return)</onclick>
 						<onclick condition="String.IsEqual(Skin.String(current_search_provider),1)">ActivateWindow(Videos,"plugin://plugin.video.fenlight/?action=movie&amp;mode=navigator.search_history&amp;name=Movies",return)</onclick>
@@ -37,7 +37,7 @@
 
 					<!-- TV SHOWS -->
 					<item>
-						<label>TV Shows</label>
+						<label>Series</label>
 						<onclick>Dialog.Close(1107)</onclick>
 						<onclick condition="String.IsEqual(Skin.String(current_search_provider),0)">ActivateWindow(10025,"plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=tv",return)</onclick>
 						<onclick condition="String.IsEqual(Skin.String(current_search_provider),1)">ActivateWindow(Videos,"plugin://plugin.video.fenlight/?action=tvshow&amp;mode=navigator.search_history&amp;name=TV%20Shows",return)</onclick>
@@ -59,7 +59,7 @@
 
 					<!-- COLLECTIONS / BOX SETS -->
 					<item>
-						<label>Movie Collections</label>
+						<label>Colecciones de películas</label>
 						<onclick>Dialog.Close(1107)</onclick>
 						<onclick condition="String.IsEqual(Skin.String(current_search_provider),0)">ActivateWindow(10025,"plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=collection",return)</onclick>
 						<onclick condition="String.IsEqual(Skin.String(current_search_provider),2)">ActivateWindow(10025,"plugin://plugin.video.umbrella/?action=collections_Search&amp;folderName=Search%20TMDb%20Collections",return)</onclick>
@@ -69,7 +69,7 @@
 
 					<!-- ACTORS / PEOPLE -->
 					<item>
-						<label>Actors/Actresses</label>
+						<label>Actores / Actrices</label>
 						<onclick>Dialog.Close(1107)</onclick>
 						<onclick condition="String.IsEqual(Skin.String(current_search_provider),0)">ActivateWindow(10025,"plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=person",return)</onclick>
 						<onclick condition="String.IsEqual(Skin.String(current_search_provider),1)">ActivateWindow(Videos,"plugin://plugin.video.fenlight/?action=people&amp;mode=navigator.search_history&amp;name=People",return)</onclick>
@@ -81,7 +81,7 @@
 
 					<!-- ACTORS / ACTRESSES (MOVIES) -->
 					<item>
-						<label>Actors/Actresses (Movies)</label>
+						<label>Actores / Actrices (Películas)</label>
 						<onclick>Dialog.Close(1107)</onclick>
 						<onclick condition="String.IsEqual(Skin.String(current_search_provider),2)">ActivateWindow(Videos,"plugin://plugin.video.umbrella/?action=moviePerson",return)</onclick>
 						<visible>String.IsEqual(Skin.String(current_search_provider),2)</visible>
@@ -89,7 +89,7 @@
 
 					<!-- ACTORS / ACTRESSES (TV SHOWS) -->
 					<item>
-						<label>Actors/Actresses (TV Shows)</label>
+						<label>Actores / Actrices (Series)</label>
 						<onclick>Dialog.Close(1107)</onclick>
 						<onclick condition="String.IsEqual(Skin.String(current_search_provider),2)">ActivateWindow(Videos,"plugin://plugin.video.umbrella/?action=tvPerson",return)</onclick>
 						<visible>String.IsEqual(Skin.String(current_search_provider),2)</visible>
@@ -97,7 +97,7 @@
 
 					 <!-- ACTORS / ACTRESSES (TMDB) -->
 					<item>
-						<label>Actors TMDb</label>
+						<label>Actores TMDb</label>
 						<onclick>Dialog.Close(1107)</onclick>
 						<onclick condition="String.IsEqual(Skin.String(current_search_provider),0)">ActivateWindow(10025,"plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=person",return)</onclick>
 						<visible>String.IsEqual(Skin.String(current_search_provider),0)</visible>
@@ -105,7 +105,7 @@
 
 					<!-- COMPANIES / STUDIOS -->
 					<item>
-						<label>Companies/Studios</label>
+						<label>Estudios / Productoras</label>
 						<onclick>Dialog.Close(1107)</onclick>
 						<onclick condition="String.IsEqual(Skin.String(current_search_provider),0)">ActivateWindow(10025,"plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=company",return)</onclick>
 						<visible>String.IsEqual(Skin.String(current_search_provider),0)</visible>
@@ -135,7 +135,7 @@
 
 					<!-- KEYWORDS (TMDB) -->
 					<item>
-						<label>Keywords TMDb</label>
+						<label>Palabras clave TMDb</label>
 						<onclick>Dialog.Close(1107)</onclick>
 						<onclick condition="String.IsEqual(Skin.String(current_search_provider),0)">ActivateWindow(10025,"plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=keyword",return)</onclick>
 						<visible>String.IsEqual(Skin.String(current_search_provider),0)</visible>
@@ -143,7 +143,7 @@
 
 					<!-- TRAKT LISTS -->
 					<item>
-						<label>Trakt Lists</label>
+						<label>Listas de Trakt</label>
 						<onclick>Dialog.Close(1107)</onclick>
 						<onclick condition="String.IsEqual(Skin.String(current_search_provider),0)">ActivateWindow(10025,"plugin://plugin.video.themoviedb.helper/?info=trakt_searchlists&amp;tmdb_type=both",return)</onclick>
 						<onclick condition="String.IsEqual(Skin.String(current_search_provider),1)">ActivateWindow(10025,"plugin://plugin.video.fenlight/?action=trakt_lists&amp;mode=navigator.search_history",return)</onclick>
@@ -155,7 +155,7 @@
 
 					<!-- KODI ADDONS -->
 					<item>
-						<label>Addons</label>
+						<label>Add-ons</label>
 						<onclick>Dialog.Close(1107)</onclick>
 						<onclick>ActivateWindow(addonbrowser,addons://search/,return)</onclick>
 					</item>

@@ -1137,9 +1137,21 @@
 		<value condition="!String.IsEmpty(ListItem.Property(TotalSeasons)) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Property(TotalSeasons),[B]Temporadas: [/B]][CR]</value>
 	</variable>
 	<!-- Status -->
+	<variable name="TranslatedStatusVar">
+		<value condition="String.IsEqual(ListItem.Status,Canceled) | String.IsEqual(ListItem.Status,Cancelled)">Cancelada</value>
+		<value condition="String.IsEqual(ListItem.Status,Ended)">Finalizada</value>
+		<value condition="String.IsEqual(ListItem.Status,Returning Series)">En curso</value>
+		<value condition="String.IsEqual(ListItem.Status,In Production)">En producción</value>
+		<value condition="String.IsEqual(ListItem.Status,Planned)">Planeada</value>
+		<value condition="String.IsEqual(ListItem.Status,Pilot)">Piloto</value>
+		<value condition="String.IsEqual(ListItem.Status,Released)">Estrenada</value>
+		<value condition="String.IsEqual(ListItem.Status,Post Production)">Posproducción</value>
+		<value condition="String.IsEqual(ListItem.Status,Rumored)">Rumoreada</value>
+		<value>$INFO[ListItem.Status]</value>
+	</variable>
 	<variable name="RI_Status">
-		<value condition="!String.IsEmpty(ListItem.Status) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Status,[B] • [/B]]</value>
-		<value condition="!String.IsEmpty(ListItem.Status) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Status,[B]Estado: [/B]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Status) + Skin.HasSetting(Enable.AlternateInfo)">[B] • [/B]$VAR[TranslatedStatusVar]</value>
+		<value condition="!String.IsEmpty(ListItem.Status) + !Skin.HasSetting(Enable.AlternateInfo)">[B]Estado: [/B]$VAR[TranslatedStatusVar][CR]</value>
 	</variable>
 	<!-- Runtime -->
 	<variable name="RI_Runtime">
@@ -1202,8 +1214,8 @@
 	</variable>
 	<!-- Status -->
 	<variable name="_Status">
-		<value condition="!String.IsEmpty(ListItem.Status) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Status,[B] • [/B]]</value>
-		<value condition="!String.IsEmpty(ListItem.Status) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Status,[B]Estado: [/B]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Status) + Skin.HasSetting(Enable.AlternateInfo)">[B] • [/B]$VAR[TranslatedStatusVar]</value>
+		<value condition="!String.IsEmpty(ListItem.Status) + !Skin.HasSetting(Enable.AlternateInfo)">[B]Estado: [/B]$VAR[TranslatedStatusVar][CR]</value>
 	</variable>
 	<!-- Runtime -->
 	<variable name="_Runtime">
