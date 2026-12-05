@@ -87,7 +87,9 @@ class PlayerScrobbler():
 
     @property
     def progress(self):
-        return ((self.current_time / self.total_time) * 100)
+        if not self.start_time or not self.total_time:
+            return 0.0
+        return max(0.0, min(100.0, (self.current_time / self.total_time) * 100))
 
     @cached_property
     def playerstring(self):

@@ -1,8 +1,11 @@
 import os
+import threading
+import xbmc
 import xbmcgui
 from xbmcgui import WindowXMLDialog, Dialog, NOTIFICATION_INFO, NOTIFICATION_WARNING
 from jurialmunkey.parser import try_int
-from tmdbhelper.lib.addon.plugin import ADDONPATH, get_localized
+from jurialmunkey.window import get_property
+from tmdbhelper.lib.addon.plugin import ADDONPATH, get_localized, get_setting
 from tmdbhelper.lib.addon.logger import kodi_log
 
 
@@ -40,6 +43,8 @@ class TraktRatingDialog(WindowXMLDialog):
         self.item_title = item_title
         self.rating = None
         self.default_rating = default_rating
+        self._closed = False
+        self._last_focus_id = 11029 + max(1, min(10, default_rating))
         media_dir = os.path.join(ADDONPATH, 'resources', 'skins', 'default', 'media')
         self._tex_empty = os.path.join(media_dir, 'heart_empty.png')
         self._tex_half = os.path.join(media_dir, 'heart_half.png')
@@ -61,13 +66,37 @@ class TraktRatingDialog(WindowXMLDialog):
                 tex = self._tex_empty
             self.getControl(12001 + k).setImage(tex)
 
+    def _focus_guard_loop(self):
+        monitor = xbmc.Monitor()
+        while not self._closed and not monitor.abortRequested():
+            if monitor.waitForAbort(0.25):
+                break
+            if self._closed:
+                break
+            try:
+                cur_id = self.getFocusId()
+                if cur_id not in self.buttons and cur_id != 10014:
+                    self.setFocusId(self._last_focus_id)
+            except Exception:
+                try:
+                    self.setFocusId(self._last_focus_id)
+                except Exception:
+                    pass
+        del monitor
+
     def onInit(self):
         self.getControl(10012).setLabel(self.item_title)
         step = max(1, min(10, self.default_rating))
         rate_id = 11029 + step
+        self._last_focus_id = rate_id
         self._update_hearts(step)
         self.getControl(10013).setLabel(self._cached_labels.get(rate_id, ''))
         self.setFocusId(rate_id)
+        threading.Thread(target=self._focus_guard_loop, daemon=True).start()
+
+    def close(self):
+        self._closed = True
+        super().close()
 
     def onClick(self, control_id):
         if control_id == 10014:
@@ -79,23 +108,34 @@ class TraktRatingDialog(WindowXMLDialog):
 
     def onFocus(self, control_id):
         if control_id in self.buttons:
+            self._last_focus_id = control_id
             step = self.buttons[control_id]
             self._update_hearts(step)
             self.getControl(10013).setLabel(self._cached_labels[control_id])
+        elif control_id == 10014:
+            self._last_focus_id = 10014
+            self.getControl(10013).setLabel('')
         else:
             self.getControl(10013).setLabel('')
 
     def onAction(self, action):
         action_id = action.getId()
+        if action_id in (
+            getattr(xbmcgui, 'ACTION_PREVIOUS_MENU', 10),
+            getattr(xbmcgui, 'ACTION_NAV_BACK', 92),
+        ):
+            self.rating = None
+            self.close()
+            return
         swipe_left = getattr(xbmcgui, 'ACTION_GESTURE_SWIPE_LEFT', 511)
         swipe_right = getattr(xbmcgui, 'ACTION_GESTURE_SWIPE_RIGHT', 512)
         if action_id in (swipe_left, swipe_right):
             try:
                 cur_id = self.getFocusId()
             except Exception:
-                cur_id = 11035
+                cur_id = self._last_focus_id
             if cur_id not in self.buttons:
-                cur_id = 11035
+                cur_id = self._last_focus_id if self._last_focus_id in self.buttons else 11035
             nxt = max(11030, cur_id - 1) if action_id == swipe_left else min(11039, cur_id + 1)
             self.setFocusId(nxt)
             return
@@ -122,11 +162,11 @@ def _format_item_title(item, tmdb_type, tmdb_id, season, episode):
 
 
 def rate_after_watching(tmdb_type, tmdb_id, season=None, episode=None, trakt_api=None, imdb_id=None, tvdb_id=None):
-    from jurialmunkey.window import get_property
-    from tmdbhelper.lib.addon.plugin import get_setting
     if not get_property('TraktIsAuth', is_type=float) or not get_setting('trakt_token', 'str'):
         return
     if trakt_api is not None and not getattr(trakt_api, 'is_authorized', False):
+        return
+    if get_property('TraktRatingOpen'):
         return
 
     from tmdbhelper.lib.script.sync.trakt.rating import ItemRating
@@ -154,13 +194,18 @@ def rate_after_watching(tmdb_type, tmdb_id, season=None, episode=None, trakt_api
     except Exception as exc:
         kodi_log(f'SCROBBLER: [Trakt Rate] sync_value lookup failed: {exc}', 2)
 
+    get_property('TraktRatingOpen', set_property='1')
     gui = TraktRatingDialog(
         'script-tmdbhelper-trakt_rating.xml',
         ADDONPATH,
         item_title=item_title,
         default_rating=default_rating,
     )
-    gui.doModal()
+    try:
+        gui.doModal()
+    finally:
+        gui._closed = True
+        get_property('TraktRatingOpen', clear_property=True)
     rating = gui.rating
     del gui
 
