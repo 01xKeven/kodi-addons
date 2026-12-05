@@ -196,7 +196,9 @@ class PlayerScrobbler():
         kodi_log(f'SCROBBLER: [Stop] {self.content_id} -- {self.progress:.2f}%', 2)
         self.scrobble('stop') if not self.syncing else None
         self.set_kodi_watched()
-        self.set_tmdb_ratings()
+        if not (self.is_trakt_authorized and get_setting('trakt_rate_after_watching')):
+            self.set_tmdb_ratings()
+        self.set_trakt_ratings()
         self.update_stats()
         self.stopped = True
 
@@ -249,6 +251,32 @@ class PlayerScrobbler():
             season=self.season or None,
             episode=self.episode or None,
             sync_type='rating'
+        )
+
+    @is_scrobbling
+    def set_trakt_ratings(self):
+        if not self.is_trakt_authorized:
+            return
+        if not get_setting('trakt_rate_after_watching'):
+            return
+        if not self.current_time:
+            return
+        # Only update if progress is 80% or more
+        if self.progress < 80:
+            return
+        if self.content_id == get_property('Scrobbler.Trakt.LastRated.ContentID'):
+            return
+        get_property('Scrobbler.Trakt.LastRated.ContentID', set_property=self.content_id)
+        from tmdbhelper.lib.monitor.trakt_rating import rate_after_watching
+        kodi_log(f'SCROBBLER: [Trakt Rate] {self.content_id}', 2)
+        rate_after_watching(
+            tmdb_type=self.tmdb_type,
+            tmdb_id=self.tmdb_id,
+            season=self.season or None,
+            episode=self.episode or None,
+            trakt_api=self.trakt_api,
+            imdb_id=self.imdb_id,
+            tvdb_id=self.tvdb_id,
         )
 
     @is_scrobbling

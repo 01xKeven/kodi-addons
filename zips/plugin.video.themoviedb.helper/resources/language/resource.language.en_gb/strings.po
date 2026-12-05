@@ -2682,3 +2682,63 @@ msgstr ""
 msgctxt "#32557"
 msgid "Skip cast, actor thumbnails, trailers, certifications and studios in lists/widgets for faster loading; full details still load on Details."
 msgstr ""
+
+msgctxt "#32600"
+msgid "What Did You Think?"
+msgstr ""
+
+msgctxt "#32601"
+msgid "Weak Sauce :("
+msgstr ""
+
+msgctxt "#32602"
+msgid "Terrible"
+msgstr ""
+
+msgctxt "#32603"
+msgid "Bad"
+msgstr ""
+
+msgctxt "#32604"
+msgid "Poor"
+msgstr ""
+
+msgctxt "#32605"
+msgid "Meh"
+msgstr ""
+
+msgctxt "#32606"
+msgid "Fair"
+msgstr ""
+
+msgctxt "#32607"
+msgid "Good"
+msgstr ""
+
+msgctxt "#32608"
+msgid "Great"
+msgstr ""
+
+msgctxt "#32609"
+msgid "Superb"
+msgstr ""
+
+msgctxt "#32610"
+msgid "Totally Ninja!"
+msgstr ""
+
+msgctxt "#32611"
+msgid "Trakt - Rating submitted successfully"
+msgstr ""
+
+msgctxt "#32612"
+msgid "Trakt - Problem submitting rating"
+msgstr ""
+
+msgctxt "#32613"
+msgid "Rate on Trakt after watching"
+msgstr ""
+
+msgctxt "#32614"
+msgid "Trakt - Already rated"
+msgstr ""

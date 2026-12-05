@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<coordinates>
+		<posx>340</posx>
+		<posy>235</posy>
+	</coordinates>
+	<controls>
+		<control type="image">
+			<description>Fade</description>
+			<posx>-700</posx>
+			<posy>-500</posy>
+			<width>2200</width>
+			<height>2200</height>
+			<texture>trakt-bg-fade.png</texture>
+		</control>
+		<control type="group">
+			<animation type="WindowOpen" reversible="false">
+				<effect type="zoom" start="75" end="100" center="640,360" easing="out" tween="back" time="320" />
+				<effect type="fade" start="0" end="100" time="175" />
+			</animation>
+			<animation type="WindowClose" reversible="false">
+				<effect type="zoom" start="100" end="75" center="640,360" easing="in" tween="back" time="320" />
+				<effect type="fade" start="100" end="0" delay="200" time="100" />
+			</animation>
+			<!-- Dialogue content -->
+			<control type="group">
+				<control type="image">
+					<description>Trakt Background</description>
+					<posx>0</posx>
+					<posy>0</posy>
+					<width>600</width>
+					<height>250</height>
+					<texture>trakt-bg.png</texture>
+				</control>
+				<control type="label" id="10011">
+					<description>Trakt Question</description>
+					<posx>98</posx>
+					<posy>22</posy>
+					<width>438</width>
+					<height>28</height>
+					<label>$ADDON[plugin.video.themoviedb.helper 32600]</label>
+					<align>left</align>
+					<aligny>center</aligny>
+					<font>font14</font>
+					<textcolor>FFEFEAFF</textcolor>
+					<scroll>true</scroll>
+					<autoscroll time="2000" delay="1000" repeat="5000">true</autoscroll>
+				</control>
+				<control type="label" id="10012">
+					<description>Item to Rate Title</description>
+					<posx>98</posx>
+					<posy>52</posy>
+					<width>438</width>
+					<height>24</height>
+					<label></label>
+					<align>left</align>
+					<aligny>center</aligny>
+					<font>font12</font>
+					<textcolor>FFB5A8E0</textcolor>
+					<scroll>true</scroll>
+					<autoscroll time="2000" delay="1000" repeat="5000">true</autoscroll>
+				</control>
+				<control type="label" id="10013">
+					<description>Bottom Ratings text</description>
+					<posx>170</posx>
+					<posy>193</posy>
+					<width>260</width>
+					<height>35</height>
+					<label></label>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>font13</font>
+					<textcolor>FFC4A7FF</textcolor>
+				</control>
+				<control type="button" id="10014">
+					<description>Close Window button</description>
+					<posx>548</posx>
+					<posy>16</posy>
+					<width>36</width>
+					<height>36</height>
+					<label></label>
+					<onclick>PreviousMenu</onclick>
+					<texturefocus>close-fo.png</texturefocus>
+					<texturenofocus>close-nofo.png</texturenofocus>
+					<ondown>11035</ondown>
+					<onleft>11039</onleft>
+					<onright>11030</onright>
+					<onup>11035</onup>
+				</control>
+			</control>
+			<!-- Dialogue Button content (5 hearts, 0.5 increments) -->
+			<control type="group" id="10015">
+				<!-- Heart 1 -->
+				<control type="image" id="12001">
+					<description>Heart 1</description>
+					<posx>144</posx>
+					<posy>120</posy>
+					<width>48</width>
+					<height>48</height>
+					<texture>heart_empty.png</texture>
+				</control>
+				<control type="button" id="11030">
+					<description>Heart 1 Left Half (0.5/5)</description>
+					<posx>144</posx>
+					<posy>120</posy>
+					<width>24</width>
+					<height>48</height>
+					<label></label>
+					<texturefocus></texturefocus>
+					<texturenofocus></texturenofocus>
+					<ondown>11030</ondown>
+					<onup>10014</onup>
+					<onleft>11030</onleft>
+					<onright>11031</onright>
+				</control>
+				<control type="button" id="11031">
+					<description>Heart 1 Right Half (1/5)</description>
+					<posx>168</posx>
+					<posy>120</posy>
+					<width>24</width>
+					<height>48</height>
+					<label></label>
+					<texturefocus></texturefocus>
+					<texturenofocus></texturenofocus>
+					<ondown>11030</ondown>
+					<onup>10014</onup>
+					<onleft>11030</onleft>
+					<onright>11032</onright>
+				</control>
+				<!-- Heart 2 -->
+				<control type="image" id="12002">
+					<description>Heart 2</description>
+					<posx>210</posx>
+					<posy>120</posy>
+					<width>48</width>
+					<height>48</height>
+					<texture>heart_empty.png</texture>
+				</control>
+				<control type="button" id="11032">
+					<description>Heart 2 Left Half (1.5/5)</description>
+					<posx>210</posx>
+					<posy>120</posy>
+					<width>24</width>
+					<height>48</height>
+					<label></label>
+					<texturefocus></texturefocus>
+					<texturenofocus></texturenofocus>
+					<ondown>11030</ondown>
+					<onup>10014</onup>
+					<onleft>11031</onleft>
+					<onright>11033</onright>
+				</control>
+				<control type="button" id="11033">
+					<description>Heart 2 Right Half (2/5)</description>
+					<posx>234</posx>
+					<posy>120</posy>
+					<width>24</width>
+					<height>48</height>
+					<label></label>
+					<texturefocus></texturefocus>
+					<texturenofocus></texturenofocus>
+					<ondown>11030</ondown>
+					<onup>10014</onup>
+					<onleft>11032</onleft>
+					<onright>11034</onright>
+				</control>
+				<!-- Heart 3 -->
+				<control type="image" id="12003">
+					<description>Heart 3</description>
+					<posx>276</posx>
+					<posy>120</posy>
+					<width>48</width>
+					<height>48</height>
+					<texture>heart_empty.png</texture>
+				</control>
+				<control type="button" id="11034">
+					<description>Heart 3 Left Half (2.5/5)</description>
+					<posx>276</posx>
+					<posy>120</posy>
+					<width>24</width>
+					<height>48</height>
+					<label></label>
+					<texturefocus></texturefocus>
+					<texturenofocus></texturenofocus>
+					<ondown>11030</ondown>
+					<onup>10014</onup>
+					<onleft>11033</onleft>
+					<onright>11035</onright>
+				</control>
+				<control type="button" id="11035">
+					<description>Heart 3 Right Half (3/5)</description>
+					<posx>300</posx>
+					<posy>120</posy>
+					<width>24</width>
+					<height>48</height>
+					<label></label>
+					<texturefocus></texturefocus>
+					<texturenofocus></texturenofocus>
+					<ondown>11030</ondown>
+					<onup>10014</onup>
+					<onleft>11034</onleft>
+					<onright>11036</onright>
+				</control>
+				<!-- Heart 4 -->
+				<control type="image" id="12004">
+					<description>Heart 4</description>
+					<posx>342</posx>
+					<posy>120</posy>
+					<width>48</width>
+					<height>48</height>
+					<texture>heart_empty.png</texture>
+				</control>
+				<control type="button" id="11036">
+					<description>Heart 4 Left Half (3.5/5)</description>
+					<posx>342</posx>
+					<posy>120</posy>
+					<width>24</width>
+					<height>48</height>
+					<label></label>
+					<texturefocus></texturefocus>
+					<texturenofocus></texturenofocus>
+					<ondown>11030</ondown>
+					<onup>10014</onup>
+					<onleft>11035</onleft>
+					<onright>11037</onright>
+				</control>
+				<control type="button" id="11037">
+					<description>Heart 4 Right Half (4/5)</description>
+					<posx>366</posx>
+					<posy>120</posy>
+					<width>24</width>
+					<height>48</height>
+					<label></label>
+					<texturefocus></texturefocus>
+					<texturenofocus></texturenofocus>
+					<ondown>11030</ondown>
+					<onup>10014</onup>
+					<onleft>11036</onleft>
+					<onright>11038</onright>
+				</control>
+				<!-- Heart 5 -->
+				<control type="image" id="12005">
+					<description>Heart 5</description>
+					<posx>408</posx>
+					<posy>120</posy>
+					<width>48</width>
+					<height>48</height>
+					<texture>heart_empty.png</texture>
+				</control>
+				<control type="button" id="11038">
+					<description>Heart 5 Left Half (4.5/5)</description>
+					<posx>408</posx>
+					<posy>120</posy>
+					<width>24</width>
+					<height>48</height>
+					<label></label>
+					<texturefocus></texturefocus>
+					<texturenofocus></texturenofocus>
+					<ondown>11030</ondown>
+					<onup>10014</onup>
+					<onleft>11037</onleft>
+					<onright>11039</onright>
+				</control>
+				<control type="button" id="11039">
+					<description>Heart 5 Right Half (5/5)</description>
+					<posx>432</posx>
+					<posy>120</posy>
+					<width>24</width>
+					<height>48</height>
+					<label></label>
+					<texturefocus></texturefocus>
+					<texturenofocus></texturenofocus>
+					<ondown>11030</ondown>
+					<onup>10014</onup>
+					<onleft>11038</onleft>
+					<onright>11039</onright>
+				</control>
+			</control>
+		</control>
+	</controls>
+</window>

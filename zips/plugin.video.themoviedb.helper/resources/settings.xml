@@ -761,6 +761,14 @@
                         <dependency type="visible" operator="!is" setting="trakt_token"></dependency>
                     </dependencies>
                 </setting>
+                <setting id="trakt_rate_after_watching" type="boolean" label="32613" help="">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                    <dependencies>
+                        <dependency type="visible" operator="!is" setting="trakt_token"></dependency>
+                    </dependencies>
+                </setting>
                 <setting id="mdblist_scrobbling" type="boolean" label="32402" help="">
                     <level>0</level>
                     <default>true</default>

@@ -2695,3 +2695,63 @@ msgstr "Modo rápido en widgets (sin reparto ni extras)"
 msgctxt "#32557"
 msgid "Skip cast, actor thumbnails, trailers, certifications and studios in lists/widgets for faster loading; full details still load on Details."
 msgstr "Omite actores, fotos de reparto, tráilers, certificaciones y estudios en listas/widgets para acelerar la carga; se cargan completos en Detalles."
+
+msgctxt "#32600"
+msgid "What Did You Think?"
+msgstr "¿Qué te pareció?"
+
+msgctxt "#32601"
+msgid "Weak Sauce :("
+msgstr "Lo peor :("
+
+msgctxt "#32602"
+msgid "Terrible"
+msgstr "Horrible"
+
+msgctxt "#32603"
+msgid "Bad"
+msgstr "Malo"
+
+msgctxt "#32604"
+msgid "Poor"
+msgstr "Pobre"
+
+msgctxt "#32605"
+msgid "Meh"
+msgstr "Ni fu, ni fa"
+
+msgctxt "#32606"
+msgid "Fair"
+msgstr "Justo"
+
+msgctxt "#32607"
+msgid "Good"
+msgstr "Bueno"
+
+msgctxt "#32608"
+msgid "Great"
+msgstr "Muy bueno"
+
+msgctxt "#32609"
+msgid "Superb"
+msgstr "Espectacular"
+
+msgctxt "#32610"
+msgid "Totally Ninja!"
+msgstr "¡Una pasada!"
+
+msgctxt "#32611"
+msgid "Trakt - Rating submitted successfully"
+msgstr "Trakt - Valoración enviada correctamente"
+
+msgctxt "#32612"
+msgid "Trakt - Problem submitting rating"
+msgstr "Trakt - Problemas enviando valoración"
+
+msgctxt "#32613"
+msgid "Rate on Trakt after watching"
+msgstr "Calificar en Trakt después de ver"
+
+msgctxt "#32614"
+msgid "Trakt - Already rated"
+msgstr "Trakt - Valorado anteriormente"
