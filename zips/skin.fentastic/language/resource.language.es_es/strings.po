@@ -471,12 +471,12 @@ msgid "Contributors"
 msgstr "Colaboradores"
 
 msgctxt "#31129"
-msgid "General settings applying to all areas of the skin."
-msgstr "Los ajustes generales aplican a todas las áreas del skin."
+msgid "General settings: Choose power button behaviour, enable specific menu items and set the backup directory"
+msgstr "Ajustes generales: elige el comportamiento del botón de encendido, activa elementos del menú y define la carpeta de copias"
 
 msgctxt "#31130"
-msgid "Main menu-related settings: Configure the home screen to your likings."
-msgstr "Ajustes relativos al menú principal: configure la pantalla principal a su gusto."
+msgid "Main menu-related settings: Configure the main menu and home screen"
+msgstr "Ajustes del menú principal: configura el menú principal y la pantalla de inicio"
 
 msgctxt "#31131"
 msgid "Choose skin fanart pack"
@@ -616,8 +616,8 @@ msgstr "Mostrar fondo fanart"
 
 #. Choose profile identifier
 msgctxt "#31164"
-msgid "Choose kind of profile identification"
-msgstr "Elegir el tipo de identificación de perfil"
+msgid "Choose profile identification to show in top bar"
+msgstr "Elegir identificación de perfil para mostrar en la barra superior"
 
 #. Label for the kind of profile identification
 msgctxt "#31165"
@@ -641,8 +641,8 @@ msgstr "Mostrar carteles en lugar de miniaturas para vídeos musicales"
 
 #. Description label for skin settings area
 msgctxt "#31169"
-msgid "Artwork related settings."
-msgstr "Ajustes relacionado con ilustraciones"
+msgid "Artwork related settings: Choose a home screen logo, set default background artwork and more"
+msgstr "Ajustes de gráficos: elige el logotipo de inicio, los fondos predeterminados y más"
 
 #. Label for OSD settings category
 msgctxt "#31170"

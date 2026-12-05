@@ -72,7 +72,7 @@
 				</control>
 				<!-- REMAKE MENUS & WIDGETS -->
 				<control type="button" id="624">
-					<label>Remake menus and widgets</label>
+					<label>Rehacer menús y widgets</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=remake_all_cpaths)</onclick>
 				</control>
@@ -111,25 +111,25 @@
 					<onclick>Skin.ToggleSetting(HomeMenuNoMoviesButton)</onclick>
 				</control>
 				<control type="button" id="6250">
-					<label>- Nombre / ruta del menú principal</label>
+					<label>   - Nombre / ruta del menú principal</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_main_menu_path&amp;cpath_setting=movie.main_menu)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoMoviesButton)</visible>
 				</control>
 				<control type="button" id="6251">
-					<label>- Icono del menú principal</label>
+					<label>   - Icono del menú principal</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_main_menu_icon&amp;cpath_setting=movie.main_menu_icon)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoMoviesButton) + Skin.HasSetting(NoIconMainMenu)</visible>
 				</control>
 				<control type="button" id="6252">
-					<label>- Configurar widgets</label>
+					<label>   - Configurar widgets</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_widgets&amp;cpath_setting=movie.widget)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoMoviesButton)</visible>
 				</control>
 				<control type="button" id="6253">
-					<label>- Configurar submenús</label>
+					<label>   - Configurar submenús</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_submenu&amp;cpath_setting=movie.submenu)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoMoviesButton)</visible>
@@ -154,25 +154,25 @@
 					<onclick>Skin.ToggleSetting(HomeMenuNoTVShowsButton)</onclick>
 				</control>
 				<control type="button" id="6260">
-					<label>- Nombre / ruta del menú principal</label>
+					<label>   - Nombre / ruta del menú principal</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_main_menu_path&amp;cpath_setting=tvshow.main_menu)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoTVShowsButton)</visible>
 				</control>
 				<control type="button" id="6261">
-					<label>- Icono del menú principal</label>
+					<label>   - Icono del menú principal</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_main_menu_icon&amp;cpath_setting=tvshow.main_menu_icon)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoTVShowsButton) + Skin.HasSetting(NoIconMainMenu)</visible>
 				</control>
 				<control type="button" id="6262">
-					<label>- Configurar widgets</label>
+					<label>   - Configurar widgets</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_widgets&amp;cpath_setting=tvshow.widget)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoTVShowsButton)</visible>
 				</control>
 				<control type="button" id="6263">
-					<label>- Configurar submenús</label>
+					<label>   - Configurar submenús</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_submenu&amp;cpath_setting=tvshow.submenu)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoTVShowsButton)</visible>
@@ -197,25 +197,25 @@
 					<onclick>Skin.ToggleSetting(HomeMenuNoCustom1Button)</onclick>
 				</control>
 				<control type="button" id="6270">
-					<label>- Nombre / ruta del menú principal</label>
+					<label>   - Nombre / ruta del menú principal</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_main_menu_path&amp;cpath_setting=custom1.main_menu)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom1Button)</visible>
 				</control>
 				<control type="button" id="6271">
-					<label>- Icono del menú principal</label>
+					<label>   - Icono del menú principal</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_main_menu_icon&amp;cpath_setting=custom1.main_menu_icon)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom1Button) + Skin.HasSetting(NoIconMainMenu)</visible>
 				</control>
 				<control type="button" id="6272">
-					<label>- Configurar widgets</label>
+					<label>   - Configurar widgets</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_widgets&amp;cpath_setting=custom1.widget)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom1Button)</visible>
 				</control>
 				<control type="button" id="6273">
-					<label>- Configurar submenús</label>
+					<label>   - Configurar submenús</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_submenu&amp;cpath_setting=custom1.submenu)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom1Button)</visible>
@@ -240,25 +240,25 @@
 					<onclick>Skin.ToggleSetting(HomeMenuNoCustom2Button)</onclick>
 				</control>
 				<control type="button" id="6280">
-					<label>- Nombre / ruta del menú principal</label>
+					<label>   - Nombre / ruta del menú principal</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_main_menu_path&amp;cpath_setting=custom2.main_menu)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom2Button)</visible>
 				</control>
 				<control type="button" id="6281">
-					<label>- Icono del menú principal</label>
+					<label>   - Icono del menú principal</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_main_menu_icon&amp;cpath_setting=custom2.main_menu_icon)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom2Button) + Skin.HasSetting(NoIconMainMenu)</visible>
 				</control>
 				<control type="button" id="6282">
-					<label>- Configurar widgets</label>
+					<label>   - Configurar widgets</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_widgets&amp;cpath_setting=custom2.widget)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom2Button)</visible>
 				</control>
 				<control type="button" id="6283">
-					<label>- Configurar submenús</label>
+					<label>   - Configurar submenús</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_submenu&amp;cpath_setting=custom2.submenu)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom2Button)</visible>
@@ -283,25 +283,25 @@
 					<onclick>Skin.ToggleSetting(HomeMenuNoCustom3Button)</onclick>
 				</control>
 				<control type="button" id="6290">
-					<label>- Nombre / ruta del menú principal</label>
+					<label>   - Nombre / ruta del menú principal</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_main_menu_path&amp;cpath_setting=custom3.main_menu)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom3Button)</visible>
 				</control>
 				<control type="button" id="6291">
-					<label>- Icono del menú principal</label>
+					<label>   - Icono del menú principal</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_main_menu_icon&amp;cpath_setting=custom3.main_menu_icon)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom3Button) + Skin.HasSetting(NoIconMainMenu)</visible>
 				</control>
 				<control type="button" id="6292">
-					<label>- Configurar widgets</label>
+					<label>   - Configurar widgets</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_widgets&amp;cpath_setting=custom3.widget)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom3Button)</visible>
 				</control>
 				<control type="button" id="6293">
-					<label>- Configurar submenús</label>
+					<label>   - Configurar submenús</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_submenu&amp;cpath_setting=custom3.submenu)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom3Button)</visible>
@@ -326,25 +326,25 @@
 					<onclick>Skin.ToggleSetting(HomeMenuNoCustom4Button)</onclick>
 				</control>
 				<control type="button" id="6300">
-					<label>- Nombre / ruta del menú principal</label>
+					<label>   - Nombre / ruta del menú principal</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_main_menu_path&amp;cpath_setting=custom4.main_menu)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom4Button)</visible>
 				</control>
 				<control type="button" id="6301">
-					<label>- Icono del menú principal</label>
+					<label>   - Icono del menú principal</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_main_menu_icon&amp;cpath_setting=custom4.main_menu_icon)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom4Button) + Skin.HasSetting(NoIconMainMenu)</visible>
 				</control>
 				<control type="button" id="6302">
-					<label>- Configurar widgets</label>
+					<label>   - Configurar widgets</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_widgets&amp;cpath_setting=custom4.widget)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom4Button)</visible>
 				</control>
 				<control type="button" id="6303">
-					<label>- Configurar submenús</label>
+					<label>   - Configurar submenús</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_submenu&amp;cpath_setting=custom4.submenu)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom4Button)</visible>
@@ -369,25 +369,25 @@
 					<onclick>Skin.ToggleSetting(HomeMenuNoCustom5Button)</onclick>
 				</control>
 				<control type="button" id="6310">
-					<label>- Nombre / ruta del menú principal</label>
+					<label>   - Nombre / ruta del menú principal</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_main_menu_path&amp;cpath_setting=custom5.main_menu)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom5Button)</visible>
 				</control>
 				<control type="button" id="6311">
-					<label>- Icono del menú principal</label>
+					<label>   - Icono del menú principal</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_main_menu_icon&amp;cpath_setting=custom5.main_menu_icon)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom5Button) + Skin.HasSetting(NoIconMainMenu)</visible>
 				</control>
 				<control type="button" id="6312">
-					<label>- Configurar widgets</label>
+					<label>   - Configurar widgets</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_widgets&amp;cpath_setting=custom5.widget)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom5Button)</visible>
 				</control>
 				<control type="button" id="6313">
-					<label>- Configurar submenús</label>
+					<label>   - Configurar submenús</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_submenu&amp;cpath_setting=custom5.submenu)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom5Button)</visible>
@@ -412,25 +412,25 @@
 					<onclick>Skin.ToggleSetting(HomeMenuNoCustom6Button)</onclick>
 				</control>
 				<control type="button" id="6320">
-					<label>- Nombre / ruta del menú principal</label>
+					<label>   - Nombre / ruta del menú principal</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_main_menu_path&amp;cpath_setting=custom6.main_menu)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom6Button)</visible>
 				</control>
 				<control type="button" id="6321">
-					<label>- Icono del menú principal</label>
+					<label>   - Icono del menú principal</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_main_menu_icon&amp;cpath_setting=custom6.main_menu_icon)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom6Button) + Skin.HasSetting(NoIconMainMenu)</visible>
 				</control>
 				<control type="button" id="6322">
-					<label>- Configurar widgets</label>
+					<label>   - Configurar widgets</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_widgets&amp;cpath_setting=custom6.widget)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom6Button)</visible>
 				</control>
 				<control type="button" id="6323">
-					<label>- Configurar submenús</label>
+					<label>   - Configurar submenús</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_submenu&amp;cpath_setting=custom6.submenu)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoCustom6Button)</visible>
@@ -455,49 +455,49 @@
 					<onclick>Skin.ToggleSetting(HomeMenuNoMusicButton)</onclick>
 				</control>
 				<control type="radiobutton" id="62720">
-					<label>- Categorías</label>
+					<label>   - Categorías</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeMusicNoCategories)</selected>
 					<onclick>Skin.ToggleSetting(HomeMusicNoCategories)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoMusicButton)</visible>
 				</control>
 				<control type="radiobutton" id="62721">
-					<label>- Álbumes reproducidos recientemente</label>
+					<label>   - Álbumes reproducidos recientemente</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeMusicNoRecentlyPlayedAlbums)</selected>
 					<onclick>Skin.ToggleSetting(HomeMusicNoRecentlyPlayedAlbums)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoMusicButton)</visible>
 				</control>
 				<control type="radiobutton" id="62722">
-					<label>- Álbumes añadidos recientemente</label>
+					<label>   - Álbumes añadidos recientemente</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeMusicNoRecentlyAddedAlbums)</selected>
 					<onclick>Skin.ToggleSetting(HomeMusicNoRecentlyAddedAlbums)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoMusicButton)</visible>
 				</control>
 				<control type="radiobutton" id="62723">
-					<label>- Álbumes aleatorios</label>
+					<label>   - Álbumes aleatorios</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeMusicNoRandomAlbums)</selected>
 					<onclick>Skin.ToggleSetting(HomeMusicNoRandomAlbums)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoMusicButton)</visible>
 				</control>
 				<control type="radiobutton" id="62724">
-					<label>- Artistas aleatorios</label>
+					<label>   - Artistas aleatorios</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeMusicNoRandomArtists)</selected>
 					<onclick>Skin.ToggleSetting(HomeMusicNoRandomArtists)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoMusicButton)</visible>
 				</control>
 				<control type="radiobutton" id="62725">
-					<label>- Álbumes sin reproducir</label>
+					<label>   - Álbumes sin reproducir</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeMusicNoUnplayedAlbums)</selected>
 					<onclick>Skin.ToggleSetting(HomeMusicNoUnplayedAlbums)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoMusicButton)</visible>
 				</control>
 				<control type="radiobutton" id="62726">
-					<label>- Álbumes más reproducidos</label>
+					<label>   - Álbumes más reproducidos</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeMusicNoMostPlayedAlbums)</selected>
 					<onclick>Skin.ToggleSetting(HomeMusicNoMostPlayedAlbums)</onclick>
@@ -511,35 +511,35 @@
 					<onclick>Skin.ToggleSetting(HomeMenuNoMusicVideoButton)</onclick>
 				</control>
 				<control type="radiobutton" id="61310">
-					<label>- Categorías</label>
+					<label>   - Categorías</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeMusicVideosNoCategories)</selected>
 					<onclick>Skin.ToggleSetting(HomeMusicVideosNoCategories)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoMusicVideoButton)</visible>
 				</control>
 				<control type="radiobutton" id="61311">
-					<label>- Vídeos musicales añadidos recientemente</label>
+					<label>   - Vídeos musicales añadidos recientemente</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeMusicVideosNoRecentlyAdded)</selected>
 					<onclick>Skin.ToggleSetting(HomeMusicVideosNoRecentlyAdded)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoMusicVideoButton)</visible>
 				</control>
 				<control type="radiobutton" id="61312">
-					<label>- Artistas aleatorios</label>
+					<label>   - Artistas aleatorios</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeMusicVideosNoRandomArtists)</selected>
 					<onclick>Skin.ToggleSetting(HomeMusicVideosNoRandomArtists)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoMusicVideoButton)</visible>
 				</control>
 				<control type="radiobutton" id="61313">
-					<label>- Vídeos musicales aleatorios</label>
+					<label>   - Vídeos musicales aleatorios</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeMusicVideosNoRandomVideos)</selected>
 					<onclick>Skin.ToggleSetting(HomeMusicVideosNoRandomVideos)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoMusicVideoButton)</visible>
 				</control>
 				<control type="radiobutton" id="61314">
-					<label>- Estudios</label>
+					<label>   - Estudios</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeMusicVideosNoStudios)</selected>
 					<onclick>Skin.ToggleSetting(HomeMusicVideosNoStudios)</onclick>
@@ -553,42 +553,42 @@
 					<onclick>Skin.ToggleSetting(HomeMenuNoTVButton)</onclick>
 				</control>
 				<control type="radiobutton" id="62820">
-					<label>- Categorías</label>
+					<label>   - Categorías</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeTVNoCategories)</selected>
 					<onclick>Skin.ToggleSetting(HomeTVNoCategories)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoTVButton)</visible>
 				</control>
 				<control type="radiobutton" id="62821">
-					<label>- Últimos canales vistos</label>
+					<label>   - Últimos canales vistos</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeTVNoLastPlayedChannels)</selected>
 					<onclick>Skin.ToggleSetting(HomeTVNoLastPlayedChannels)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoTVButton)</visible>
 				</control>
 				<control type="radiobutton" id="62822">
-					<label>- Grabaciones</label>
+					<label>   - Grabaciones</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeTVNoRecordings)</selected>
 					<onclick>Skin.ToggleSetting(HomeTVNoRecordings)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoTVButton)</visible>
 				</control>
 				<control type="radiobutton" id="62823">
-					<label>- Temporizadores</label>
+					<label>   - Temporizadores</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeTVNoTimers)</selected>
 					<onclick>Skin.ToggleSetting(HomeTVNoTimers)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoTVButton)</visible>
 				</control>
 				<control type="radiobutton" id="62824">
-					<label>- Guía</label>
+					<label>   - Guía</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeTVNoGuide)</selected>
 					<onclick>Skin.ToggleSetting(HomeTVNoGuide)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoTVButton)</visible>
 				</control>
 				<control type="radiobutton" id="62825">
-					<label>- Búsqueda</label>
+					<label>   - Búsqueda</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeTVNoSearch)</selected>
 					<onclick>Skin.ToggleSetting(HomeTVNoSearch)</onclick>
@@ -602,42 +602,42 @@
 					<onclick>Skin.ToggleSetting(HomeMenuNoRadioButton)</onclick>
 				</control>
 				<control type="radiobutton" id="61301">
-					<label>- Categorías</label>
+					<label>   - Categorías</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeRadioNoCategories)</selected>
 					<onclick>Skin.ToggleSetting(HomeRadioNoCategories)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoRadioButton)</visible>
 				</control>
 				<control type="radiobutton" id="61302">
-					<label>- Últimos canales vistos</label>
+					<label>   - Últimos canales vistos</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeRadioNoLastPlayedChannels)</selected>
 					<onclick>Skin.ToggleSetting(HomeRadioNoLastPlayedChannels)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoRadioButton)</visible>
 				</control>
 				<control type="radiobutton" id="61303">
-					<label>- Grabaciones</label>
+					<label>   - Grabaciones</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeRadioNoRecordings)</selected>
 					<onclick>Skin.ToggleSetting(HomeRadioNoRecordings)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoRadioButton)</visible>
 				</control>
 				<control type="radiobutton" id="61304">
-					<label>- Temporizadores</label>
+					<label>   - Temporizadores</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeRadioNoTimers)</selected>
 					<onclick>Skin.ToggleSetting(HomeRadioNoTimers)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoRadioButton)</visible>
 				</control>
 				<control type="radiobutton" id="61305">
-					<label>- Guía</label>
+					<label>   - Guía</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeRadioNoGuide)</selected>
 					<onclick>Skin.ToggleSetting(HomeRadioNoGuide)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoRadioButton)</visible>
 				</control>
 				<control type="radiobutton" id="61306">
-					<label>- Búsqueda</label>
+					<label>   - Búsqueda</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeRadioNoSearch)</selected>
 					<onclick>Skin.ToggleSetting(HomeRadioNoSearch)</onclick>
@@ -651,49 +651,49 @@
 					<onclick>Skin.ToggleSetting(HomeMenuNoProgramsButton)</onclick>
 				</control>
 				<control type="radiobutton" id="6140">
-					<label>- Categorías</label>
+					<label>   - Categorías</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeAddonsNoCategories)</selected>
 					<onclick>Skin.ToggleSetting(HomeAddonsNoCategories)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoProgramsButton)</visible>
 				</control>
 				<control type="radiobutton" id="6141">
-					<label>- Add-ons de vídeo</label>
+					<label>   - Add-ons de vídeo</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeAddonsNoVideoAddons)</selected>
 					<onclick>Skin.ToggleSetting(HomeAddonsNoVideoAddons)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoProgramsButton)</visible>
 				</control>
 				<control type="radiobutton" id="6142">
-					<label>- Add-ons de música</label>
+					<label>   - Add-ons de música</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeAddonsNoMusicAddons)</selected>
 					<onclick>Skin.ToggleSetting(HomeAddonsNoMusicAddons)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoProgramsButton)</visible>
 				</control>
 				<control type="radiobutton" id="6143">
-					<label>- Add-ons de juegos</label>
+					<label>   - Add-ons de juegos</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeAddonsNoGameAddons)</selected>
 					<onclick>Skin.ToggleSetting(HomeAddonsNoGameAddons)</onclick>
 					<visible>System.GetBool(gamesgeneral.enable) + !Skin.HasSetting(HomeMenuNoProgramsButton)</visible>
 				</control>
 				<control type="radiobutton" id="6144">
-					<label>- Add-ons de programas</label>
+					<label>   - Add-ons de programas</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeAddonsNoProgramAddons)</selected>
 					<onclick>Skin.ToggleSetting(HomeAddonsNoProgramAddons)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoProgramsButton)</visible>
 				</control>
 				<control type="radiobutton" id="6145">
-					<label>- Aplicaciones Android</label>
+					<label>   - Aplicaciones Android</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeAddonsNoAndroidApps)</selected>
 					<onclick>Skin.ToggleSetting(HomeAddonsNoAndroidApps)</onclick>
 					<visible>System.Platform.Android + !Skin.HasSetting(HomeMenuNoProgramsButton)</visible>
 				</control>
 				<control type="radiobutton" id="6146">
-					<label>- Add-ons de imágenes</label>
+					<label>   - Add-ons de imágenes</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeAddonsNoPictureAddons)</selected>
 					<onclick>Skin.ToggleSetting(HomeAddonsNoPictureAddons)</onclick>
@@ -714,21 +714,21 @@
 					<onclick>Skin.ToggleSetting(HomeMenuNoVideosButton)</onclick>
 				</control>
 				<control type="radiobutton" id="6161">
-					<label>- Biblioteca</label>
+					<label>   - Biblioteca</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeVideosNoLibrary)</selected>
 					<onclick>Skin.ToggleSetting(HomeVideosNoLibrary)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoVideosButton)</visible>
 				</control>
 				<control type="radiobutton" id="6162">
-					<label>- Fuentes</label>
+					<label>   - Fuentes</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeVideosNoSources)</selected>
 					<onclick>Skin.ToggleSetting(HomeVideosNoSources)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoVideosButton)</visible>
 				</control>
 				<control type="radiobutton" id="6163">
-					<label>- Listas de reproducción</label>
+					<label>   - Listas de reproducción</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeVideosNoPlaylists)</selected>
 					<onclick>Skin.ToggleSetting(HomeVideosNoPlaylists)</onclick>
@@ -757,14 +757,14 @@
 					<onclick>Skin.ToggleSetting(HomeMenuNoWeatherButton)</onclick>
 				</control>
 				<control type="radiobutton" id="6170">
-					<label>- Pronóstico diario</label>
+					<label>   - Pronóstico diario</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeWeatherNoDaily)</selected>
 					<onclick>Skin.ToggleSetting(HomeWeatherNoDaily)</onclick>
 					<visible>!Skin.HasSetting(HomeMenuNoWeatherButton)</visible>
 				</control>
 				<control type="radiobutton" id="6171">
-					<label>- Pronóstico por horas</label>
+					<label>   - Pronóstico por horas</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(HomeWeatherNoHourly)</selected>
 					<onclick>Skin.ToggleSetting(HomeWeatherNoHourly)</onclick>
@@ -790,21 +790,21 @@
 					<onclick>Skin.ToggleSetting(Enable.TopBarCustomMenu)</onclick>
 				</control>
 				<control type="button" id="63801">
-					<label>- Definir título</label>
+					<label>   - Definir título</label>
 					<label2>$INFO[Skin.String(TopBarCustomMenuLabel)]</label2>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=set_topbar_custom_menu_heading)</onclick>
 					<visible>Skin.HasSetting(Enable.TopBarCustomMenu)</visible>
 				</control>
 				<control type="button" id="63802">
-					<label>   - Set icon</label>
+					<label>   - Definir icono</label>
 					<label2>$INFO[Skin.String(TopBarCustomMenuIcon)]</label2>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_topbar_custom_menu_icon)</onclick>
 					<visible>Skin.HasSetting(Enable.TopBarCustomMenu)</visible>
 				</control>
 				<control type="button" id="63803">
-					<label>   - Set menu size</label>
+					<label>   - Tamaño del menú</label>
 					<label2>$VAR[TopBarCustomMenuSizeLabel]</label2>
 					<include>DefaultSettingButton</include>
 					<onfocus condition="String.IsEmpty(Skin.String(TopBarCustomMenuSize))">Skin.SetString(TopBarCustomMenuSize,3)</onfocus>
@@ -812,7 +812,7 @@
 					<visible>Skin.HasSetting(Enable.TopBarCustomMenu)</visible>
 				</control>
 				<control type="button" id="63804">
-					<label>   - Manage menu</label>
+					<label>   - Gestionar menú</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=manage_topbar_custom_menu)</onclick>
 					<visible>Skin.HasSetting(Enable.TopBarCustomMenu)</visible>
@@ -832,20 +832,20 @@
 				</control>
 				<!-- MAINTENANCE & TOOLS -->
 				<control type="radiobutton" id="63806">
-					<label>Enable Maintenance &amp; Tools Menu</label>
+					<label>Activar menú de mantenimiento y herramientas</label>
 					<include>DefaultSettingButton</include>
 					<selected>Skin.HasSetting(Enable.MaintenanceTools)</selected>
 					<onclick>Skin.ToggleSetting(Enable.MaintenanceTools)</onclick>
 				</control>
 				<control type="radiobutton" id="63808">
-					<label>- Gestor de cuentas</label>
+					<label>   - Gestor de cuentas</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(ToolsNoAccountManager)</selected>
 					<onclick>Skin.ToggleSetting(ToolsNoAccountManager)</onclick>
 					<visible>Skin.HasSetting(Enable.MaintenanceTools) + System.HasAddon(script.module.acctmgr)</visible>
 				</control>
 				<control type="radiobutton" id="63809">
-					<label>- Autorizar servicios</label>
+					<label>   - Autorizar servicios</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(ToolsNoAuthorizeServices)</selected>
 					<onclick>Skin.ToggleSetting(ToolsNoAuthorizeServices)</onclick>
@@ -894,35 +894,35 @@
 					<visible>Skin.HasSetting(Enable.MaintenanceTools) + [System.HasAddon(plugin.video.umbrella) | System.HasAddon(plugin.video.pov) | System.HasAddon(plugin.video.redlight) | System.HasAddon(script.module.resolveurl)] + !Skin.HasSetting(ToolsNoAuthorizeServices)</visible>
 				</control>
 				<control type="radiobutton" id="63816">
-					<label>- Clave API MDbList de la skin</label>
+					<label>      - Clave API MDbList de la skin</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(AuthNoSkinMDBList)</selected>
 					<onclick>Skin.ToggleSetting(AuthNoSkinMDBList)</onclick>
 					<visible>Skin.HasSetting(Enable.MaintenanceTools) + !Skin.HasSetting(ToolsNoAuthorizeServices)</visible>
 				</control>
 				<control type="radiobutton" id="63817">
-					<label>- Clave API MDbList de TMDbH</label>
+					<label>      - Clave API MDbList de TMDbH</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(AuthNoTMDBHMDBList)</selected>
 					<onclick>Skin.ToggleSetting(AuthNoTMDBHMDBList)</onclick>
 					<visible>Skin.HasSetting(Enable.MaintenanceTools) + !Skin.HasSetting(ToolsNoAuthorizeServices) + System.HasAddon(plugin.video.themoviedb.helper)</visible>
 				</control>
 				<control type="radiobutton" id="63818">
-					<label>- Iniciar sesión en YouTube</label>
+					<label>      - Iniciar sesión en YouTube</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(AuthNoYouTube)</selected>
 					<onclick>Skin.ToggleSetting(AuthNoYouTube)</onclick>
 					<visible>Skin.HasSetting(Enable.MaintenanceTools) + !Skin.HasSetting(ToolsNoAuthorizeServices) + System.HasAddon(plugin.video.youtube)</visible>
 				</control>
 				<control type="radiobutton" id="63819">
-					<label>- Mantenimiento</label>
+					<label>   - Mantenimiento</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(ToolsNoMaintenance)</selected>
 					<onclick>Skin.ToggleSetting(ToolsNoMaintenance)</onclick>
 					<visible>Skin.HasSetting(Enable.MaintenanceTools)</visible>
 				</control>
 				<control type="radiobutton" id="63820">
-					<label>- Configuraciones personalizadas</label>
+					<label>   - Configuraciones personalizadas</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(ToolsNoCustomConfigs)</selected>
 					<onclick>Skin.ToggleSetting(ToolsNoCustomConfigs)</onclick>
@@ -937,14 +937,14 @@
 					<visible>Skin.HasSetting(Enable.MaintenanceTools) + [System.HasAddon(plugin.video.themoviedb.helper) | System.HasAddon(plugin.video.fenlight) | System.HasAddon(plugin.video.umbrella) | System.HasAddon(plugin.video.pov) | System.HasAddon(plugin.video.gears) | System.HasAddon(plugin.video.redlight)]</visible>
 				</control>
 				<control type="radiobutton" id="63822">
-					<label>- Copia de seguridad y restauración</label>
+					<label>   - Copia de seguridad y restauración</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(ToolsNoBackupRestore)</selected>
 					<onclick>Skin.ToggleSetting(ToolsNoBackupRestore)</onclick>
 					<visible>Skin.HasSetting(Enable.MaintenanceTools)</visible>
 				</control>
 				<control type="radiobutton" id="63823">
-					<label>- Configuración de caché de vídeo</label>
+					<label>   - Configuración de caché de vídeo</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(ToolsNoVideoCacheConfig)</selected>
 					<onclick>Skin.ToggleSetting(ToolsNoVideoCacheConfig)</onclick>
@@ -964,7 +964,7 @@
 				</control>
 				<!-- SHOW FAVOURITES TOP BAR -->
 				<control type="radiobutton" id="63825">
-					<label>Show favourites in top bar</label>
+					<label>Mostrar favoritos en la barra superior</label>
 					<include>DefaultSettingButton</include>
 					<selected>Skin.HasSetting(Enable.Favourites)</selected>
 					<onclick>Skin.ToggleSetting(Enable.Favourites)</onclick>
@@ -1005,21 +1005,21 @@
 				<visible>Container(9000).HasFocus(3)</visible>
 				<!-- WIDGET ITEM LIMIT -->
 				<control type="button" id="63710">
-					<label>Set widget limit[TABS]4[/TABS](Default=20)</label>
+					<label>Límite de widgets[TABS]4[/TABS](Predet.=20)</label>
 					<label2>$INFO[Skin.String(WidgetItemLimit)]</label2>
 					<include>DefaultSettingButton</include>
 					<onclick>Skin.SetNumeric(WidgetItemLimit)</onclick>
 				</control>
 				<!-- CATEGORY ITEM LIMIT -->
 				<control type="button" id="63711">
-					<label>Set category widget limit[TABS]2[/TABS](Default=20)</label>
+					<label>Límite de widgets de categoría[TABS]2[/TABS](Predet.=20)</label>
 					<label2>$INFO[Skin.String(CategoryWidgetItemLimit)]</label2>
 					<include>DefaultSettingButton</include>
 					<onclick>Skin.SetNumeric(CategoryWidgetItemLimit)</onclick>
 				</control>
 				<!-- STACKED WIDGET ITEM LIMIT -->
 				<control type="button" id="63712">
-					<label>Set stacked widget limit[TABS]2[/TABS](Default=20)</label>
+					<label>Límite de widgets apilados[TABS]2[/TABS](Predet.=20)</label>
 					<label2>$INFO[Skin.String(StackedWidgetItemLimit)]</label2>
 					<include>DefaultSettingButton</include>
 					<onclick>Skin.SetNumeric(StackedWidgetItemLimit)</onclick>
@@ -1038,7 +1038,7 @@
 				</control>
 				<!-- CATEGORY ICONS -->
 				<control type="radiobutton" id="63715">
-					<label>Disable category icons</label>
+					<label>Desactivar iconos de categoría</label>
 					<include>DefaultSettingButton</include>
 					<selected>Skin.HasSetting(NoIconSilhouettes)</selected>
 					<onclick>Skin.ToggleSetting(NoIconSilhouettes)</onclick>
@@ -1068,14 +1068,14 @@
 				</control>
 				<!-- STACKED WIDGET DELAY -->
 				<control type="button" id="63718">
-					<label>Set stacked widget load delay in milliseconds (1000ms = 1 second)</label>
+					<label>Retardo de carga de widgets apilados en ms (1000ms = 1s)</label>
 					<label2>$INFO[Skin.String(category_widget_delay),, milliseconds]</label2>
 					<include>DefaultSettingButton</include>
 					<onclick>Skin.SetNumeric(category_widget_delay)</onclick>
 				</control>
 				<!-- STACKED WIDGET COUNTDOWN TIMER -->
 				<control type="radiobutton" id="63719">
-					<label>Show countdown timer for stacked widget load delay</label>
+					<label>Mostrar cuenta atrás de carga en widgets apilados</label>
 					<include>DefaultSettingButton</include>
 					<selected>Skin.HasSetting(category_widget_display_delay)</selected>
 					<onclick>Skin.ToggleSetting(category_widget_display_delay)</onclick>
@@ -1102,7 +1102,7 @@
 				</control>
 				<!-- SKIN SETTINGS -->
 				<control type="radiobutton" id="63721">
-					<label>   - Skin settings</label>
+					<label>   - Ajustes de skin</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(PowerMenuNoSettings)</selected>
 					<onclick>Skin.ToggleSetting(PowerMenuNoSettings)</onclick>
@@ -1110,7 +1110,7 @@
 				</control>
 				<!-- TOGGLE DEBUGGING -->
 				<control type="radiobutton" id="63722">
-					<label>- Activar/desactivar depuración</label>
+					<label>   - Activar/desactivar depuración</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(PowerMenuNoDebugging)</selected>
 					<onclick>Skin.ToggleSetting(PowerMenuNoDebugging)</onclick>
@@ -1118,7 +1118,7 @@
 				</control>
 				<!-- SYSTEM INFORMATION -->
 				<control type="radiobutton" id="63723">
-					<label>- Información del sistema</label>
+					<label>   - Información del sistema</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(PowerMenuNoSystemInfo)</selected>
 					<onclick>Skin.ToggleSetting(PowerMenuNoSystemInfo)</onclick>
@@ -1126,7 +1126,7 @@
 				</control>
 				<!-- QUIT -->
 				<control type="radiobutton" id="63724">
-					<label>- Salir</label>
+					<label>   - Salir</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(PowerMenuNoQuit)</selected>
 					<onclick>Skin.ToggleSetting(PowerMenuNoQuit)</onclick>
@@ -1134,7 +1134,7 @@
 				</control>
 				<!-- POWER OFF SYSTEM -->
 				<control type="radiobutton" id="63725">
-					<label>- Apagar sistema</label>
+					<label>   - Apagar sistema</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(PowerMenuNoPowerOff)</selected>
 					<onclick>Skin.ToggleSetting(PowerMenuNoPowerOff)</onclick>
@@ -1142,7 +1142,7 @@
 				</control>
 				<!-- CUSTOM SHUTDOWN TIMER -->
 				<control type="radiobutton" id="63726">
-					<label>- Temporizador de apagado</label>
+					<label>   - Temporizador de apagado</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(PowerMenuNoShutdownTimer)</selected>
 					<onclick>Skin.ToggleSetting(PowerMenuNoShutdownTimer)</onclick>
@@ -1150,7 +1150,7 @@
 				</control>
 				<!-- SUSPEND -->
 				<control type="radiobutton" id="63727">
-					<label>- Suspender</label>
+					<label>   - Suspender</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(PowerMenuNoSuspend)</selected>
 					<onclick>Skin.ToggleSetting(PowerMenuNoSuspend)</onclick>
@@ -1158,7 +1158,7 @@
 				</control>
 				<!-- HIBERNATE -->
 				<control type="radiobutton" id="63728">
-					<label>- Hibernar</label>
+					<label>   - Hibernar</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(PowerMenuNoHibernate)</selected>
 					<onclick>Skin.ToggleSetting(PowerMenuNoHibernate)</onclick>
@@ -1166,7 +1166,7 @@
 				</control>
 				<!-- REBOOT -->
 				<control type="radiobutton" id="63729">
-					<label>- Reiniciar</label>
+					<label>   - Reiniciar</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(PowerMenuNoReboot)</selected>
 					<onclick>Skin.ToggleSetting(PowerMenuNoReboot)</onclick>
@@ -1174,7 +1174,7 @@
 				</control>
 				<!-- LOG OFF -->
 				<control type="radiobutton" id="63730">
-					<label>- Cerrar sesión</label>
+					<label>   - Cerrar sesión</label>
 					<include>DefaultSettingButton</include>
 					<selected>!Skin.HasSetting(PowerMenuNoLogoff)</selected>
 					<onclick>Skin.ToggleSetting(PowerMenuNoLogoff)</onclick>
@@ -1194,14 +1194,14 @@
 				</control>
 				<!-- SET BACKUP DIRECTORY -->
 				<control type="button" id="63733">
-					<label>Set backup directory</label>
+					<label>Definir carpeta de copias de seguridad</label>
 					<label2>$INFO[Skin.String(backup_directory)]</label2>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=set_backup_directory)</onclick>
 				</control>
 				<!-- RESET BACKUP DIRECTORY -->
 				<control type="button" id="63734">
-					<label>Reset backup directory</label>
+					<label>Restablecer carpeta de copias de seguridad</label>
 					<include>DefaultSettingButton</include>
 					<onclick>Skin.SetString(backup_directory,special://home/backups/FENtastic_Plus/)</onclick>
 					<onclick>Notification(FENtastic Plus,Backup directory reset to default,3000)</onclick>
@@ -1220,7 +1220,7 @@
 				</control>
 				<!-- ENABLE/DISABLE KODI SPLASH -->
 				<control type="radiobutton" id="63736">
-					<label>Disable kodi splash</label>
+					<label>Desactivar pantalla de inicio de Kodi</label>
 					<include>DefaultSettingButton</include>
 					<!-- Selected = Splash Disabled -->
 					<selected>Skin.HasSetting(NoSplash)</selected>
@@ -1259,21 +1259,21 @@
 					<visible>!Skin.HasSetting(HomeNoSearchButton)</visible>
 				</control>
 				<control type="button" id="64702">
-					<label>Home search button behavior</label>
+					<label>Comportamiento del botón de búsqueda</label>
 					<label2>$VAR[SearchBehaviorLabelVar]</label2>
 					<include>DefaultSettingButton</include>
 					<onclick>$VAR[SearchBehaviorToggleVar]</onclick>
 					<visible>!Skin.HasSetting(HomeNoSearchButton)</visible>
 				</control>
 				<control type="radiobutton" id="64703">
-					<label>   - Movies</label>
+					<label>   - Películas</label>
 					<include>DefaultSettingButton</include>
 					<onclick>Skin.ToggleSetting(HideMovieResults)</onclick>
 					<selected>!Skin.HasSetting(HideMovieResults)</selected>
 					<visible>!Skin.HasSetting(HomeNoSearchButton) + !Skin.HasSetting(NoSearchResultsWindow)</visible>
 				</control>
 				<control type="radiobutton" id="64704">
-					<label>- Series</label>
+					<label>   - Series</label>
 					<include>DefaultSettingButton</include>
 					<onclick>Skin.ToggleSetting(HideTVShowResults)</onclick>
 					<selected>!Skin.HasSetting(HideTVShowResults)</selected>
@@ -1287,21 +1287,21 @@
 					<visible>!Skin.HasSetting(HomeNoSearchButton) + !Skin.HasSetting(NoSearchResultsWindow) + [String.IsEqual(Skin.String(current_search_provider),1) | String.IsEqual(Skin.String(current_search_provider),4) | String.IsEqual(Skin.String(current_search_provider),5)]</visible>
 				</control>
 				<control type="radiobutton" id="64706">
-					<label>- Colecciones</label>
+					<label>   - Colecciones</label>
 					<include>DefaultSettingButton</include>
 					<onclick>Skin.ToggleSetting(HideCollectionsResults)</onclick>
 					<selected>!Skin.HasSetting(HideCollectionsResults)</selected>
 					<visible>!Skin.HasSetting(HomeNoSearchButton) + !Skin.HasSetting(NoSearchResultsWindow) + [String.IsEqual(Skin.String(current_search_provider),0) | String.IsEqual(Skin.String(current_search_provider),3)]</visible>
 				</control>
 				<control type="radiobutton" id="64707">
-					<label>- Palabras clave</label>
+					<label>   - Palabras clave</label>
 					<include>DefaultSettingButton</include>
 					<onclick>Skin.ToggleSetting(HideKeywordResults)</onclick>
 					<selected>!Skin.HasSetting(HideKeywordResults)</selected>
 					<visible>!Skin.HasSetting(HomeNoSearchButton) + !Skin.HasSetting(NoSearchResultsWindow) + String.IsEqual(Skin.String(current_search_provider),0)</visible>
 				</control>
 				<control type="radiobutton" id="64708">
-					<label>- Listas Trakt</label>
+					<label>   - Listas Trakt</label>
 					<include>DefaultSettingButton</include>
 					<onclick>Skin.ToggleSetting(HideTraktResults)</onclick>
 					<selected>!Skin.HasSetting(HideTraktResults)</selected>
@@ -1309,21 +1309,21 @@
 				</control>
 				<!-- TRAKT LISTS - TMDBH ONLY -->
 				<control type="radiobutton" id="64709">
-					<label>- Listas Trakt    (Autoriza Trakt para usar esta función)</label>
+					<label>   - Listas Trakt    (Autoriza Trakt para usar esta función)</label>
 					<include>DefaultSettingButton</include>
 					<onclick>Skin.ToggleSetting(HideTMDBHTraktResults)</onclick>
 					<selected>!Skin.HasSetting(HideTMDBHTraktResults)</selected>
 					<visible>!Skin.HasSetting(HomeNoSearchButton) + !Skin.HasSetting(NoSearchResultsWindow) + String.IsEqual(Skin.String(current_search_provider),0)</visible>
 				</control>
 				<control type="radiobutton" id="64710">
-					<label>- Listas Trakt (Películas)</label>
+					<label>   - Listas Trakt (Películas)</label>
 					<include>DefaultSettingButton</include>
 					<onclick>Skin.ToggleSetting(HideUmbrellaTraktMovieResults)</onclick>
 					<selected>!Skin.HasSetting(HideUmbrellaTraktMovieResults)</selected>
 					<visible>!Skin.HasSetting(HomeNoSearchButton) + !Skin.HasSetting(NoSearchResultsWindow) + String.IsEqual(Skin.String(current_search_provider),2)</visible>
 				</control>
 				<control type="radiobutton" id="64711">
-					<label>- Listas Trakt (Series)</label>
+					<label>   - Listas Trakt (Series)</label>
 					<include>DefaultSettingButton</include>
 					<onclick>Skin.ToggleSetting(HideUmbrellaTraktTVResults)</onclick>
 					<selected>!Skin.HasSetting(HideUmbrellaTraktTVResults)</selected>
@@ -1344,7 +1344,7 @@
 				</control>
 				<!-- SEARCH HISTORY LIMIT -->
 				<control type="button" id="64713">
-					<label>Number of search history items to display</label>
+					<label>Número de elementos del historial de búsqueda</label>
 					<label2>$INFO[Skin.String(searchhistory.limit)]</label2>
 					<include>DefaultSettingButton</include>
 					<onfocus condition="String.IsEmpty(Skin.String(searchhistory.limit))">Skin.SetString(searchhistory.limit,5)</onfocus>
@@ -1355,7 +1355,7 @@
 					<visible>!Skin.HasSetting(HomeNoSearchButton) + !Skin.HasSetting(NoSearchResultsWindow)</visible>
 				</control>
 				<control type="button" id="64714">
-					<label>Clear search history</label>
+					<label>Borrar historial de búsqueda</label>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=remove_all_spaths)</onclick>
 					<visible>!Skin.HasSetting(HomeNoSearchButton) + !Skin.HasSetting(NoSearchResultsWindow)</visible>
@@ -1374,7 +1374,7 @@
 					<visible>!Skin.HasSetting(HomeNoSearchButton)</visible>
 				</control>
 				<control type="radiobutton" id="64716">
-					<label>Show search window help text</label>
+					<label>Mostrar texto de ayuda en búsqueda</label>
 					<include>DefaultSettingButton</include>
 					<selected>Skin.HasSetting(show_search_help)</selected>
 					<onclick>Skin.ToggleSetting(show_search_help)</onclick>
@@ -1400,7 +1400,7 @@
 					<onclick>RunScript(script.fentastic.helper, mode=set_api_key)</onclick>
 				</control>
 				<control type="radiobutton" id="64801">
-					<label>Enable one-click trailers (long press play/pause button or 't' key on keyboard)</label>
+					<label>Activar tráileres en un clic (mantener play/pausa o tecla 't')</label>
 					<include>DefaultSettingButton</include>
 					<onclick>Skin.ToggleSetting(Enable.OneClickTrailers)</onclick>
 					<selected>Skin.HasSetting(Enable.OneClickTrailers)</selected>
@@ -1532,7 +1532,7 @@
 				</control>
 				<!-- FULLSCREEN WIDGETS -->
 				<control type="radiobutton" id="707">
-					<label>Hide main menu when widgets are focused</label>
+					<label>Ocultar menú principal al enfocar widgets</label>
 					<include>DefaultSettingButton</include>
 					<selected>Skin.HasSetting(Enable.FullscreenWidgets)</selected>
 					<onclick>Skin.ToggleSetting(Enable.FullscreenWidgets)</onclick>
@@ -1585,7 +1585,7 @@
 				</control>
 				<!-- STUDIO LOGOS -->
 				<control type="radiobutton" id="713">
-					<label>Disable color studio logos</label>
+					<label>Desactivar logotipos de estudios a color</label>
 					<include>DefaultSettingButton</include>
 					<onclick condition="!System.HasAddon(resource.images.studios.coloured)">InstallAddon(resource.images.studios.coloured)</onclick>
 					<onclick>Skin.ToggleSetting(Disable.ColorStudio)</onclick>
@@ -1615,14 +1615,14 @@
 				<ondown>600</ondown>
 				<visible>Container(9000).HasFocus(6)</visible>
 				<control type="button" id="6052">
-					<label>Choose home screen logo</label>
+					<label>Elegir logotipo de pantalla de inicio</label>
 					<label2>$INFO[Skin.String(CustomLogo)]</label2>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper, mode=set_image_logo)</onclick>
 					<visible>!Skin.HasSetting(CinemaLookFeel)</visible>
 				</control>
 				<control type="button" id="6053">
-					<label>   - Restore default logo</label>
+					<label>   - Restablecer logotipo predeterminado</label>
 					<include>DefaultSettingButton</include>
 					<onclick condition="!Skin.HasSetting(ClassicFENtastic)">Skin.SetString(CustomLogo,special://skin/extras/logos/fentastic.png)</onclick>
 					<onclick condition="Skin.HasSetting(ClassicFENtastic)">Skin.SetString(CustomLogo,special://skin/extras/logos/kodi_logo.png)</onclick>
@@ -1642,13 +1642,13 @@
 					<visible>!Skin.HasSetting(CinemaLookFeel)</visible>
 				</control>
 				<control type="button" id="6055">
-					<label>Choose home screen background</label>
+					<label>Elegir fondo de pantalla de inicio</label>
 					<label2>$INFO[Skin.String(HomeCustomBackground)]</label2>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper, mode=set_image&amp;target=home)</onclick>
 				</control>
 				<control type="button" id="6056">
-					<label>   - Restore default background</label>
+					<label>   - Restablecer fondo predeterminado</label>
 					<include>DefaultSettingButton</include>
 					<onclick condition="Skin.HasSetting(EstuaryLookFeel)">Skin.SetString(HomeCustomBackground,special://skin/extras/backgrounds/estuary.jpg)</onclick>
 					<onclick condition="Skin.HasSetting(FENtasticHybrid)">Skin.SetString(HomeCustomBackground,special://skin/extras/backgrounds/pattern3.png)</onclick>
@@ -1657,7 +1657,7 @@
 					<visible>!String.IsEmpty(Skin.String(HomeCustomBackground))</visible>
 				</control>
 				<control type="button" id="6057">
-					<label>- Brillo del fondo</label>
+					<label>   - Brillo del fondo</label>
 					<label2>$INFO[Skin.String(DefaultHomeBackgroundBrightness)]</label2>
 					<include>DefaultSettingButton</include>
 					<onclick condition="String.IsEmpty(Skin.String(DefaultHomeBackgroundBrightness)) | String.IsEqual(Skin.String(DefaultHomeBackgroundBrightness),Low)">Skin.SetString(DefaultHomeBackgroundBrightness,Medium)</onclick>
@@ -1666,7 +1666,7 @@
 					<onclick condition="String.IsEqual(Skin.String(DefaultHomeBackgroundBrightness),Highest)">Skin.SetString(DefaultHomeBackgroundBrightness,Low)</onclick>
 				</control>
 				<control type="button" id="6058">
-					<label>   - Choose background color opacity</label>
+					<label>   - Opacidad del color de fondo</label>
 					<label2>$VAR[HomeBackgroundDiffuseBrightnessLabelVar]</label2>
 					<include>DefaultSettingButton</include>
 					<onclick condition="String.IsEmpty(Skin.String(DefaultHomeBackgroundDiffuseBrightness)) | String.IsEqual(Skin.String(DefaultHomeBackgroundDiffuseBrightness),Off)">Skin.SetString(DefaultHomeBackgroundDiffuseBrightness,10%)</onclick>
@@ -1694,13 +1694,13 @@
 					<enable>false</enable>
 				</control>
 				<control type="button" id="6060">
-					<label>Choose skin background</label>
+					<label>Elegir fondo de la skin</label>
 					<label2>$INFO[Skin.String(CustomBackground)]</label2>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper, mode=set_image&amp;target=other)</onclick>
 				</control>
 				<control type="button" id="6061">
-					<label>   - Restore default background</label>
+					<label>   - Restablecer fondo predeterminado</label>
 					<include>DefaultSettingButton</include>
 					<onclick condition="Skin.HasSetting(EstuaryLookFeel)">Skin.SetString(CustomBackground,special://skin/extras/backgrounds/estuary.jpg)</onclick>
 					<onclick condition="Skin.HasSetting(FENtasticHybrid)">Skin.SetString(CustomBackground,special://skin/extras/backgrounds/pattern3.png)</onclick>
@@ -1709,7 +1709,7 @@
 					<visible>!String.IsEmpty(Skin.String(CustomBackground))</visible>
 				</control>
 				<control type="button" id="6062">
-					<label>- Brillo del fondo</label>
+					<label>   - Brillo del fondo</label>
 					<label2>$INFO[Skin.String(DefaultBackgroundBrightness)]</label2>
 					<include>DefaultSettingButton</include>
 					<onclick condition="String.IsEmpty(Skin.String(DefaultBackgroundBrightness)) | String.IsEqual(Skin.String(DefaultBackgroundBrightness),Low)">Skin.SetString(DefaultBackgroundBrightness,Medium)</onclick>
@@ -1718,7 +1718,7 @@
 					<onclick condition="String.IsEqual(Skin.String(DefaultBackgroundBrightness),Highest)">Skin.SetString(DefaultBackgroundBrightness,Low)</onclick>
 				</control>
 				<control type="button" id="6063">
-					<label>   - Choose background color opacity</label>
+					<label>   - Opacidad del color de fondo</label>
 					<label2>$VAR[BackgroundDiffuseBrightnessLabelVar]</label2>
 					<include>DefaultSettingButton</include>
 					<onclick condition="String.IsEmpty(Skin.String(DefaultBackgroundDiffuseBrightness)) | String.IsEqual(Skin.String(DefaultBackgroundDiffuseBrightness),Off)">Skin.SetString(DefaultBackgroundDiffuseBrightness,10%)</onclick>
@@ -1758,7 +1758,7 @@
 					<selected>!Skin.HasSetting(no_fanart)</selected>
 				</control>
 				<control type="button" id="6066">
-					<label>- Brillo del fanart</label>
+					<label>   - Brillo del fanart</label>
 					<label2>$INFO[Skin.String(DefaultFanartBrightness)]</label2>
 					<include>DefaultSettingButton</include>
 					<onclick condition="String.IsEqual(Skin.String(DefaultFanartBrightness),Lowest)">Skin.SetString(DefaultFanartBrightness,Low)</onclick>
@@ -1770,7 +1770,7 @@
 				</control>
 				<!-- WIDGET FANART -->
 				<control type="radiobutton" id="6067">
-					<label>Enable widget fanart</label>
+					<label>Activar fanart en widgets</label>
 					<include>DefaultSettingButton</include>
 					<visible>!Skin.HasSetting(no_fanart)</visible>
 					<onclick condition="!Skin.HasSetting(no_fanart)">Skin.Reset(ShowRainDrops)</onclick>
@@ -1833,7 +1833,7 @@
 				</control>
 				<!-- RAIN DROPS -->
 				<control type="radiobutton" id="6074">
-					<label>Show raindrop background</label>
+					<label>Mostrar fondo de gotas de lluvia</label>
 					<include>DefaultSettingButton</include>
 					<onclick condition="Skin.HasSetting(ShowRainDrops)">Skin.Reset(no_fanart)</onclick>
 					<onclick condition="Skin.HasSetting(ShowRainDrops)">Skin.Reset(ShowRainDrops)</onclick>
@@ -1845,7 +1845,7 @@
 					<selected>Skin.HasSetting(ShowRainDrops)</selected>
 				</control>
 				<control type="button" id="6075">
-					<label>- Brillo de las gotas de lluvia</label>
+					<label>   - Brillo de las gotas de lluvia</label>
 					<label2>$INFO[Skin.String(DefaultRainDropBrightness)]</label2>
 					<include>DefaultSettingButton</include>
 					<onclick condition="String.IsEqual(Skin.String(DefaultRainDropBrightness),Low)">Skin.SetString(DefaultRainDropBrightness,Medium)</onclick>
@@ -1902,7 +1902,7 @@
 				<ondown>622</ondown>
 				<visible>Container(9000).HasFocus(9)</visible>
 				<control type="radiobutton" id="6219">
-					<label>Use default Estuary video OSD</label>
+					<label>Usar OSD de vídeo predeterminado de Estuary</label>
 					<include>DefaultSettingButton</include>
 					<selected>Skin.HasSetting(StockEstuaryVideoOSD)</selected>
 					<onclick>Skin.ToggleSetting(StockEstuaryVideoOSD)</onclick>
@@ -1968,7 +1968,7 @@
 					<enable>!Skin.HasSetting(StockEstuaryVideoOSD)</enable>
 				</control>
 				<control type="button" id="6228">
-					<label>Subtitle button behavior</label>
+					<label>Comportamiento del botón de subtítulos</label>
 					<label2>$VAR[OSDSubtitleButtonModeVar]</label2>
 					<include>DefaultSettingButton</include>
 					<onclick>RunScript(script.fentastic.helper,mode=osd_subtitle_button_select)</onclick>
@@ -1989,7 +1989,7 @@
 				<visible>Container(9000).HasFocus(11)</visible>
 				<control type="button" id="6230">
 					<include>DefaultSettingButton</include>
-					<label>[B]CHANGELOG: $INFO[System.AddonTitle(skin.fentastic)][/B]</label>
+					<label>[B]REGISTRO DE CAMBIOS: $INFO[System.AddonTitle(skin.fentastic)][/B]</label>
 					<onclick>SetProperty(Changelog,True)</onclick>
 					<onclick>SetProperty(TextViewerHeader,[B]CHANGELOG: $INFO[System.AddonTitle(skin.fentastic)] v$INFO[System.AddonVersion(skin.fentastic)][/B],Home)</onclick>
 					<onclick>ActivateWindow(1119)</onclick>
