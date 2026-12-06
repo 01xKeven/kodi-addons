@@ -197,12 +197,10 @@ def _format_item_title(item, tmdb_type, tmdb_id, season, episode):
     return item.item_name or details.get('label') or ''
 
 
-def rate_after_watching(tmdb_type, tmdb_id, season=None, episode=None, trakt_api=None, imdb_id=None, tvdb_id=None, still_playing_check=None):
+def rate_after_watching(tmdb_type, tmdb_id, season=None, episode=None, trakt_api=None, imdb_id=None, tvdb_id=None):
     if not get_property('TraktIsAuth', is_type=float) or not get_setting('trakt_token', 'str'):
         return False
     if get_property('TraktRatingOpen'):
-        return False
-    if still_playing_check and still_playing_check():
         return False
 
     from tmdbhelper.lib.script.sync.trakt.rating import ItemRating
@@ -229,9 +227,6 @@ def rate_after_watching(tmdb_type, tmdb_id, season=None, episode=None, trakt_api
             Dialog().notification(f'{get_localized(32614)} ({existing_score:g}/5)', item_title, NOTIFICATION_INFO, 4000)
     except Exception as exc:
         kodi_log(f'SCROBBLER: [Trakt Rate] sync_value lookup failed: {exc}', 2)
-
-    if still_playing_check and still_playing_check():
-        return False
 
     get_property('TraktRatingOpen', set_property='1')
     gui = TraktRatingDialog(

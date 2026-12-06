@@ -237,7 +237,6 @@ class PlayerMonitor(Player, CommonMonitorFunctions):
         self.get_playingitem()
 
     def onPlayBackEnded(self):
-        seq = self._playback_seq
         self._playback_seq += 1
         self._hot_switch_state = None
         if self.scrobbler:
@@ -252,12 +251,11 @@ class PlayerMonitor(Player, CommonMonitorFunctions):
                     self.scrobbler.current_time = tot
                 elif last_t > 0:
                     self.scrobbler.update_time(self.scrobbler.tmdb_type, self.scrobbler.tmdb_id, last_t)
-        self.scrobbler_stop(playback_seq=seq)
+        self.scrobbler_stop(update=False)
         self.refresh_mdblist_watched()
         self.reset_properties()
 
     def onPlayBackStopped(self):
-        seq = self._playback_seq
         is_next_ep = get_condvisibility("String.IsEqual(Window(Home).Property(BridgeMulti.NextEpisodeSwitching),true)")
         if get_condvisibility("String.IsEqual(Window(Home).Property(BridgeMulti.HotSwitching),true)") and not is_next_ep:
             if self.scrobbler:
@@ -276,9 +274,9 @@ class PlayerMonitor(Player, CommonMonitorFunctions):
         if self.scrobbler:
             if not self.scrobbler.total_time and self._last_playback_total > 0:
                 self.scrobbler.total_time = self._last_playback_total
-            if not self.isPlayingVideo() and self._last_playback_time > 0:
+            if self._last_playback_time > 0:
                 self.scrobbler.update_time(self.scrobbler.tmdb_type, self.scrobbler.tmdb_id, self._last_playback_time)
-        self.scrobbler_stop(playback_seq=None if is_next_ep else seq, allow_over_next=is_next_ep)
+        self.scrobbler_stop(update=False)
         self.refresh_mdblist_watched()
         self.reset_properties()
 
@@ -348,11 +346,12 @@ class PlayerMonitor(Player, CommonMonitorFunctions):
         self.scrobbler_update()
         self.scrobbler.pause(self.tmdb_type, self.tmdb_id)
 
-    def scrobbler_stop(self, playback_seq=None, allow_over_next=False):
+    def scrobbler_stop(self, update=True):
         if not self.scrobbler:
             return
-        self.scrobbler_update()
-        if self.isPlayingVideo():
+        if update:
+            self.scrobbler_update()
+        if update and self.isPlayingVideo():
             ttype = self.tmdb_type or self.scrobbler.tmdb_type
             tid = self.tmdb_id or self.scrobbler.tmdb_id
         else:
@@ -360,16 +359,7 @@ class PlayerMonitor(Player, CommonMonitorFunctions):
             tid = self.scrobbler.tmdb_id
         if not self.scrobbler.total_time and self._last_playback_total > 0:
             self.scrobbler.total_time = self._last_playback_total
-        # Si ya inició otra reproducción (seq distinto), no abrir diálogo salvo cambio explícito a siguiente episodio
-        can_prompt_rating = True
-        if not allow_over_next and playback_seq is not None and (self._playback_seq - playback_seq) > 1:
-            can_prompt_rating = False
-        self.scrobbler.stop(
-            ttype,
-            tid,
-            allow_rating_prompt=can_prompt_rating,
-            still_playing_check=(lambda: self._playback_seq != (playback_seq + 1)) if (not allow_over_next and playback_seq is not None) else None,
-        )
+        self.scrobbler.stop(ttype, tid)
 
     def scrobbler_sync(self):
         if not self.scrobbler or not self.isPlayingVideo():
