@@ -283,7 +283,26 @@ def rate_after_watching(tmdb_type, tmdb_id, season=None, episode=None, trakt_api
             score = rating / 2.0
             Dialog().notification(f'{get_localized(32611)} ({score:g}/5)', item_title, NOTIFICATION_INFO, 4000)
         else:
-            Dialog().notification(get_localized(32612), item_title, NOTIFICATION_WARNING, 4000)
+            status = getattr(resp, 'status_code', None) if resp is not None else None
+            queued = False
+            if status is None or status >= 500 or status == 429:
+                try:
+                    from tmdbhelper.lib.monitor.trakt_outbox import enqueue_rating
+                    queued = enqueue_rating(
+                        tmdb_type=tmdb_type,
+                        tmdb_id=tmdb_id,
+                        rating=rating,
+                        season=season,
+                        episode=episode,
+                        label=item_title,
+                    )
+                except Exception:
+                    queued = False
+            if queued:
+                score = rating / 2.0
+                Dialog().notification(f'Trakt offline ({score:g}/5 pendiente)', item_title, NOTIFICATION_INFO, 4000)
+            else:
+                Dialog().notification(get_localized(32612), item_title, NOTIFICATION_WARNING, 4000)
 
     threading.Thread(target=_submit_rating, daemon=True).start()
     return True

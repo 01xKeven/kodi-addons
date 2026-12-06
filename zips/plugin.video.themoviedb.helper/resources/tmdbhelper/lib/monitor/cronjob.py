@@ -172,11 +172,22 @@ class CronJobMonitor(SafeThread):
         except Exception:
             pass
 
+    def _do_flush_trakt_outbox(self):
+        if self.update_monitor.abortRequested() or self.exit:
+            return
+        try:
+            from tmdbhelper.lib.monitor.trakt_outbox import has_pending, flush_outbox
+            if has_pending():
+                flush_outbox(trakt_api=self.trakt_api)
+        except Exception:
+            pass
+
     def run(self):
         # Allow Kodi Home & initial widgets to boot with zero CPU/SQLite/network contention
         if self.update_monitor.waitForAbort(4) or self.exit:
             return
         self._on_startup()
+        self._do_flush_trakt_outbox()
 
         elapsed = 0
         while not self.update_monitor.abortRequested() and not self.exit:
@@ -184,6 +195,7 @@ class CronJobMonitor(SafeThread):
                 break
             if self.update_monitor.abortRequested() or self.exit:
                 break
+            self._do_flush_trakt_outbox()
             self._do_refresh_last_activities_if_needed()
             elapsed += 30
             if elapsed >= self._poll_time:

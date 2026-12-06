@@ -177,6 +177,17 @@ class PlayerScrobbler():
                 method='json'
             )
             kodi_log(f'SCROBBLER: [TRAKT] [{method}] {self.content_id} -- {self.progress:.2f}%\n{self.trakt_scrobbler_item}\n{data}', 2)
+            if method == 'stop' and not data:
+                from tmdbhelper.lib.monitor.trakt_outbox import enqueue_stop
+                enqueue_stop(
+                    tmdb_type=self.tmdb_type,
+                    tmdb_id=self.tmdb_id,
+                    progress=self.progress,
+                    season=self.season,
+                    episode=self.episode,
+                    scrobble_item=self.trakt_scrobbler_item,
+                    content_id=self.content_id,
+                )
         if self.is_mdblist_authorized:
             self.mdblist_scrobbler_item['progress'] = try_int(self.progress)
             path = self.mdblist_api.get_request_url('scrobble', method)
