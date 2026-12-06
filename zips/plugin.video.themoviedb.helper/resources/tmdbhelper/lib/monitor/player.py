@@ -200,27 +200,80 @@ class PlayerMonitor(Player, CommonMonitorFunctions):
         self.property_prefix = 'Player'
         self._last_playback_time = 0
         self._last_playback_total = 0
+        self._playback_seq = 0
+        self._hot_switch_state = None
+        self._ticker_thread = None
         self.reset_properties()
 
+    def _start_playback_ticker(self, seq):
+        import threading
+
+        def _tick():
+            mon = Monitor()
+            while not mon.abortRequested() and self._playback_seq == seq:
+                if self.isPlayingVideo():
+                    self.scrobbler_update()
+                if mon.waitForAbort(1):
+                    break
+            del mon
+
+        self._ticker_thread = threading.Thread(target=_tick, daemon=True)
+        self._ticker_thread.start()
+
     def onAVStarted(self):
-        self._last_playback_time = 0
-        self._last_playback_total = 0
+        self._playback_seq += 1
+        seq = self._playback_seq
+        if not get_condvisibility("String.IsEqual(Window(Home).Property(BridgeMulti.HotSwitching),true)") and not self._hot_switch_state:
+            self._last_playback_time = 0
+            self._last_playback_total = 0
         self.get_playingitem()
+        self._start_playback_ticker(seq)
 
     def onAVChange(self):
         self.get_playingitem()
 
     def onPlayBackEnded(self):
-        if self.scrobbler and self.scrobbler.total_time:
-            self.scrobbler.current_time = self.scrobbler.total_time
-        self.scrobbler_stop()
+        seq = self._playback_seq
+        self._playback_seq += 1
+        self._hot_switch_state = None
+        if self.scrobbler:
+            if not self.scrobbler.total_time and self._last_playback_total > 0:
+                self.scrobbler.total_time = self._last_playback_total
+            tot = float(self.scrobbler.total_time or 0)
+            last_t = float(self._last_playback_time or 0)
+            if tot > 0:
+                # Solo promover EOF a 100% si el video realmente estaba en el tramo final (>=75%);
+                # evita falsos 100% cuando un corte de red cierra HLS a mitad de episodio.
+                if last_t >= (0.75 * tot):
+                    self.scrobbler.current_time = tot
+                elif last_t > 0:
+                    self.scrobbler.update_time(self.scrobbler.tmdb_type, self.scrobbler.tmdb_id, last_t)
+        self.scrobbler_stop(playback_seq=seq)
         self.refresh_mdblist_watched()
         self.reset_properties()
 
     def onPlayBackStopped(self):
-        if self.scrobbler and not self.isPlayingVideo() and self._last_playback_time > 0:
-            self.scrobbler.update_time(self.tmdb_type, self.tmdb_id, self._last_playback_time)
-        self.scrobbler_stop()
+        seq = self._playback_seq
+        if get_condvisibility("String.IsEqual(Window(Home).Property(BridgeMulti.HotSwitching),true)"):
+            if self.scrobbler:
+                self._hot_switch_state = {
+                    'content_id': self.scrobbler.content_id,
+                    'started': self.scrobbler.started,
+                    'syncing': self.scrobbler.syncing,
+                    'last_time': max(float(self._last_playback_time or 0), float(self.scrobbler.current_time or 0) if self.scrobbler.start_time else 0),
+                    'total_time': max(float(self._last_playback_total or 0), float(self.scrobbler.total_time or 0)),
+                }
+            self._playback_seq += 1
+            self.reset_properties()
+            return
+        self._playback_seq += 1
+        self._hot_switch_state = None
+        if self.scrobbler:
+            if not self.scrobbler.total_time and self._last_playback_total > 0:
+                self.scrobbler.total_time = self._last_playback_total
+            if not self.isPlayingVideo() and self._last_playback_time > 0:
+                self.scrobbler.update_time(self.scrobbler.tmdb_type, self.scrobbler.tmdb_id, self._last_playback_time)
+        self.scrobbler_stop(playback_seq=seq)
         self.refresh_mdblist_watched()
         self.reset_properties()
 
@@ -290,7 +343,7 @@ class PlayerMonitor(Player, CommonMonitorFunctions):
         self.scrobbler_update()
         self.scrobbler.pause(self.tmdb_type, self.tmdb_id)
 
-    def scrobbler_stop(self):
+    def scrobbler_stop(self, playback_seq=None):
         if not self.scrobbler:
             return
         self.scrobbler_update()
@@ -300,17 +353,30 @@ class PlayerMonitor(Player, CommonMonitorFunctions):
         else:
             ttype = self.scrobbler.tmdb_type
             tid = self.scrobbler.tmdb_id
-        self.scrobbler.stop(ttype, tid)
+        if not self.scrobbler.total_time and self._last_playback_total > 0:
+            self.scrobbler.total_time = self._last_playback_total
+        # Si ya inició otra reproducción (seq distinto), no abrir diálogo de calificación encima del nuevo episodio
+        can_prompt_rating = True
+        if playback_seq is not None and (self._playback_seq - playback_seq) > 1:
+            can_prompt_rating = False
+        self.scrobbler.stop(
+            ttype,
+            tid,
+            allow_rating_prompt=can_prompt_rating,
+            still_playing_check=(lambda: self._playback_seq != (playback_seq + 1)) if playback_seq is not None else self.isPlayingVideo,
+        )
 
     def scrobbler_sync(self):
         if not self.scrobbler or not self.isPlayingVideo():
             return
+        self.scrobbler_update()
         try:
-            if (self.getTime() / self.getTotalTime()) < 0.8:
+            tot = self.getTotalTime() or self.scrobbler.total_time or 0
+            cur = self.getTime() or 0
+            if not tot or (cur / tot) < 0.8:
                 return
         except ZeroDivisionError:
             return
-        self.scrobbler_update()
         self.scrobbler.sync(self.tmdb_type, self.tmdb_id)
 
     def scrobbler_update(self):
@@ -485,7 +551,32 @@ class PlayerMonitor(Player, CommonMonitorFunctions):
 
         # Update scrobbler
         self.scrobbler_stop()
-        self.scrobbler = PlayerScrobbler(total_time=self.getTotalTime(), trakt_api=self.trakt_api, mdblist_api=self.mdblist_api)
+        tot_time = 0
+        try:
+            tot_time = self.getTotalTime() or 0
+        except Exception:
+            tot_time = 0
+        if not tot_time and self._hot_switch_state:
+            tot_time = self._hot_switch_state.get('total_time', 0)
+        self.scrobbler = PlayerScrobbler(total_time=tot_time, trakt_api=self.trakt_api, mdblist_api=self.mdblist_api)
+        if self._hot_switch_state:
+            hs = self._hot_switch_state
+            self._hot_switch_state = None
+            self.scrobbler.ensure_ids(
+                tmdb_type=self.tmdb_type,
+                tmdb_id=self.tmdb_id,
+                season=self.season,
+                episode=self.episode,
+                imdb_id=self.imdb_id,
+            )
+            if hs.get('content_id') == self.scrobbler.content_id:
+                self.scrobbler.started = bool(hs.get('started'))
+                self.scrobbler.syncing = bool(hs.get('syncing'))
+                if hs.get('last_time'):
+                    self.scrobbler.current_time = hs['last_time']
+                    self._last_playback_time = hs['last_time']
+                if hs.get('total_time'):
+                    self._last_playback_total = hs['total_time']
 
         # Clear properties and store the last cleared item
         self.previous_item = self.current_item

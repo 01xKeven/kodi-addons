@@ -197,13 +197,13 @@ def _format_item_title(item, tmdb_type, tmdb_id, season, episode):
     return item.item_name or details.get('label') or ''
 
 
-def rate_after_watching(tmdb_type, tmdb_id, season=None, episode=None, trakt_api=None, imdb_id=None, tvdb_id=None):
+def rate_after_watching(tmdb_type, tmdb_id, season=None, episode=None, trakt_api=None, imdb_id=None, tvdb_id=None, still_playing_check=None):
     if not get_property('TraktIsAuth', is_type=float) or not get_setting('trakt_token', 'str'):
-        return
-    if trakt_api is not None and not getattr(trakt_api, 'is_authorized', False):
-        return
+        return False
     if get_property('TraktRatingOpen'):
-        return
+        return False
+    if still_playing_check and still_playing_check():
+        return False
 
     from tmdbhelper.lib.script.sync.trakt.rating import ItemRating
 
@@ -214,7 +214,7 @@ def rate_after_watching(tmdb_type, tmdb_id, season=None, episode=None, trakt_api
         episode=episode or None,
     )
     if not item.is_allowed_type:
-        return
+        return False
 
     item_title = _format_item_title(item, tmdb_type, tmdb_id, season, episode) or f'{tmdb_type}.{tmdb_id}'
 
@@ -229,6 +229,9 @@ def rate_after_watching(tmdb_type, tmdb_id, season=None, episode=None, trakt_api
             Dialog().notification(f'{get_localized(32614)} ({existing_score:g}/5)', item_title, NOTIFICATION_INFO, 4000)
     except Exception as exc:
         kodi_log(f'SCROBBLER: [Trakt Rate] sync_value lookup failed: {exc}', 2)
+
+    if still_playing_check and still_playing_check():
+        return False
 
     get_property('TraktRatingOpen', set_property='1')
     gui = TraktRatingDialog(
@@ -246,33 +249,41 @@ def rate_after_watching(tmdb_type, tmdb_id, season=None, episode=None, trakt_api
     del gui
 
     if not rating:
-        return
+        return False
 
-    response = None
-    try:
-        if item.sync_item:
-            item.sync_item['rating'] = rating
-            response = item.set_rating(rating)
-        elif trakt_api:
-            if tmdb_type == 'movie':
-                postdata = {'movies': [{'ids': {'tmdb': try_int(tmdb_id)}, 'rating': rating}]}
-            else:
-                postdata = {
-                    'shows': [{
-                        'ids': {'tmdb': try_int(tmdb_id)},
-                        'seasons': [{'number': try_int(season), 'episodes': [{'number': try_int(episode), 'rating': rating}]}]
-                    }]
-                }
-            response = trakt_api.post_response('sync', 'ratings', postdata=postdata)
-    except Exception as exc:
-        kodi_log(f'SCROBBLER: [Trakt Rate] Error submitting rating: {exc}', 1)
-
-    if response is not None and getattr(response, 'status_code', None) in (200, 201, 204):
+    def _submit_rating():
+        resp = None
         try:
-            item.syncdata.reset_lastactivities()
-        except Exception:
-            pass
-        score = rating / 2.0
-        Dialog().notification(f'{get_localized(32611)} ({score:g}/5)', item_title, NOTIFICATION_INFO, 4000)
-    else:
-        Dialog().notification(get_localized(32612), item_title, NOTIFICATION_WARNING, 4000)
+            if item.sync_item:
+                item.sync_item['rating'] = rating
+                resp = item.set_rating(rating)
+            else:
+                api = trakt_api
+                if api is None:
+                    from tmdbhelper.lib.api.trakt.api import TraktAPI
+                    api = TraktAPI()
+                if tmdb_type == 'movie':
+                    postdata = {'movies': [{'ids': {'tmdb': try_int(tmdb_id)}, 'rating': rating}]}
+                else:
+                    postdata = {
+                        'shows': [{
+                            'ids': {'tmdb': try_int(tmdb_id)},
+                            'seasons': [{'number': try_int(season), 'episodes': [{'number': try_int(episode), 'rating': rating}]}]
+                        }]
+                    }
+                resp = api.post_response('sync', 'ratings', postdata=postdata)
+        except Exception as exc:
+            kodi_log(f'SCROBBLER: [Trakt Rate] Error submitting rating: {exc}', 1)
+
+        if resp is not None and getattr(resp, 'status_code', None) in (200, 201, 204):
+            try:
+                item.syncdata.reset_lastactivities()
+            except Exception:
+                pass
+            score = rating / 2.0
+            Dialog().notification(f'{get_localized(32611)} ({score:g}/5)', item_title, NOTIFICATION_INFO, 4000)
+        else:
+            Dialog().notification(get_localized(32612), item_title, NOTIFICATION_WARNING, 4000)
+
+    threading.Thread(target=_submit_rating, daemon=True).start()
+    return True

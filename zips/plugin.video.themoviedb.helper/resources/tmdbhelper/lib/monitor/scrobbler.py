@@ -202,18 +202,32 @@ class PlayerScrobbler():
         return self.sync(tmdb_type, tmdb_id)  # Trakt no longer supports a pause method so just return after checking sync
 
     @is_scrobbling
-    def stop(self, tmdb_type, tmdb_id):
+    def stop(self, tmdb_type, tmdb_id, allow_rating_prompt=True, still_playing_check=None):
         if self.stopped:
             return
         if not self.started and self.progress < 80:
             return
         kodi_log(f'SCROBBLER: [Stop] {self.content_id} -- {self.progress:.2f}%', 2)
-        self.scrobble('stop') if not self.syncing else None
+        need_scrobble = not self.syncing
         self.set_kodi_watched()
-        if not (self.is_trakt_authorized and get_setting('trakt_rate_after_watching')):
-            self.set_tmdb_ratings()
-        self.set_trakt_ratings()
-        self.update_stats()
+        if allow_rating_prompt:
+            if not (self.is_trakt_rating_enabled):
+                self.set_tmdb_ratings()
+            self.set_trakt_ratings(still_playing_check=still_playing_check)
+
+        def _bg_finalize():
+            if need_scrobble:
+                try:
+                    self.scrobble('stop')
+                except Exception:
+                    pass
+            try:
+                self.update_stats()
+            except Exception:
+                pass
+
+        import threading
+        threading.Thread(target=_bg_finalize, daemon=True).start()
         self.stopped = True
 
     @is_scrobbling
@@ -267,11 +281,19 @@ class PlayerScrobbler():
             sync_type='rating'
         )
 
-    @is_scrobbling
-    def set_trakt_ratings(self):
-        if not self.is_trakt_authorized:
-            return
+    @property
+    def is_trakt_rating_enabled(self):
+        if not get_property('TraktIsAuth', is_type=float):
+            return False
+        if not get_setting('trakt_token', 'str'):
+            return False
         if not get_setting('trakt_rate_after_watching'):
+            return False
+        return True
+
+    @is_scrobbling
+    def set_trakt_ratings(self, still_playing_check=None):
+        if not self.is_trakt_rating_enabled:
             return
         if not self.current_time:
             return
@@ -280,10 +302,11 @@ class PlayerScrobbler():
             return
         if self.content_id == get_property('Scrobbler.Trakt.LastRated.ContentID'):
             return
-        get_property('Scrobbler.Trakt.LastRated.ContentID', set_property=self.content_id)
+        if still_playing_check and still_playing_check():
+            return
         from tmdbhelper.lib.monitor.trakt_rating import rate_after_watching
         kodi_log(f'SCROBBLER: [Trakt Rate] {self.content_id}', 2)
-        rate_after_watching(
+        rated = rate_after_watching(
             tmdb_type=self.tmdb_type,
             tmdb_id=self.tmdb_id,
             season=self.season or None,
@@ -291,7 +314,10 @@ class PlayerScrobbler():
             trakt_api=self.trakt_api,
             imdb_id=self.imdb_id,
             tvdb_id=self.tvdb_id,
+            still_playing_check=still_playing_check,
         )
+        if rated:
+            get_property('Scrobbler.Trakt.LastRated.ContentID', set_property=self.content_id)
 
     @is_scrobbling
     def set_kodi_watched(self):
