@@ -17803,10 +17803,7 @@ class _FloatingLinksDialog(xbmcgui.WindowXMLDialog):
                 parts.append('[COLOR FFAF9EFF][B]%s[/B][/COLOR]' % ch)
             if is_curr_playing:
                 parts.append('[COLOR FF00FF7F][B]► EN REPRODUCCIÓN[/B][/COLOR]')
-            if is_captcha:
-                parts.append('[COLOR orange][B](ENLACE CAPTCHA)[/B][/COLOR]')
-            if is_torrent:
-                parts.append('[COLOR FF00E5FF][B]TORRENT[/B][/COLOR]')
+
 
             # Extension
             m_ext = re.search(r'\.(mkv|mp4|avi|ts)(?:\s|$|\?|\|)', raw_title + ' ' + url_val, re.I)
@@ -17858,7 +17855,16 @@ class _FloatingLinksDialog(xbmcgui.WindowXMLDialog):
             li.setProperty('bridge.src_index', str(src_idx))
             li.setProperty('bridge.quality', qb)
             li.setProperty('bridge.quality_color', q_color)
+            if is_failed:
+                type_color = 'FFFF4444'
+            elif is_torrent:
+                type_color = 'FF00E5FF'
+            elif is_captcha:
+                type_color = 'FFFFA500'
+            else:
+                type_color = 'FF5CA8FF'
             li.setProperty('bridge.type', type_label)
+            li.setProperty('bridge.type_color', type_color)
             li.setProperty('bridge.highlight', base_color)
             li.setProperty('bridge.highlight_dim', hl_dim)
             li.setProperty('bridge.highlight_focus', hl_focus)
