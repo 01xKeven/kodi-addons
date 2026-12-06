@@ -274,6 +274,13 @@ class PlayerMonitor(Player, CommonMonitorFunctions):
     def scrobbler_start(self):
         if not self.scrobbler:
             return
+        self.scrobbler.ensure_ids(
+            tmdb_type=self.tmdb_type,
+            tmdb_id=self.tmdb_id,
+            season=self.season,
+            episode=self.episode,
+            imdb_id=self.imdb_id,
+        )
         self.scrobbler_update()
         self.scrobbler.start(self.tmdb_type, self.tmdb_id)
 

@@ -22,6 +22,18 @@ class PlayerScrobbler():
         self.started = False
         self.syncing = False
 
+    def ensure_ids(self, tmdb_type=None, tmdb_id=None, season=None, episode=None, imdb_id=None):
+        if not self.tmdb_type and tmdb_type:
+            self.tmdb_type = 'tv' if tmdb_type in ('season', 'episode', 'tv') else ('movie' if tmdb_type == 'movie' else '')
+        if not self.tmdb_id and tmdb_id:
+            self.tmdb_id = tmdb_id
+        if not self.season and season:
+            self.season = int(season or 0)
+        if not self.episode and episode:
+            self.episode = int(episode or 0)
+        if not self.imdb_id and imdb_id:
+            self.imdb_id = imdb_id
+
     def playerstring_get_tmdb_type(self):
         tmdb_type = self.playerstring.get('tmdb_type')
         if tmdb_type in ('movie', ):
