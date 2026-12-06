@@ -1800,11 +1800,16 @@ def _run_pause_prompt_flow(media_key='', active_idx=-1, cur_time=0.0, monitor_to
                     return 'dispatched_next_ep'
                 _begin_playback_transition()
                 try:
+                    xbmcgui.Window(10000).setProperty('BridgeMulti.NextEpisodeSwitching', 'true')
                     _set_global_monitor_token('next_ep_switch_' + str(time.time()))
                     _prepare_clean_switch_transition()
                     _clear_episode_resume_state(meta=c_meta, media_key=media_key)
                     _play_next_episode(c_meta, next_ep_info)
                 finally:
+                    try:
+                        xbmcgui.Window(10000).clearProperty('BridgeMulti.NextEpisodeSwitching')
+                    except Exception:
+                        pass
                     _end_playback_transition()
                 return 'switched_episode'
             else:
@@ -19074,12 +19079,17 @@ def main():
         if next_ep_info and c_meta:
             _begin_playback_transition()
             try:
+                xbmcgui.Window(10000).setProperty('BridgeMulti.NextEpisodeSwitching', 'true')
                 _set_global_monitor_token('next_ep_switch_' + str(time.time()))
                 _clear_episode_resume_state(meta=c_meta, media_key=prev_mk)
                 _prepare_clean_switch_transition()
                 _clear_episode_resume_state(meta=c_meta, media_key=prev_mk)
                 _play_next_episode(c_meta, next_ep_info)
             finally:
+                try:
+                    xbmcgui.Window(10000).clearProperty('BridgeMulti.NextEpisodeSwitching')
+                except Exception:
+                    pass
                 _end_playback_transition()
         return
 
