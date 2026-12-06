@@ -1,4 +1,5 @@
 import os
+import time
 import threading
 import xbmc
 import xbmcgui
@@ -44,7 +45,11 @@ class TraktRatingDialog(WindowXMLDialog):
         self.rating = None
         self.default_rating = default_rating
         self._closed = False
+        self._is_android = bool(xbmc.getCondVisibility('System.Platform.Android'))
         self._last_focus_id = 11029 + max(1, min(10, default_rating))
+        self._last_heart_id = self._last_focus_id
+        self._has_moved = False
+        self._move_ts = 0.0
         media_dir = os.path.join(ADDONPATH, 'resources', 'skins', 'default', 'media')
         self._tex_empty = os.path.join(media_dir, 'heart_empty.png')
         self._tex_half = os.path.join(media_dir, 'heart_half.png')
@@ -66,6 +71,16 @@ class TraktRatingDialog(WindowXMLDialog):
                 tex = self._tex_empty
             self.getControl(12001 + k).setImage(tex)
 
+    def _step_selection(self, delta):
+        nxt = max(11030, min(11039, self._last_heart_id + delta))
+        self._last_heart_id = nxt
+        self._last_focus_id = nxt
+        self._has_moved = True
+        self._move_ts = time.monotonic()
+        self._update_hearts(self.buttons[nxt])
+        self.getControl(10013).setLabel(f'{self._cached_labels[nxt]} (3s)')
+        self.setFocusId(nxt)
+
     def _focus_guard_loop(self):
         monitor = xbmc.Monitor()
         while not self._closed and not monitor.abortRequested():
@@ -73,9 +88,23 @@ class TraktRatingDialog(WindowXMLDialog):
                 break
             if self._closed:
                 break
+
+            if self._is_android and self._has_moved and self._last_focus_id in self.buttons:
+                elapsed = time.monotonic() - self._move_ts
+                remaining = 3.0 - elapsed
+                if remaining <= 0:
+                    self.rating = self.buttons[self._last_heart_id]
+                    self.close()
+                    break
+                sec_left = int(remaining) + 1
+                try:
+                    self.getControl(10013).setLabel(f'{self._cached_labels[self._last_heart_id]} ({sec_left}s)')
+                except Exception:
+                    pass
+
             try:
                 cur_id = self.getFocusId()
-                if cur_id not in self.buttons and cur_id != 10014:
+                if cur_id not in self.buttons and cur_id not in (10014, 10020, 10021):
                     self.setFocusId(self._last_focus_id)
             except Exception:
                 try:
@@ -89,6 +118,8 @@ class TraktRatingDialog(WindowXMLDialog):
         step = max(1, min(10, self.default_rating))
         rate_id = 11029 + step
         self._last_focus_id = rate_id
+        self._last_heart_id = rate_id
+        self._has_moved = False
         self._update_hearts(step)
         self.getControl(10013).setLabel(self._cached_labels.get(rate_id, ''))
         self.setFocusId(rate_id)
@@ -102,21 +133,33 @@ class TraktRatingDialog(WindowXMLDialog):
         if control_id == 10014:
             self.rating = None
             self.close()
+        elif control_id == 10020:
+            self._step_selection(-1)
+        elif control_id == 10021:
+            self._step_selection(1)
         elif control_id in self.buttons:
             self.rating = self.buttons[control_id]
             self.close()
 
     def onFocus(self, control_id):
         if control_id in self.buttons:
+            if control_id != self._last_heart_id:
+                self._has_moved = True
+                self._move_ts = time.monotonic()
+            self._last_heart_id = control_id
             self._last_focus_id = control_id
             step = self.buttons[control_id]
             self._update_hearts(step)
-            self.getControl(10013).setLabel(self._cached_labels[control_id])
+            if self._is_android and self._has_moved:
+                self.getControl(10013).setLabel(f'{self._cached_labels[control_id]} (3s)')
+            else:
+                self.getControl(10013).setLabel(self._cached_labels[control_id])
         elif control_id == 10014:
             self._last_focus_id = 10014
+            self._has_moved = False
             self.getControl(10013).setLabel('')
-        else:
-            self.getControl(10013).setLabel('')
+        elif control_id in (10020, 10021):
+            self._last_focus_id = control_id
 
     def onAction(self, action):
         action_id = action.getId()
@@ -130,14 +173,7 @@ class TraktRatingDialog(WindowXMLDialog):
         swipe_left = getattr(xbmcgui, 'ACTION_GESTURE_SWIPE_LEFT', 511)
         swipe_right = getattr(xbmcgui, 'ACTION_GESTURE_SWIPE_RIGHT', 512)
         if action_id in (swipe_left, swipe_right):
-            try:
-                cur_id = self.getFocusId()
-            except Exception:
-                cur_id = self._last_focus_id
-            if cur_id not in self.buttons:
-                cur_id = self._last_focus_id if self._last_focus_id in self.buttons else 11035
-            nxt = max(11030, cur_id - 1) if action_id == swipe_left else min(11039, cur_id + 1)
-            self.setFocusId(nxt)
+            self._step_selection(-1 if action_id == swipe_left else 1)
             return
         super().onAction(action)
 

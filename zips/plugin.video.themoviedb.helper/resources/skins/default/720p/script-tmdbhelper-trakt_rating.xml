@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <window>
 	<coordinates>
-		<posx>340</posx>
-		<posy>235</posy>
+		<posx>280</posx>
+		<posy>205</posy>
 	</coordinates>
 	<controls>
 		<control type="image">
@@ -28,16 +28,16 @@
 					<description>Trakt Background</description>
 					<posx>0</posx>
 					<posy>0</posy>
-					<width>600</width>
-					<height>250</height>
+					<width>720</width>
+					<height>310</height>
 					<texture>trakt-bg.png</texture>
 				</control>
 				<control type="label" id="10011">
 					<description>Trakt Question</description>
-					<posx>98</posx>
-					<posy>22</posy>
-					<width>438</width>
-					<height>28</height>
+					<posx>108</posx>
+					<posy>24</posy>
+					<width>532</width>
+					<height>30</height>
 					<label>$ADDON[plugin.video.themoviedb.helper 32600]</label>
 					<align>left</align>
 					<aligny>center</aligny>
@@ -48,10 +48,10 @@
 				</control>
 				<control type="label" id="10012">
 					<description>Item to Rate Title</description>
-					<posx>98</posx>
-					<posy>52</posy>
-					<width>438</width>
-					<height>24</height>
+					<posx>108</posx>
+					<posy>56</posy>
+					<width>532</width>
+					<height>26</height>
 					<label></label>
 					<align>left</align>
 					<aligny>center</aligny>
@@ -62,10 +62,10 @@
 				</control>
 				<control type="label" id="10013">
 					<description>Bottom Ratings text</description>
-					<posx>170</posx>
-					<posy>193</posy>
-					<width>260</width>
-					<height>35</height>
+					<posx>190</posx>
+					<posy>236</posy>
+					<width>340</width>
+					<height>44</height>
 					<label></label>
 					<align>center</align>
 					<aligny>center</aligny>
@@ -74,10 +74,10 @@
 				</control>
 				<control type="button" id="10014">
 					<description>Close Window button</description>
-					<posx>548</posx>
-					<posy>16</posy>
-					<width>36</width>
-					<height>36</height>
+					<posx>654</posx>
+					<posy>20</posy>
+					<width>44</width>
+					<height>44</height>
 					<label></label>
 					<onclick>PreviousMenu</onclick>
 					<texturefocus>close-fo.png</texturefocus>
@@ -87,24 +87,47 @@
 					<onright>11030</onright>
 					<onup>11035</onup>
 				</control>
+				<!-- Android Left/Right step buttons -->
+				<control type="button" id="10020">
+					<description>Step Left (Android)</description>
+					<posx>102</posx>
+					<posy>144</posy>
+					<width>52</width>
+					<height>52</height>
+					<label></label>
+					<texturefocus>btn_prev_fo.png</texturefocus>
+					<texturenofocus>btn_prev_nofo.png</texturenofocus>
+					<visible>System.Platform.Android</visible>
+				</control>
+				<control type="button" id="10021">
+					<description>Step Right (Android)</description>
+					<posx>566</posx>
+					<posy>144</posy>
+					<width>52</width>
+					<height>52</height>
+					<label></label>
+					<texturefocus>btn_next_fo.png</texturefocus>
+					<texturenofocus>btn_next_nofo.png</texturenofocus>
+					<visible>System.Platform.Android</visible>
+				</control>
 			</control>
 			<!-- Dialogue Button content (5 hearts, 0.5 increments) -->
 			<control type="group" id="10015">
 				<!-- Heart 1 -->
 				<control type="image" id="12001">
 					<description>Heart 1</description>
-					<posx>144</posx>
-					<posy>120</posy>
-					<width>48</width>
-					<height>48</height>
+					<posx>184</posx>
+					<posy>142</posy>
+					<width>56</width>
+					<height>56</height>
 					<texture>heart_empty.png</texture>
 				</control>
 				<control type="button" id="11030">
 					<description>Heart 1 Left Half (0.5/5)</description>
-					<posx>144</posx>
-					<posy>120</posy>
-					<width>24</width>
-					<height>48</height>
+					<posx>184</posx>
+					<posy>142</posy>
+					<width>28</width>
+					<height>56</height>
 					<label></label>
 					<texturefocus></texturefocus>
 					<texturenofocus></texturenofocus>
@@ -115,10 +138,10 @@
 				</control>
 				<control type="button" id="11031">
 					<description>Heart 1 Right Half (1/5)</description>
-					<posx>168</posx>
-					<posy>120</posy>
-					<width>24</width>
-					<height>48</height>
+					<posx>212</posx>
+					<posy>142</posy>
+					<width>28</width>
+					<height>56</height>
 					<label></label>
 					<texturefocus></texturefocus>
 					<texturenofocus></texturenofocus>
@@ -130,18 +153,18 @@
 				<!-- Heart 2 -->
 				<control type="image" id="12002">
 					<description>Heart 2</description>
-					<posx>210</posx>
-					<posy>120</posy>
-					<width>48</width>
-					<height>48</height>
+					<posx>258</posx>
+					<posy>142</posy>
+					<width>56</width>
+					<height>56</height>
 					<texture>heart_empty.png</texture>
 				</control>
 				<control type="button" id="11032">
 					<description>Heart 2 Left Half (1.5/5)</description>
-					<posx>210</posx>
-					<posy>120</posy>
-					<width>24</width>
-					<height>48</height>
+					<posx>258</posx>
+					<posy>142</posy>
+					<width>28</width>
+					<height>56</height>
 					<label></label>
 					<texturefocus></texturefocus>
 					<texturenofocus></texturenofocus>
@@ -152,10 +175,10 @@
 				</control>
 				<control type="button" id="11033">
 					<description>Heart 2 Right Half (2/5)</description>
-					<posx>234</posx>
-					<posy>120</posy>
-					<width>24</width>
-					<height>48</height>
+					<posx>286</posx>
+					<posy>142</posy>
+					<width>28</width>
+					<height>56</height>
 					<label></label>
 					<texturefocus></texturefocus>
 					<texturenofocus></texturenofocus>
@@ -167,18 +190,18 @@
 				<!-- Heart 3 -->
 				<control type="image" id="12003">
 					<description>Heart 3</description>
-					<posx>276</posx>
-					<posy>120</posy>
-					<width>48</width>
-					<height>48</height>
+					<posx>332</posx>
+					<posy>142</posy>
+					<width>56</width>
+					<height>56</height>
 					<texture>heart_empty.png</texture>
 				</control>
 				<control type="button" id="11034">
 					<description>Heart 3 Left Half (2.5/5)</description>
-					<posx>276</posx>
-					<posy>120</posy>
-					<width>24</width>
-					<height>48</height>
+					<posx>332</posx>
+					<posy>142</posy>
+					<width>28</width>
+					<height>56</height>
 					<label></label>
 					<texturefocus></texturefocus>
 					<texturenofocus></texturenofocus>
@@ -189,10 +212,10 @@
 				</control>
 				<control type="button" id="11035">
 					<description>Heart 3 Right Half (3/5)</description>
-					<posx>300</posx>
-					<posy>120</posy>
-					<width>24</width>
-					<height>48</height>
+					<posx>360</posx>
+					<posy>142</posy>
+					<width>28</width>
+					<height>56</height>
 					<label></label>
 					<texturefocus></texturefocus>
 					<texturenofocus></texturenofocus>
@@ -204,18 +227,18 @@
 				<!-- Heart 4 -->
 				<control type="image" id="12004">
 					<description>Heart 4</description>
-					<posx>342</posx>
-					<posy>120</posy>
-					<width>48</width>
-					<height>48</height>
+					<posx>406</posx>
+					<posy>142</posy>
+					<width>56</width>
+					<height>56</height>
 					<texture>heart_empty.png</texture>
 				</control>
 				<control type="button" id="11036">
 					<description>Heart 4 Left Half (3.5/5)</description>
-					<posx>342</posx>
-					<posy>120</posy>
-					<width>24</width>
-					<height>48</height>
+					<posx>406</posx>
+					<posy>142</posy>
+					<width>28</width>
+					<height>56</height>
 					<label></label>
 					<texturefocus></texturefocus>
 					<texturenofocus></texturenofocus>
@@ -226,10 +249,10 @@
 				</control>
 				<control type="button" id="11037">
 					<description>Heart 4 Right Half (4/5)</description>
-					<posx>366</posx>
-					<posy>120</posy>
-					<width>24</width>
-					<height>48</height>
+					<posx>434</posx>
+					<posy>142</posy>
+					<width>28</width>
+					<height>56</height>
 					<label></label>
 					<texturefocus></texturefocus>
 					<texturenofocus></texturenofocus>
@@ -241,18 +264,18 @@
 				<!-- Heart 5 -->
 				<control type="image" id="12005">
 					<description>Heart 5</description>
-					<posx>408</posx>
-					<posy>120</posy>
-					<width>48</width>
-					<height>48</height>
+					<posx>480</posx>
+					<posy>142</posy>
+					<width>56</width>
+					<height>56</height>
 					<texture>heart_empty.png</texture>
 				</control>
 				<control type="button" id="11038">
 					<description>Heart 5 Left Half (4.5/5)</description>
-					<posx>408</posx>
-					<posy>120</posy>
-					<width>24</width>
-					<height>48</height>
+					<posx>480</posx>
+					<posy>142</posy>
+					<width>28</width>
+					<height>56</height>
 					<label></label>
 					<texturefocus></texturefocus>
 					<texturenofocus></texturenofocus>
@@ -263,10 +286,10 @@
 				</control>
 				<control type="button" id="11039">
 					<description>Heart 5 Right Half (5/5)</description>
-					<posx>432</posx>
-					<posy>120</posy>
-					<width>24</width>
-					<height>48</height>
+					<posx>508</posx>
+					<posy>142</posy>
+					<width>28</width>
+					<height>56</height>
 					<label></label>
 					<texturefocus></texturefocus>
 					<texturenofocus></texturenofocus>
