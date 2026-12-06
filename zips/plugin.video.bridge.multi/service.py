@@ -613,13 +613,18 @@ def _inject_active_playback_metadata(player, properties_only=False):
                 uids = {}
                 if tmdb_id:
                     uids['tmdb'] = str(tmdb_id)
-                    if is_series: uids['tvshow.tmdb'] = str(tmdb_id)
+                    if is_series:
+                        uids['tvshow.tmdb'] = str(tmdb_id)
+                        uids['tmdb_show'] = str(tmdb_id)
                 if imdb_id:
                     uids['imdb'] = str(imdb_id)
                     if is_series: uids['tvshow.imdb'] = str(imdb_id)
                 if tvdb_id:
-                    uids['tvdb'] = str(tvdb_id)
-                    if is_series: uids['tvshow.tvdb'] = str(tvdb_id)
+                    if not is_series:
+                        uids['tvdb'] = str(tvdb_id)
+                    else:
+                        uids['tvshow.tvdb'] = str(tvdb_id)
+                        uids['tvdb_show'] = str(tvdb_id)
                 if trakt_id:
                     uids['trakt'] = str(trakt_id)
                 if uids:

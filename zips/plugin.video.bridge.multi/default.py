@@ -9637,14 +9637,17 @@ def set_listitem_info(listitem, info=None, meta=None, skip_art=False):
         unique_dict['tmdb'] = str(tmdb_id)
         if is_series:
             unique_dict['tvshow.tmdb'] = str(tmdb_id)
+            unique_dict['tmdb_show'] = str(tmdb_id)
     if imdb_id:
         unique_dict['imdb'] = str(imdb_id)
         if is_series:
             unique_dict['tvshow.imdb'] = str(imdb_id)
     if tvdb_id:
-        unique_dict['tvdb'] = str(tvdb_id)
-        if is_series:
+        if not is_series:
+            unique_dict['tvdb'] = str(tvdb_id)
+        else:
             unique_dict['tvshow.tvdb'] = str(tvdb_id)
+            unique_dict['tvdb_show'] = str(tvdb_id)
     if trakt_id:
         unique_dict['trakt'] = str(trakt_id)
 
