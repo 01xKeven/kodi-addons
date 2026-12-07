@@ -1959,7 +1959,7 @@ def prepare_osd_cast(params=None):
     # Si el usuario bajó de inmediato mientras aún cargaba container(9050), pasar el foco al reparto apenas llegue
     if tmdb_id:
         mon = xbmc.Monitor()
-        for _ in range(30):
+        for _ in range(240):
             if mon.abortRequested() or not xbmc.getCondVisibility("Window.IsActive(videoosd)"):
                 break
             try:
@@ -1970,7 +1970,7 @@ def prepare_osd_cast(params=None):
                 if xbmc.getCondVisibility("Control.HasFocus(9051)"):
                     xbmc.executebuiltin("SetFocus(9050,0)")
                 break
-            mon.waitForAbort(0.1)
+            mon.waitForAbort(0.05)
 
 
 def open_osd_cast(params=None):
