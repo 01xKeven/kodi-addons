@@ -1352,6 +1352,18 @@ def _fetch_season_bundle(tmdb_id, season_num):
     }
 
 
+def _open_tmdbh_series(tmdb_id, season=""):
+    if not tmdb_id:
+        return
+    xbmc.executebuiltin("Dialog.Close(all,true)")
+    xbmc.sleep(180)
+    if season:
+        url = "plugin://plugin.video.themoviedb.helper/?info=episodes&tmdb_type=tv&tmdb_id=%s&season=%s" % (tmdb_id, season)
+    else:
+        url = "plugin://plugin.video.themoviedb.helper/?info=seasons&tmdb_type=tv&tmdb_id=%s" % tmdb_id
+    xbmc.executebuiltin('ActivateWindow(Videos,"%s",return)' % url)
+
+
 def _launch_direct_playback(play_type, tmdb_id, season="", episode="", local_file="", title=""):
     xbmc.executebuiltin("Dialog.Close(all,true)")
     xbmc.sleep(180)
@@ -1554,10 +1566,18 @@ class VideoInfoDialog(xbmcgui.WindowXMLDialog):
 
     def onClick(self, control_id):
         if control_id == 9000:
+            if self.call_type == "tv":
+                self.action = {
+                    "call": "open_tmdbh",
+                    "id": self.tmdb_id,
+                    "season": self.season,
+                }
+                self.close()
+                return
             local_file = xbmc.getInfoLabel("Container(10051).ListItem.Property(file)")
             self.action = {
                 "call": "play_direct",
-                "play_type": "movie" if self.call_type == "movie" else "episode",
+                "play_type": "movie",
                 "id": self.tmdb_id,
                 "season": self.season or "1",
                 "episode": "1",
@@ -1722,6 +1742,12 @@ def _run_navigator(initial_call, initial_id, initial_season=""):
         act = dlg.action or {}
         next_call = act.get("call")
 
+        if next_call == "open_tmdbh":
+            _open_tmdbh_series(
+                tmdb_id=act.get("id") or cur_id,
+                season=act.get("season", ""),
+            )
+            return True
         if next_call == "play_direct":
             _launch_direct_playback(
                 play_type=act.get("play_type", "movie"),
