@@ -1443,18 +1443,23 @@ def _fetch_season_bundle(tmdb_id, season_num):
 
 def _open_trakt_options(tmdb_type, tmdb_id, season=""):
     if not tmdb_id:
-        return
+        return False
     if _ensure_tmdbhelper_modules():
         try:
-            from tmdbhelper.lib.script.method.sync import sync_item
-            sync_item(tmdb_type=tmdb_type, tmdb_id=str(tmdb_id), season=season or None)
-            return
+            from tmdbhelper.lib.script.sync.menu_default import Menu
+            menu = Menu(tmdb_type=tmdb_type, tmdb_id=str(tmdb_id), season=season or None)
+            idx = menu.choose()
+            if idx == -1:
+                return False
+            menu.choices[idx].sync()
+            return True
         except Exception as exc:
             xbmc.log("FENtastic Helper: sync_item error (%s), fallback RunScript" % exc, xbmc.LOGWARNING)
     args = "sync_trakt,tmdb_type=%s,tmdb_id=%s" % (tmdb_type, tmdb_id)
     if season:
         args += ",season=%s" % season
     xbmc.executebuiltin("RunScript(plugin.video.themoviedb.helper,%s)" % args)
+    return False
 
 
 def _open_tmdbh_series(tmdb_id, season=""):
@@ -1602,11 +1607,84 @@ class PersonInfoDialog(xbmcgui.WindowXMLDialog):
 class VideoInfoDialog(xbmcgui.WindowXMLDialog):
     def __init__(self, *args, **kwargs):
         self.first_load = True
+        self.watched_dirty = False
         self.action = {}
         self.tmdb_id = kwargs["tmdb_id"]
         self.call_type = kwargs["call_type"]
         self.season = kwargs.get("season", "")
         self.bundle = kwargs["bundle"]
+
+    def _refresh_watched_in_place(self):
+        syncdata = _get_tmdbh_sync(need_movies=(self.call_type == "movie"), need_shows=(self.call_type == "tv"))
+        if syncdata is None:
+            return
+        try:
+            det_ctrl = self.getControl(10051)
+            det_li = det_ctrl.getListItem(0) if det_ctrl.size() > 0 else None
+        except Exception:
+            det_li = None
+
+        if self.call_type == "movie" and det_li is not None:
+            try:
+                pc = int(syncdata.get_movie_playcount(self.tmdb_id) or 0)
+            except Exception:
+                pc = 0
+            det_li.setInfo("video", {"playcount": pc})
+            det_li.setProperty("is_watched", "true" if pc > 0 else "")
+            return
+
+        if self.call_type == "tv":
+            if det_li is not None:
+                tot_str = det_li.getProperty("TotalEpisodes") or ""
+                tot_num = int(tot_str) if str(tot_str).isdigit() else 0
+                try:
+                    if self.season:
+                        wat_num = int(syncdata.get_episode_watchedcount(self.tmdb_id, season=int(self.season)) or 0)
+                        air_ref = int(syncdata.get_episode_airedcount(self.tmdb_id, season=int(self.season)) or tot_num or 0)
+                        pc = 1 if (wat_num > 0 and air_ref > 0 and wat_num >= air_ref) else 0
+                    else:
+                        wat_num = int(syncdata.get_episode_watchedcount(self.tmdb_id) or 0)
+                        air_ref = int(syncdata.get_episode_airedcount(self.tmdb_id) or tot_num or 0)
+                        pc = int(syncdata.get_value("tv", self.tmdb_id, key="plays") or 0)
+                        if wat_num > 0 and air_ref > 0 and wat_num >= air_ref:
+                            pc = max(pc, 1)
+                except Exception:
+                    wat_num, pc = 0, 0
+                det_li.setInfo("video", {"playcount": pc})
+                det_li.setProperty("WatchedEpisodes", str(wat_num) if wat_num > 0 else "")
+                det_li.setProperty("UnWatchedEpisodes", str(max(0, tot_num - wat_num)) if (tot_num > 0 and wat_num > 0) else "")
+                det_li.setProperty("is_watched", "true" if pc > 0 else "")
+
+            if self.season:
+                try:
+                    ep_ctrl = self.getControl(10056)
+                    for idx in range(ep_ctrl.size()):
+                        eli = ep_ctrl.getListItem(idx)
+                        ep_s = eli.getProperty("episode")
+                        if ep_s and str(ep_s).isdigit():
+                            epc = int(syncdata.get_episode_playcount(self.tmdb_id, int(self.season), int(ep_s)) or 0)
+                            eli.setInfo("video", {"playcount": epc})
+                            eli.setProperty("is_watched", "true" if epc > 0 else "")
+                except Exception:
+                    pass
+            else:
+                try:
+                    sn_ctrl = self.getControl(10058)
+                    for idx in range(sn_ctrl.size()):
+                        sli = sn_ctrl.getListItem(idx)
+                        s_str = sli.getProperty("call_season")
+                        if s_str and str(s_str).isdigit():
+                            tot_s = sli.getProperty("TotalEpisodes") or ""
+                            tot_sn = int(tot_s) if str(tot_s).isdigit() else 0
+                            wat_sn = int(syncdata.get_episode_watchedcount(self.tmdb_id, season=int(s_str)) or 0)
+                            air_sn = int(syncdata.get_episode_airedcount(self.tmdb_id, season=int(s_str)) or tot_sn or 0)
+                            spc = 1 if (wat_sn > 0 and air_sn > 0 and wat_sn >= air_sn) else 0
+                            sli.setInfo("video", {"playcount": spc})
+                            sli.setProperty("WatchedEpisodes", str(wat_sn) if wat_sn > 0 else "")
+                            sli.setProperty("UnWatchedEpisodes", str(max(0, tot_sn - wat_sn)) if (tot_sn > 0 and wat_sn > 0) else "")
+                            sli.setProperty("is_watched", "true" if spc > 0 else "")
+                except Exception:
+                    pass
 
     def onInit(self):
         xbmc.executebuiltin("ClearProperty(fentastic.embuary_nextcall,home)")
@@ -1715,10 +1793,9 @@ class VideoInfoDialog(xbmcgui.WindowXMLDialog):
             return
         if control_id == 9005:
             t_type = "movie" if self.call_type == "movie" else "tv"
-            _open_trakt_options(t_type, self.tmdb_id, season=self.season)
-            xbmc.executebuiltin("SetProperty(fentastic.embuary_nextcall,true,home)")
-            self.action = {"call": "refresh"}
-            self.close()
+            if _open_trakt_options(t_type, self.tmdb_id, season=self.season):
+                self.watched_dirty = True
+                self._refresh_watched_in_place()
             return
 
         next_id = xbmc.getInfoLabel("Container(%s).ListItem.Property(id)" % control_id)
@@ -1883,6 +1960,8 @@ def _run_navigator(initial_call, initial_id, initial_season=""):
                     monitor.waitForAbort(1)
             continue
         if next_call == "back":
+            if getattr(dlg, "watched_dirty", False):
+                cache_dialogs.clear()
             if stack:
                 cur_call, cur_id, cur_season = stack.pop()
                 continue
