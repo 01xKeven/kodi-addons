@@ -10656,8 +10656,6 @@ def _autoplay_with_fallback(links, handle, engine, matched_item=None,
     if _resolve_timeout > 120: _resolve_timeout = 120
     _resolve_steps = int(_resolve_timeout * 10)
 
-
-
     # Mapa de idioma interno → nombre legible para el usuario
     _LANG_NAMES = {
         'lat': 'Latino', 'latino': 'Latino',
@@ -10667,8 +10665,34 @@ def _autoplay_with_fallback(links, handle, engine, matched_item=None,
         'por': 'Portugués', 'pt': 'Portugués',
     }
 
-    for idx, link in enumerate(normal_links[:total_att]):
-        server   = _safe_str(getattr(link, 'server',   '') or '').capitalize() or 'Servidor'
+    _pending_links = list(normal_links[:total_att])
+    _deferred_timed_out = []
+    _timed_out_servers = set()
+    _attempt_num = 0
+
+    while _pending_links or _deferred_timed_out:
+        link = None
+        if _pending_links:
+            for _pi, _cand in enumerate(_pending_links):
+                _ckey = (_get_link_server_name(_cand) or _safe_str(getattr(_cand, 'server', '') or '')).strip().lower()
+                if _ckey and _ckey in _timed_out_servers:
+                    continue
+                link = _pending_links.pop(_pi)
+                break
+            if link is None:
+                # Todos los restantes en _pending_links pertenecen a servidores que ya hicieron timeout:
+                # moverlos a diferidos como último recurso si no hay ningún servidor diferente disponible
+                _deferred_timed_out.extend(_pending_links)
+                _pending_links.clear()
+        if link is None:
+            if not _deferred_timed_out:
+                break
+            link = _deferred_timed_out.pop(0)
+
+        idx = _attempt_num
+        _attempt_num += 1
+        _server_key = (_get_link_server_name(link) or _safe_str(getattr(link, 'server', '') or '')).strip().lower()
+        server   = (_get_link_server_name(link) or _safe_str(getattr(link, 'server', '') or '')).capitalize() or 'Servidor'
         lang_raw = _safe_str(getattr(link, 'language', '') or '').strip()
         ch       = _safe_str(getattr(link, 'channel', '') or getattr(link, 'channel_name', '') or '')
         lang_lbl = _format_language(link)
@@ -10703,6 +10727,7 @@ def _autoplay_with_fallback(links, handle, engine, matched_item=None,
             _res_li[0]   = li
 
         _rt = threading.Thread(target=_do_resolve, daemon=True)
+        _rt_start = time.time()
         _rt.start()
 
         cancelled = False
@@ -10716,6 +10741,7 @@ def _autoplay_with_fallback(links, handle, engine, matched_item=None,
             _pct = min(10 + int(_s * 85.0 / _resolve_steps), 95)
             _prog.update(_pct, 'Iniciando reproducción...')
 
+        _loop_timed_out = (_res_done[0] is None)
         _rt.join(timeout=1)
 
         if cancelled:
@@ -10728,8 +10754,14 @@ def _autoplay_with_fallback(links, handle, engine, matched_item=None,
         if not _res_done[0] or _res_li[0] is None:
             try: _prog.close()
             except: pass
-            xbmc.log('Multi Bridge autoplay [%d/%d] %s no resolvió, siguiente...' % (
-                idx+1, total_att, server), xbmc.LOGINFO)
+            _res_elapsed = time.time() - _rt_start
+            if (_loop_timed_out or _res_done[0] is None or _res_elapsed >= max(5.0, _resolve_timeout * 0.65)) and _server_key:
+                _timed_out_servers.add(_server_key)
+                xbmc.log('Multi Bridge autoplay [%d/%d] %s agotó timeout (%.1fs) -> siguiente intento usará otro servidor' % (
+                    idx+1, total_att, server, _res_elapsed), xbmc.LOGINFO)
+            else:
+                xbmc.log('Multi Bridge autoplay [%d/%d] %s no resolvió, siguiente...' % (
+                    idx+1, total_att, server), xbmc.LOGINFO)
             continue
 
         # Extract media URL
@@ -10795,13 +10827,15 @@ def _autoplay_with_fallback(links, handle, engine, matched_item=None,
             break
 
         if not started:
-            xbmc.log('Multi Bridge autoplay [%d/%d] %s nunca arrancó / fallo de códec (15s)' % (
+            xbmc.log('Multi Bridge autoplay [%d/%d] %s nunca arrancó / timeout de carga (15s)' % (
                 idx+1, total_att, server), xbmc.LOGINFO)
+            if _server_key:
+                _timed_out_servers.add(_server_key)
             _stop_player_cleanly(player)
 
             _restore_dialog_noblock()
 
-            remaining = total_att - (idx + 1)
+            remaining = len(_pending_links) + len(_deferred_timed_out)
             _srv_lang = server + ((' [%s]' % lang_lbl) if lang_lbl else '')
             if remaining > 0:
                 _show_bridge_notification('Multi Bridge · Autoplay', 'Enlace no disponible · Probando siguiente...', 3000)
@@ -11756,7 +11790,11 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
             p_dialog_c.create('[COLOR gold][B]Multi Bridge[/B][/COLOR]  •  [COLOR white]AUTOPLAY[/COLOR]', 'Iniciando reproducción...')
             p_dialog_c.update(25)
 
-            for cand in normal_cached:
+            _pending_cached = list(normal_cached)
+            _deferred_cached = []
+            _cached_timed_out_servers = set()
+
+            while _pending_cached or _deferred_cached:
                 if cached_play_attempts >= max_cached_play_attempts:
                     break
                 if p_dialog_c and p_dialog_c.iscanceled():
@@ -11766,8 +11804,25 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                     _dismiss_plugin_handle(handle, wait_ms=200)
                     return False
 
+                cand = None
+                if _pending_cached:
+                    for _ci, _c_cand in enumerate(_pending_cached):
+                        _ck = (_get_link_server_name(_c_cand) or '').strip().lower()
+                        if _ck and _ck in _cached_timed_out_servers:
+                            continue
+                        cand = _pending_cached.pop(_ci)
+                        break
+                    if cand is None:
+                        _deferred_cached.extend(_pending_cached)
+                        _pending_cached.clear()
+                if cand is None:
+                    if not _deferred_cached:
+                        break
+                    cand = _deferred_cached.pop(0)
+
                 cand_u_key = _safe_str(getattr(cand, 'url', '')) or str(id(cand))
                 srv_name = _get_link_server_name(cand)
+                srv_key = (srv_name or '').strip().lower()
                 lang_raw = _format_language(cand)
                 cand_qual = _format_quality(cand)
                 if p_dialog_c:
@@ -11809,11 +11864,14 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                         return False
                     _close_busy_dialogs()
                     xbmc.sleep(100)
+                _th_c_timed_out = _th_c.is_alive()
                 _th_c.join(timeout=0.2)
 
                 ok, li = _res_box[0], _res_box[1]
                 if not ok or not li:
                     cached_failed_urls.add(cand_u_key)
+                    if (_th_c_timed_out or (time.time() - res_start) >= max(5.0, cand_timeout * 0.65)) and srv_key:
+                        _cached_timed_out_servers.add(srv_key)
                     continue
 
                 m_url = ''
@@ -11972,7 +12030,9 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                     wait_for_playback_monitor()
                     return True
 
-                xbmc.log("Multi Bridge Fast Autoplay: candidato en caché [%s] falló al arrancar -> limpiando y probando siguiente..." % srv_name, xbmc.LOGWARNING)
+                xbmc.log("Multi Bridge Fast Autoplay: candidato en caché [%s] falló al arrancar -> limpiando y probando siguiente servidor diferente..." % srv_name, xbmc.LOGWARNING)
+                if srv_key:
+                    _cached_timed_out_servers.add(srv_key)
                 cached_failed_urls.add(cand_u_key)
                 if _is_web_captcha_server(srv_name, cand):
                     _invalidate_cached_captcha_stream(page_url=getattr(cand, 'url', ''), media_key=media_key)
@@ -12495,6 +12555,7 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
     active_link = fast_link
     current_attempt = 1
     max_watchdog_attempts = 4
+    timed_out_servers = set()
 
     while current_attempt <= max_watchdog_attempts:
         mon = xbmc.Monitor()
@@ -12551,7 +12612,10 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
             return True
 
         # C) Si llegó aquí, transcurrió el timeout o falló la decodificación (servidor caído / freeze)
-        xbmc.log("Multi Bridge Fast Autoplay Watchdog: enlace [%s] no inició (timeout/servidor caído). Intento %d de %d..." % (
+        _failed_srv_key = (_get_link_server_name(active_link) or '').strip().lower()
+        if _failed_srv_key:
+            timed_out_servers.add(_failed_srv_key)
+        xbmc.log("Multi Bridge Fast Autoplay Watchdog: enlace [%s] no inició (timeout/servidor caído). Intento %d de %d -> siguiente servidor diferente..." % (
             _get_link_server_name(active_link), current_attempt, max_watchdog_attempts), xbmc.LOGWARNING)
         try:
             xbmc.executebuiltin('Dialog.Close(okdialog,true)')
@@ -12584,21 +12648,33 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
             and not _is_web_captcha_server(_get_link_server_name(l), l)
         ]
 
-        # Ordenar según preferencias de idioma y calidad
-        sorted_next = _filter_and_sort_links(filtered_candidates)
+        # Ordenar según preferencias/jerarquía de Ajustes y priorizar servidores diferentes a los que hicieron timeout
+        sorted_base = _filter_and_sort_links(filtered_candidates)
+        _diff_srv = [l for l in sorted_base if (_get_link_server_name(l) or '').strip().lower() not in timed_out_servers]
+        _same_srv = [l for l in sorted_base if (_get_link_server_name(l) or '').strip().lower() in timed_out_servers]
+        sorted_next = _diff_srv + _same_srv
 
         next_resolved_link = None
         next_resolved_li = None
         next_resolved_url = ''
+        _wd_res_to = float(_get_int_setting('autoplay_resolve_timeout', 12))
 
         for cand in sorted_next:
             if p_dialog and p_dialog.iscanceled():
                 _abort_autoplay_playback(player, p_dialog, play_dispatch_ts=play_dispatch_ts)
                 return False
+            cand_srv_key = (_get_link_server_name(cand) or '').strip().lower()
+            if _diff_srv and cand_srv_key and cand_srv_key in timed_out_servers:
+                # Quedan otros servidores distintos o este es diferido; si aún hay otro sin probar no repetir innecesariamente
+                pass
             cand_key = _safe_str(getattr(cand, 'url', '')) or str(id(cand))
             tested_urls.add(cand_key)
+            _cand_t0 = time.time()
             with silenced_dialogs():
                 ok, li = _resolve_link_to_listitem(cand, engine, matched_item_holder[0])
+            _cand_dt = time.time() - _cand_t0
+            if not ok and cand_srv_key and _cand_dt >= max(5.0, _wd_res_to * 0.65):
+                timed_out_servers.add(cand_srv_key)
             if p_dialog and p_dialog.iscanceled():
                 _abort_autoplay_playback(player, p_dialog, play_dispatch_ts=play_dispatch_ts)
                 return False
