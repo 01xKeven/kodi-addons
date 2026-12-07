@@ -191,7 +191,9 @@
     "Defaults.Initialized",
     "NoIconMainMenu",
     "NoIconSilhouettes",
+    "HomeMenuNoCustom1Button",
     "HomeMenuNoCustom2Button",
+    "HomeMenuNoCustom3Button",
     "HomeMenuNoCustom4Button",
     "HomeMenuNoCustom5Button",
     "HomeMenuNoCustom6Button",
@@ -210,8 +212,6 @@
   ],
   "skin_bools_false": [
     "HomeMenuNoMoviesButton",
-    "HomeMenuNoTVShowsButton",
-    "HomeMenuNoCustom1Button",
-    "HomeMenuNoCustom3Button"
+    "HomeMenuNoTVShowsButton"
   ]
 }
