@@ -380,6 +380,10 @@
 			<width>1920</width>
 			<height>430</height>
 			<animation effect="slide" start="0,0" end="0,-430" time="240" tween="cubic" easing="out" condition="!String.IsEmpty(Window(Home).Property(fentastic.osd_cast_scrolled))">Conditional</animation>
+			<animation type="WindowClose" condition="!String.IsEmpty(Window(Home).Property(fentastic.osd_cast_scrolled))" reversible="False">
+				<effect type="fade" start="100" end="0" time="180"/>
+				<effect type="slide" start="0,0" end="0,430" time="240" tween="cubic" easing="out"/>
+			</animation>
 
 			<!-- Título discreto de la sección -->
 			<control type="label">
