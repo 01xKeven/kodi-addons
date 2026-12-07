@@ -306,7 +306,7 @@
 								<height>40</height>
 								<aspectratio>keep</aspectratio>
 								<texture colordiffuse="focused_text">icons/infodialogs/play.png</texture>
-								<visible>Control.HasFocus(9000)</visible>
+								<visible>Control.HasFocus(9000) + !String.IsEqual(Container(10051).ListItem.Property(call),tv)</visible>
 							</control>
 							<control type="image">
 								<left>34</left>
@@ -315,7 +315,25 @@
 								<height>40</height>
 								<aspectratio>keep</aspectratio>
 								<texture colordiffuse="accent_color">icons/infodialogs/play.png</texture>
-								<visible>!Control.HasFocus(9000)</visible>
+								<visible>!Control.HasFocus(9000) + !String.IsEqual(Container(10051).ListItem.Property(call),tv)</visible>
+							</control>
+							<control type="image">
+								<left>34</left>
+								<top>32</top>
+								<width>40</width>
+								<height>40</height>
+								<aspectratio>keep</aspectratio>
+								<texture colordiffuse="focused_text">icons/infodialogs/launch.png</texture>
+								<visible>Control.HasFocus(9000) + String.IsEqual(Container(10051).ListItem.Property(call),tv)</visible>
+							</control>
+							<control type="image">
+								<left>34</left>
+								<top>32</top>
+								<width>40</width>
+								<height>40</height>
+								<aspectratio>keep</aspectratio>
+								<texture colordiffuse="accent_color">icons/infodialogs/launch.png</texture>
+								<visible>!Control.HasFocus(9000) + String.IsEqual(Container(10051).ListItem.Property(call),tv)</visible>
 							</control>
 							<control type="label">
 								<left>90</left>
@@ -327,7 +345,7 @@
 								<font>font25_title</font>
 								<textcolor>focused_text</textcolor>
 								<label>Reproducir ahora</label>
-								<visible>Control.HasFocus(9000)</visible>
+								<visible>Control.HasFocus(9000) + !String.IsEqual(Container(10051).ListItem.Property(call),tv)</visible>
 							</control>
 							<control type="label">
 								<left>90</left>
@@ -339,7 +357,55 @@
 								<font>font25_title</font>
 								<textcolor>unfocused_text</textcolor>
 								<label>Reproducir ahora</label>
-								<visible>!Control.HasFocus(9000)</visible>
+								<visible>!Control.HasFocus(9000) + !String.IsEqual(Container(10051).ListItem.Property(call),tv)</visible>
+							</control>
+							<control type="label">
+								<left>90</left>
+								<top>0</top>
+								<width>264</width>
+								<height>104</height>
+								<align>left</align>
+								<aligny>center</aligny>
+								<font>font25_title</font>
+								<textcolor>focused_text</textcolor>
+								<label>Abrir serie</label>
+								<visible>Control.HasFocus(9000) + String.IsEqual(Container(10051).ListItem.Property(call),tv) + String.IsEmpty(Container(10051).ListItem.Property(call_season))</visible>
+							</control>
+							<control type="label">
+								<left>90</left>
+								<top>0</top>
+								<width>264</width>
+								<height>104</height>
+								<align>left</align>
+								<aligny>center</aligny>
+								<font>font25_title</font>
+								<textcolor>unfocused_text</textcolor>
+								<label>Abrir serie</label>
+								<visible>!Control.HasFocus(9000) + String.IsEqual(Container(10051).ListItem.Property(call),tv) + String.IsEmpty(Container(10051).ListItem.Property(call_season))</visible>
+							</control>
+							<control type="label">
+								<left>90</left>
+								<top>0</top>
+								<width>264</width>
+								<height>104</height>
+								<align>left</align>
+								<aligny>center</aligny>
+								<font>font25_title</font>
+								<textcolor>focused_text</textcolor>
+								<label>Abrir temporada</label>
+								<visible>Control.HasFocus(9000) + String.IsEqual(Container(10051).ListItem.Property(call),tv) + !String.IsEmpty(Container(10051).ListItem.Property(call_season))</visible>
+							</control>
+							<control type="label">
+								<left>90</left>
+								<top>0</top>
+								<width>264</width>
+								<height>104</height>
+								<align>left</align>
+								<aligny>center</aligny>
+								<font>font25_title</font>
+								<textcolor>unfocused_text</textcolor>
+								<label>Abrir temporada</label>
+								<visible>!Control.HasFocus(9000) + String.IsEqual(Container(10051).ListItem.Property(call),tv) + !String.IsEmpty(Container(10051).ListItem.Property(call_season))</visible>
 							</control>
 						</control>
 
