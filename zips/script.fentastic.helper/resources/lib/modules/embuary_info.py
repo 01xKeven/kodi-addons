@@ -63,9 +63,9 @@ def _ensure_tmdbhelper_modules():
                 except Exception:
                     dep_path = ""
                 if dep_path:
-                    for sub in (os.path.join(dep_path, "resources"), os.path.join(dep_path, "resources", "modules")):
-                        if os.path.isdir(sub) and sub not in sys.path:
-                            sys.path.insert(0, sub)
+                    mod_dir = os.path.join(dep_path, "resources", "modules")
+                    if os.path.isdir(mod_dir) and mod_dir not in sys.path:
+                        sys.path.insert(0, mod_dir)
             _TMDBH_INITIALIZED = True
             return True
         except Exception:
@@ -314,21 +314,18 @@ def _get_local_media():
     return {"movies": movies, "shows": shows}
 
 
-def _get_tmdbh_sync(need_movies=False, need_shows=False):
-    if not _ensure_tmdbhelper_modules():
-        return None
-    try:
-        from tmdbhelper.lib.items.sync import SyncPlayData
-        sp = SyncPlayData(watchedindicators=True, pauseplayprogress=False)
-        if not sp.is_authorized or not sp.syncdata:
-            return None
-        if need_movies:
-            sp.syncdata.sync("movie", ("plays",))
-        if need_shows:
-            sp.syncdata.sync("show", ("plays", "watched_episodes", "aired_episodes"))
-        return sp.syncdata
-    except Exception:
-        return None
+def _extract_tmdbh_watched(row):
+    if not row:
+        return 0, "", ""
+    cp = row.get("customproperties") or {}
+    pc = int(row.get("playcount") or 0)
+    wat = row.get("watchedepisodes")
+    if wat in (None, ""):
+        wat = cp.get("watchedepisodes")
+    tot = cp.get("totalepisodes") or cp.get("airedepisodes") or ""
+    wat_str = str(int(wat)) if str(wat or "").isdigit() and int(wat) > 0 else ""
+    tot_str = str(int(tot)) if str(tot or "").isdigit() and int(tot) > 0 else ""
+    return pc, wat_str, tot_str
 
 
 def _tmdb_query(action, call=None, get=None, get2=None, get3=None, params=None, use_language=True, language_override=None):
@@ -623,7 +620,7 @@ def _make_person_item(item, local_movies_count=0, local_tv_count=0, hero_fanart=
     return li
 
 
-def _make_movie_item(item, local_items=None, full_info=False, cfg=None, tmdbh_row=None, plot_override=None, title_override=None, syncdata=None):
+def _make_movie_item(item, local_items=None, full_info=False, cfg=None, tmdbh_row=None, plot_override=None, title_override=None):
     cfg = cfg or _get_tmdbh_settings()
     t_art = (tmdbh_row or {}).get("art") or {}
     poster = _normalize_tmdbh_url(t_art.get("poster") or t_art.get("thumb") or "", "poster", cfg) or _tmdbh_image_url(item.get("poster_path"), "poster", cfg)
@@ -653,16 +650,8 @@ def _make_movie_item(item, local_items=None, full_info=False, cfg=None, tmdbh_ro
     if full_info:
         tagline = _pick_spanish_from_translations(item, "tagline", fallback_empty="")
 
-    sync_plays = 0
-    if syncdata is not None and item.get("id"):
-        try:
-            sync_plays = int(syncdata.get_movie_playcount(item["id"]) or 0)
-        except Exception:
-            sync_plays = 0
-    if syncdata is not None:
-        playcount = local["playcount"] or sync_plays
-    else:
-        playcount = local["playcount"] or int((tmdbh_row or {}).get("playcount") or 0)
+    th_pc, _, _ = _extract_tmdbh_watched(tmdbh_row)
+    playcount = local["playcount"] or th_pc
     li = xbmcgui.ListItem(label=title)
     info_dict = {
         "title": title,
@@ -712,7 +701,7 @@ def _make_movie_item(item, local_items=None, full_info=False, cfg=None, tmdbh_ro
     return li, (local["dbid"] > 0)
 
 
-def _make_tvshow_item(item, local_items=None, full_info=False, cfg=None, tmdbh_row=None, plot_override=None, title_override=None, syncdata=None):
+def _make_tvshow_item(item, local_items=None, full_info=False, cfg=None, tmdbh_row=None, plot_override=None, title_override=None):
     cfg = cfg or _get_tmdbh_settings()
     t_art = (tmdbh_row or {}).get("art") or {}
     poster = _normalize_tmdbh_url(t_art.get("poster") or t_art.get("thumb") or "", "poster", cfg) or _tmdbh_image_url(item.get("poster_path"), "poster", cfg)
@@ -736,31 +725,12 @@ def _make_tvshow_item(item, local_items=None, full_info=False, cfg=None, tmdbh_r
     else:
         plot = item.get("_spanish_plot") or NO_TRANSLATION_PLOT
 
-    sync_plays = 0
-    sync_wat = ""
-    sync_air = 0
-    if syncdata is not None and item.get("id"):
-        try:
-            sid = item["id"]
-            sync_plays = int(syncdata.get_value("tv", sid, key="plays") or 0)
-            w_val = syncdata.get_episode_watchedcount(sid)
-            a_val = syncdata.get_episode_airedcount(sid)
-            if w_val:
-                sync_wat = str(int(w_val))
-            if a_val:
-                sync_air = int(a_val)
-        except Exception:
-            pass
-    tot_eps_num = int(item.get("number_of_episodes") or local["episodes"] or sync_air or 0)
-    if syncdata is not None:
-        wat_str = local["watchedepisodes"] or sync_wat
-        playcount = local["playcount"] or sync_plays
-    else:
-        wat_str = local["watchedepisodes"] or str((tmdbh_row or {}).get("watchedepisodes") or "")
-        playcount = local["playcount"] or int((tmdbh_row or {}).get("playcount") or 0)
+    th_pc, th_wat, th_tot = _extract_tmdbh_watched(tmdbh_row)
+    tot_eps_num = int(item.get("number_of_episodes") or local["episodes"] or th_tot or 0)
+    wat_str = local["watchedepisodes"] or th_wat
     wat_num = int(wat_str) if str(wat_str).isdigit() else 0
-    air_ref = sync_air or tot_eps_num
-    if wat_num > 0 and air_ref > 0 and wat_num >= air_ref:
+    playcount = local["playcount"] or th_pc
+    if wat_num > 0 and tot_eps_num > 0 and wat_num >= tot_eps_num:
         playcount = max(playcount, 1)
 
     li = xbmcgui.ListItem(label=title)
@@ -807,7 +777,7 @@ def _make_tvshow_item(item, local_items=None, full_info=False, cfg=None, tmdbh_r
     return li, (local["dbid"] > 0)
 
 
-def _make_season_item(season_item, tvshow_details, full_info=False, cfg=None, plot_override=None, syncdata=None):
+def _make_season_item(season_item, tvshow_details, full_info=False, cfg=None, plot_override=None, tmdbh_row=None):
     cfg = cfg or _get_tmdbh_settings()
     backdrop = _tmdbh_image_url(tvshow_details.get("backdrop_path"), "fanart", cfg)
     poster_path = season_item.get("poster_path") or tvshow_details.get("poster_path")
@@ -823,18 +793,10 @@ def _make_season_item(season_item, tvshow_details, full_info=False, cfg=None, pl
     else:
         plot = _clean_text(season_item.get("overview")) or NO_TRANSLATION_PLOT
 
-    wat_num = 0
-    air_ref = ep_count
-    tv_id = tvshow_details.get("id")
-    if syncdata is not None and tv_id and str(s_num).isdigit():
-        try:
-            wat_num = int(syncdata.get_episode_watchedcount(tv_id, season=int(s_num)) or 0)
-            a_val = syncdata.get_episode_airedcount(tv_id, season=int(s_num))
-            if a_val:
-                air_ref = int(a_val)
-        except Exception:
-            pass
-    playcount = 1 if (wat_num > 0 and air_ref > 0 and wat_num >= air_ref) else 0
+    th_pc, th_wat, th_tot = _extract_tmdbh_watched(tmdbh_row)
+    wat_num = int(th_wat) if str(th_wat).isdigit() else 0
+    air_ref = int(th_tot) if str(th_tot).isdigit() and int(th_tot) > 0 else ep_count
+    playcount = th_pc or (1 if (wat_num > 0 and air_ref > 0 and wat_num >= air_ref) else 0)
 
     li = xbmcgui.ListItem(label=season_item.get("name") or ("Temporada " + s_num))
     li.setInfo(
@@ -868,7 +830,7 @@ def _make_season_item(season_item, tvshow_details, full_info=False, cfg=None, pl
     return li
 
 
-def _make_episode_item(ep, tvshow_details, season_num, cfg=None, plot_override=None, name_override=None, syncdata=None):
+def _make_episode_item(ep, tvshow_details, season_num, cfg=None, plot_override=None, name_override=None, tmdbh_row=None):
     cfg = cfg or _get_tmdbh_settings()
     still = _tmdbh_image_url(ep.get("still_path"), "thumb", cfg) or _tmdbh_image_url(tvshow_details.get("backdrop_path"), "thumb", cfg)
     backdrop = _tmdbh_image_url(tvshow_details.get("backdrop_path"), "fanart", cfg)
@@ -880,13 +842,7 @@ def _make_episode_item(ep, tvshow_details, season_num, cfg=None, plot_override=N
     runtime = int(ep.get("runtime") or 0)
     plot = plot_override if plot_override is not None else (_clean_text(ep.get("overview")) or NO_TRANSLATION_PLOT)
 
-    playcount = 0
-    tv_id = tvshow_details.get("id")
-    if syncdata is not None and tv_id and ep_num > 0:
-        try:
-            playcount = int(syncdata.get_episode_playcount(tv_id, s_num, ep_num) or 0)
-        except Exception:
-            playcount = 0
+    playcount, _, _ = _extract_tmdbh_watched(tmdbh_row)
 
     li = xbmcgui.ListItem(label=label)
     li.setInfo(
@@ -978,14 +934,17 @@ def _fetch_person_bundle(tmdb_id, local_media):
     cached = _cache_get(cache_key)
 
     if cached:
-        details, es_data, en_data, tmdbh_det, tmdbh_m_dir, tmdbh_t_dir = (
+        details, es_data, en_data, tmdbh_det = (
             cached.get("details"),
             cached.get("es_data"),
             cached.get("en_data"),
             cached.get("tmdbh_det"),
-            cached.get("tmdbh_m_dir") or [],
-            cached.get("tmdbh_t_dir") or [],
         )
+        with ThreadPoolExecutor(max_workers=2) as ex:
+            f_th_m = ex.submit(_tmdbh_directory, "stars_in_movies", "person", tmdb_id)
+            f_th_t = ex.submit(_tmdbh_directory, "stars_in_tvshows", "person", tmdb_id)
+            tmdbh_m_dir = f_th_m.result() or cached.get("tmdbh_m_dir") or []
+            tmdbh_t_dir = f_th_t.result() or cached.get("tmdbh_t_dir") or []
     else:
         with ThreadPoolExecutor(max_workers=5) as ex:
             f_mx = ex.submit(
@@ -1035,8 +994,6 @@ def _fetch_person_bundle(tmdb_id, local_media):
     if not details:
         return None
 
-    sync_data = _get_tmdbh_sync(need_movies=True, need_shows=True)
-
     es_m_idx, es_t_idx = _index_credit_lists(es_data)
     en_m_idx, en_t_idx = _index_credit_lists(en_data)
     th_m_map = _merge_tmdbh_art(tmdbh_m_dir)
@@ -1067,7 +1024,7 @@ def _fetch_person_bundle(tmdb_id, local_media):
         if m.get("backdrop_path") and float(m.get("popularity") or 0) > best_pop:
             best_pop = float(m.get("popularity") or 0)
             hero_fanart = _tmdbh_image_url(m["backdrop_path"], "fanart", cfg)
-        li, is_loc = _make_movie_item(m, local_media["movies"], cfg=cfg, tmdbh_row=th_m, plot_override=plot_str, title_override=title_str, syncdata=sync_data)
+        li, is_loc = _make_movie_item(m, local_media["movies"], cfg=cfg, tmdbh_row=th_m, plot_override=plot_str, title_override=title_str)
         movies.append(li)
         if is_loc:
             local_m += 1
@@ -1097,7 +1054,7 @@ def _fetch_person_bundle(tmdb_id, local_media):
         if t.get("backdrop_path") and float(t.get("popularity") or 0) > best_pop:
             best_pop = float(t.get("popularity") or 0)
             hero_fanart = _tmdbh_image_url(t["backdrop_path"], "fanart", cfg)
-        li, is_loc = _make_tvshow_item(t, local_media["shows"], cfg=cfg, tmdbh_row=th_t, plot_override=plot_str, title_override=title_str, syncdata=sync_data)
+        li, is_loc = _make_tvshow_item(t, local_media["shows"], cfg=cfg, tmdbh_row=th_t, plot_override=plot_str, title_override=title_str)
         tvshows.append(li)
         if is_loc:
             local_t += 1
@@ -1119,7 +1076,6 @@ def _fetch_person_bundle(tmdb_id, local_media):
                 tmdbh_row=c.get("_tmdbh_row"),
                 plot_override=c.get("_spanish_plot"),
                 title_override=c.get("_spanish_title"),
-                syncdata=sync_data,
             )
         else:
             li, _ = _make_tvshow_item(
@@ -1129,7 +1085,6 @@ def _fetch_person_bundle(tmdb_id, local_media):
                 tmdbh_row=c.get("_tmdbh_row"),
                 plot_override=c.get("_spanish_plot"),
                 title_override=c.get("_spanish_title"),
-                syncdata=sync_data,
             )
         combined.append(li)
 
@@ -1151,16 +1106,22 @@ def _fetch_video_bundle(call_type, tmdb_id, local_media):
     cached = _cache_get(cache_key)
 
     if cached:
-        details, es_data, en_data, imgs, th_det, th_sim = (
+        details, es_data, en_data, imgs = (
             cached.get("details"),
             cached.get("es_data") or {},
             cached.get("en_data") or {},
             cached.get("imgs"),
-            cached.get("th_det"),
-            cached.get("th_sim") or [],
         )
+        with ThreadPoolExecutor(max_workers=3) as ex:
+            f_th_det = ex.submit(_tmdbh_directory, "details", call_type, tmdb_id)
+            f_th_sim = ex.submit(_tmdbh_directory, "similar", call_type, tmdb_id)
+            f_th_sn = ex.submit(_tmdbh_directory, "seasons", "tv", tmdb_id) if call_type == "tv" else None
+            th_det_list = f_th_det.result() or []
+            th_det = th_det_list[0] if th_det_list else (cached.get("th_det") or {})
+            th_sim = f_th_sim.result() or cached.get("th_sim") or []
+            th_seasons = (f_th_sn.result() if f_th_sn else []) or []
     else:
-        with ThreadPoolExecutor(max_workers=5) as ex:
+        with ThreadPoolExecutor(max_workers=6) as ex:
             f_mx = ex.submit(
                 _tmdb_query,
                 call_type,
@@ -1190,6 +1151,7 @@ def _fetch_video_bundle(call_type, tmdb_id, local_media):
                 params={"include_image_language": "es,en,null"},
             )
             f_th_det = ex.submit(_tmdbh_directory, "details", call_type, tmdb_id)
+            f_th_sn = ex.submit(_tmdbh_directory, "seasons", "tv", tmdb_id) if call_type == "tv" else None
             details = f_mx.result()
             es_data = f_es.result() or {}
             en_data = f_en.result() or {}
@@ -1197,6 +1159,7 @@ def _fetch_video_bundle(call_type, tmdb_id, local_media):
             th_det_list = f_th_det.result() or []
             th_det = th_det_list[0] if th_det_list else {}
             th_sim = _tmdbh_directory("similar", call_type, tmdb_id)
+            th_seasons = (f_th_sn.result() if f_th_sn else []) or []
         if details:
             _cache_set(
                 cache_key,
@@ -1213,12 +1176,10 @@ def _fetch_video_bundle(call_type, tmdb_id, local_media):
     if not details:
         return None
 
-    sync_data = _get_tmdbh_sync(need_movies=(call_type == "movie"), need_shows=(call_type == "tv"))
-
     if call_type == "movie":
-        det_li, _ = _make_movie_item(details, local_media["movies"], full_info=True, cfg=cfg, tmdbh_row=th_det, syncdata=sync_data)
+        det_li, _ = _make_movie_item(details, local_media["movies"], full_info=True, cfg=cfg, tmdbh_row=th_det)
     else:
-        det_li, _ = _make_tvshow_item(details, local_media["shows"], full_info=True, cfg=cfg, tmdbh_row=th_det, syncdata=sync_data)
+        det_li, _ = _make_tvshow_item(details, local_media["shows"], full_info=True, cfg=cfg, tmdbh_row=th_det)
 
     credits_obj = details.get("credits") or {}
     cast = [_make_credit_item(c, c.get("character") or "", cfg=cfg) for c in (credits_obj.get("cast") or [])]
@@ -1253,6 +1214,7 @@ def _fetch_video_bundle(call_type, tmdb_id, local_media):
                 _cache_set(ck, {"mx": col_data, "es": col_es, "en": col_en})
         es_col_map = {p.get("id"): p for p in ((col_es or {}).get("parts") or []) if p.get("id")}
         en_col_map = {p.get("id"): p for p in ((col_en or {}).get("parts") or []) if p.get("id")}
+        th_col_map = _merge_tmdbh_art(_tmdbh_directory("collection", "collection", col_info["id"]))
         for p in sorted((col_data or {}).get("parts") or [], key=lambda x: str(x.get("release_date") or "")):
             pid = p.get("id")
             p_plot = _resolve_spanish_triplet(
@@ -1262,7 +1224,7 @@ def _fetch_video_bundle(call_type, tmdb_id, local_media):
                 NO_TRANSLATION_PLOT,
             )
             p_title = _clean_text(p.get("title") or (es_col_map.get(pid) or {}).get("title") or p.get("original_title"))
-            cli, _ = _make_movie_item(p, local_media["movies"], cfg=cfg, plot_override=p_plot, title_override=p_title, syncdata=sync_data)
+            cli, _ = _make_movie_item(p, local_media["movies"], cfg=cfg, tmdbh_row=th_col_map.get(str(pid)), plot_override=p_plot, title_override=p_title)
             collection.append(cli)
         if len(collection) <= 1:
             collection = []
@@ -1283,7 +1245,7 @@ def _fetch_video_bundle(call_type, tmdb_id, local_media):
                 NO_TRANSLATION_PLOT,
             )
             s_title = _clean_text(s.get("title") or (es_sim_map.get(sid) or {}).get("title") or s.get("original_title"))
-            sli, _ = _make_movie_item(s, local_media["movies"], cfg=cfg, tmdbh_row=th_sim_map.get(str(sid)), plot_override=s_plot, title_override=s_title, syncdata=sync_data)
+            sli, _ = _make_movie_item(s, local_media["movies"], cfg=cfg, tmdbh_row=th_sim_map.get(str(sid)), plot_override=s_plot, title_override=s_title)
             similar.append(sli)
     else:
         for s in _sort_credits(sim_res, "first_air_date"):
@@ -1295,7 +1257,7 @@ def _fetch_video_bundle(call_type, tmdb_id, local_media):
                 NO_TRANSLATION_PLOT,
             )
             s_title = _clean_text(s.get("name") or (es_sim_map.get(sid) or {}).get("name") or s.get("original_name"))
-            sli, _ = _make_tvshow_item(s, local_media["shows"], cfg=cfg, tmdbh_row=th_sim_map.get(str(sid)), plot_override=s_plot, title_override=s_title, syncdata=sync_data)
+            sli, _ = _make_tvshow_item(s, local_media["shows"], cfg=cfg, tmdbh_row=th_sim_map.get(str(sid)), plot_override=s_plot, title_override=s_title)
             similar.append(sli)
 
     youtube = [
@@ -1309,11 +1271,13 @@ def _fetch_video_bundle(call_type, tmdb_id, local_media):
 
     seasons = []
     if call_type == "tv":
+        th_season_map = {str(r.get("season")): r for r in (th_seasons or []) if r.get("season") is not None}
         for sn in (details.get("seasons") or []):
             if sn.get("season_number") == 0 and not cfg["seasons_specials"]:
                 continue
             s_plot = _clean_text(sn.get("overview")) or NO_TRANSLATION_PLOT
-            seasons.append(_make_season_item(sn, details, cfg=cfg, plot_override=s_plot, syncdata=sync_data))
+            sn_row = th_season_map.get(str(sn.get("season_number")))
+            seasons.append(_make_season_item(sn, details, cfg=cfg, plot_override=s_plot, tmdbh_row=sn_row))
 
     return {
         "details": [det_li],
@@ -1406,8 +1370,15 @@ def _fetch_season_bundle(tmdb_id, season_num):
     if not s_plot:
         s_plot = _pick_spanish_from_translations(tv_details, "overview", fallback_empty=NO_TRANSLATION_PLOT)
 
-    sync_data = _get_tmdbh_sync(need_shows=True)
-    det_li = _make_season_item(s_details, tv_details, full_info=True, cfg=cfg, plot_override=s_plot, syncdata=sync_data)
+    with ThreadPoolExecutor(max_workers=2) as ex:
+        f_th_sn = ex.submit(_tmdbh_directory, "seasons", "tv", tmdb_id)
+        f_th_ep = ex.submit(_tmdbh_directory, "episodes", "tv", tmdb_id, season=season_num)
+        th_seasons = f_th_sn.result() or []
+        th_episodes = f_th_ep.result() or []
+    th_sn_row = next((r for r in th_seasons if str(r.get("season")) == str(season_num)), None)
+    th_ep_map = {str(r.get("episode")): r for r in th_episodes if r.get("episode") is not None}
+
+    det_li = _make_season_item(s_details, tv_details, full_info=True, cfg=cfg, plot_override=s_plot, tmdbh_row=th_sn_row)
     cast = [_make_credit_item(c, c.get("character") or "", cfg=cfg) for c in ((s_details.get("credits") or {}).get("cast") or [])]
 
     episodes = []
@@ -1419,7 +1390,7 @@ def _fetch_season_bundle(tmdb_id, season_num):
         ep_en = en_ep_map.get(eno) or {}
         ep_plot = _resolve_spanish_triplet(ep.get("overview"), ep_es.get("overview"), ep_en.get("overview"), NO_TRANSLATION_PLOT)
         ep_name = _clean_text(ep.get("name") or ep_es.get("name"))
-        episodes.append(_make_episode_item(ep, tv_details, season_num, cfg=cfg, plot_override=ep_plot, name_override=ep_name, syncdata=sync_data))
+        episodes.append(_make_episode_item(ep, tv_details, season_num, cfg=cfg, plot_override=ep_plot, name_override=ep_name, tmdbh_row=th_ep_map.get(str(eno))))
 
     guest_seen = {c.get("id") for c in ((s_details.get("credits") or {}).get("cast") or [])}
     guests = []
@@ -1444,22 +1415,11 @@ def _fetch_season_bundle(tmdb_id, season_num):
 def _open_trakt_options(tmdb_type, tmdb_id, season=""):
     if not tmdb_id:
         return False
-    if _ensure_tmdbhelper_modules():
-        try:
-            from tmdbhelper.lib.script.sync.menu_default import Menu
-            menu = Menu(tmdb_type=tmdb_type, tmdb_id=str(tmdb_id), season=season or None)
-            idx = menu.choose()
-            if idx == -1:
-                return False
-            menu.choices[idx].sync()
-            return True
-        except Exception as exc:
-            xbmc.log("FENtastic Helper: sync_item error (%s), fallback RunScript" % exc, xbmc.LOGWARNING)
     args = "sync_trakt,tmdb_type=%s,tmdb_id=%s" % (tmdb_type, tmdb_id)
     if season:
         args += ",season=%s" % season
     xbmc.executebuiltin("RunScript(plugin.video.themoviedb.helper,%s)" % args)
-    return False
+    return True
 
 
 def _open_tmdbh_series(tmdb_id, season=""):
@@ -1608,77 +1568,137 @@ class VideoInfoDialog(xbmcgui.WindowXMLDialog):
     def __init__(self, *args, **kwargs):
         self.first_load = True
         self.watched_dirty = False
+        self._dialog_open = True
+        self._refresh_gen = 0
         self.action = {}
         self.tmdb_id = kwargs["tmdb_id"]
         self.call_type = kwargs["call_type"]
         self.season = kwargs.get("season", "")
         self.bundle = kwargs["bundle"]
 
+    def _start_trakt_watch_refresh(self):
+        self._refresh_gen += 1
+        gen = self._refresh_gen
+
+        def _worker():
+            mon = xbmc.Monitor()
+            dialog_cond = (
+                "Window.IsVisible(selectdialog) | Window.IsVisible(busydialog) | "
+                "Window.IsVisible(busydialognocancel) | Window.IsVisible(yesnodialog) | "
+                "Window.IsVisible(virtualkeyboard) | Window.IsVisible(numericinput)"
+            )
+            for _ in range(30):
+                if mon.abortRequested() or not self._dialog_open or gen != self._refresh_gen:
+                    return
+                if xbmc.getCondVisibility(dialog_cond):
+                    break
+                mon.waitForAbort(0.1)
+            for _ in range(600):
+                if mon.abortRequested() or not self._dialog_open or gen != self._refresh_gen:
+                    return
+                if not xbmc.getCondVisibility(dialog_cond):
+                    break
+                mon.waitForAbort(0.15)
+            mon.waitForAbort(0.25)
+            if not mon.abortRequested() and self._dialog_open and gen == self._refresh_gen:
+                self._refresh_watched_in_place()
+
+        threading.Thread(target=_worker, daemon=True).start()
+
     def _refresh_watched_in_place(self):
-        syncdata = _get_tmdbh_sync(need_movies=(self.call_type == "movie"), need_shows=(self.call_type == "tv"))
-        if syncdata is None:
-            return
         try:
             det_ctrl = self.getControl(10051)
             det_li = det_ctrl.getListItem(0) if det_ctrl.size() > 0 else None
         except Exception:
             det_li = None
 
-        if self.call_type == "movie" and det_li is not None:
-            try:
-                pc = int(syncdata.get_movie_playcount(self.tmdb_id) or 0)
-            except Exception:
-                pc = 0
-            det_li.setInfo("video", {"playcount": pc})
-            det_li.setProperty("is_watched", "true" if pc > 0 else "")
+        if self.call_type == "movie":
+            rows = _tmdbh_directory("details", "movie", self.tmdb_id)
+            row = rows[0] if rows else None
+            if row and det_li is not None:
+                pc, _, _ = _extract_tmdbh_watched(row)
+                old_pc = det_li.getProperty("is_watched")
+                det_li.setInfo("video", {"playcount": pc})
+                det_li.setProperty("is_watched", "true" if pc > 0 else "")
+                if old_pc != ("true" if pc > 0 else ""):
+                    self.watched_dirty = True
             return
 
         if self.call_type == "tv":
-            if det_li is not None:
-                tot_str = det_li.getProperty("TotalEpisodes") or ""
-                tot_num = int(tot_str) if str(tot_str).isdigit() else 0
-                try:
-                    if self.season:
-                        wat_num = int(syncdata.get_episode_watchedcount(self.tmdb_id, season=int(self.season)) or 0)
-                        air_ref = int(syncdata.get_episode_airedcount(self.tmdb_id, season=int(self.season)) or tot_num or 0)
-                        pc = 1 if (wat_num > 0 and air_ref > 0 and wat_num >= air_ref) else 0
-                    else:
-                        wat_num = int(syncdata.get_episode_watchedcount(self.tmdb_id) or 0)
-                        air_ref = int(syncdata.get_episode_airedcount(self.tmdb_id) or tot_num or 0)
-                        pc = int(syncdata.get_value("tv", self.tmdb_id, key="plays") or 0)
-                        if wat_num > 0 and air_ref > 0 and wat_num >= air_ref:
-                            pc = max(pc, 1)
-                except Exception:
-                    wat_num, pc = 0, 0
-                det_li.setInfo("video", {"playcount": pc})
-                det_li.setProperty("WatchedEpisodes", str(wat_num) if wat_num > 0 else "")
-                det_li.setProperty("UnWatchedEpisodes", str(max(0, tot_num - wat_num)) if (tot_num > 0 and wat_num > 0) else "")
-                det_li.setProperty("is_watched", "true" if pc > 0 else "")
-
             if self.season:
+                with ThreadPoolExecutor(max_workers=2) as ex:
+                    f_sn = ex.submit(_tmdbh_directory, "seasons", "tv", self.tmdb_id)
+                    f_ep = ex.submit(_tmdbh_directory, "episodes", "tv", self.tmdb_id, season=self.season)
+                    th_seasons = f_sn.result() or []
+                    th_episodes = f_ep.result() or []
+                sn_row = next((r for r in th_seasons if str(r.get("season")) == str(self.season)), None)
+                if det_li is not None and sn_row:
+                    tot_str = det_li.getProperty("TotalEpisodes") or ""
+                    tot_num = int(tot_str) if str(tot_str).isdigit() else 0
+                    pc, wat_str, tot_row = _extract_tmdbh_watched(sn_row)
+                    wat_num = int(wat_str) if str(wat_str).isdigit() else 0
+                    air_ref = int(tot_row) if str(tot_row).isdigit() and int(tot_row) > 0 else tot_num
+                    if wat_num > 0 and air_ref > 0 and wat_num >= air_ref:
+                        pc = max(pc, 1)
+                    if det_li.getProperty("WatchedEpisodes") != (str(wat_num) if wat_num > 0 else "") or det_li.getProperty("is_watched") != ("true" if pc > 0 else ""):
+                        self.watched_dirty = True
+                    det_li.setInfo("video", {"playcount": pc})
+                    det_li.setProperty("WatchedEpisodes", str(wat_num) if wat_num > 0 else "")
+                    det_li.setProperty("UnWatchedEpisodes", str(max(0, tot_num - wat_num)) if (tot_num > 0 and wat_num > 0) else "")
+                    det_li.setProperty("is_watched", "true" if pc > 0 else "")
+                ep_map = {str(r.get("episode")): r for r in th_episodes if r.get("episode") is not None}
                 try:
                     ep_ctrl = self.getControl(10056)
                     for idx in range(ep_ctrl.size()):
                         eli = ep_ctrl.getListItem(idx)
                         ep_s = eli.getProperty("episode")
-                        if ep_s and str(ep_s).isdigit():
-                            epc = int(syncdata.get_episode_playcount(self.tmdb_id, int(self.season), int(ep_s)) or 0)
+                        erow = ep_map.get(str(ep_s))
+                        if erow:
+                            epc, _, _ = _extract_tmdbh_watched(erow)
+                            if eli.getProperty("is_watched") != ("true" if epc > 0 else ""):
+                                self.watched_dirty = True
                             eli.setInfo("video", {"playcount": epc})
                             eli.setProperty("is_watched", "true" if epc > 0 else "")
                 except Exception:
                     pass
             else:
+                with ThreadPoolExecutor(max_workers=2) as ex:
+                    f_det = ex.submit(_tmdbh_directory, "details", "tv", self.tmdb_id)
+                    f_sn = ex.submit(_tmdbh_directory, "seasons", "tv", self.tmdb_id)
+                    det_rows = f_det.result() or []
+                    th_seasons = f_sn.result() or []
+                drow = det_rows[0] if det_rows else None
+                if det_li is not None and drow:
+                    tot_str = det_li.getProperty("TotalEpisodes") or ""
+                    tot_num = int(tot_str) if str(tot_str).isdigit() else 0
+                    pc, wat_str, tot_row = _extract_tmdbh_watched(drow)
+                    wat_num = int(wat_str) if str(wat_str).isdigit() else 0
+                    air_ref = int(tot_row) if str(tot_row).isdigit() and int(tot_row) > 0 else tot_num
+                    if wat_num > 0 and air_ref > 0 and wat_num >= air_ref:
+                        pc = max(pc, 1)
+                    if det_li.getProperty("WatchedEpisodes") != (str(wat_num) if wat_num > 0 else "") or det_li.getProperty("is_watched") != ("true" if pc > 0 else ""):
+                        self.watched_dirty = True
+                    det_li.setInfo("video", {"playcount": pc})
+                    det_li.setProperty("WatchedEpisodes", str(wat_num) if wat_num > 0 else "")
+                    det_li.setProperty("UnWatchedEpisodes", str(max(0, tot_num - wat_num)) if (tot_num > 0 and wat_num > 0) else "")
+                    det_li.setProperty("is_watched", "true" if pc > 0 else "")
+                sn_map = {str(r.get("season")): r for r in th_seasons if r.get("season") is not None}
                 try:
                     sn_ctrl = self.getControl(10058)
                     for idx in range(sn_ctrl.size()):
                         sli = sn_ctrl.getListItem(idx)
                         s_str = sli.getProperty("call_season")
-                        if s_str and str(s_str).isdigit():
+                        srow = sn_map.get(str(s_str))
+                        if srow:
                             tot_s = sli.getProperty("TotalEpisodes") or ""
                             tot_sn = int(tot_s) if str(tot_s).isdigit() else 0
-                            wat_sn = int(syncdata.get_episode_watchedcount(self.tmdb_id, season=int(s_str)) or 0)
-                            air_sn = int(syncdata.get_episode_airedcount(self.tmdb_id, season=int(s_str)) or tot_sn or 0)
-                            spc = 1 if (wat_sn > 0 and air_sn > 0 and wat_sn >= air_sn) else 0
+                            spc, swat_str, stot_row = _extract_tmdbh_watched(srow)
+                            wat_sn = int(swat_str) if str(swat_str).isdigit() else 0
+                            air_sn = int(stot_row) if str(stot_row).isdigit() and int(stot_row) > 0 else tot_sn
+                            if wat_sn > 0 and air_sn > 0 and wat_sn >= air_sn:
+                                spc = max(spc, 1)
+                            if sli.getProperty("WatchedEpisodes") != (str(wat_sn) if wat_sn > 0 else "") or sli.getProperty("is_watched") != ("true" if spc > 0 else ""):
+                                self.watched_dirty = True
                             sli.setInfo("video", {"playcount": spc})
                             sli.setProperty("WatchedEpisodes", str(wat_sn) if wat_sn > 0 else "")
                             sli.setProperty("UnWatchedEpisodes", str(max(0, tot_sn - wat_sn)) if (tot_sn > 0 and wat_sn > 0) else "")
@@ -1793,9 +1813,8 @@ class VideoInfoDialog(xbmcgui.WindowXMLDialog):
             return
         if control_id == 9005:
             t_type = "movie" if self.call_type == "movie" else "tv"
-            if _open_trakt_options(t_type, self.tmdb_id, season=self.season):
-                self.watched_dirty = True
-                self._refresh_watched_in_place()
+            _open_trakt_options(t_type, self.tmdb_id, season=self.season)
+            self._start_trakt_watch_refresh()
             return
 
         next_id = xbmc.getInfoLabel("Container(%s).ListItem.Property(id)" % control_id)
@@ -1926,8 +1945,10 @@ def _run_navigator(initial_call, initial_id, initial_season=""):
             xbmcgui.Dialog().notification("FENtastic Plus", "No se encontró información en TMDb Helper", xbmcgui.NOTIFICATION_INFO, 3000)
             return False
 
+        dlg._dialog_open = True
         dlg.action = {}
         dlg.doModal()
+        dlg._dialog_open = False
         act = dlg.action or {}
         next_call = act.get("call")
 
