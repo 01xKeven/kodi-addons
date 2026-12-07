@@ -498,11 +498,11 @@ provider-name="jurialmunkey, 01xKeven">
         <description lang="en_US">Helper for the FENtastic Plus Skin. Based on Fentastic Helper v0.6.20a.</description>
     </extension>
 </addon>
-<addon id="skin.fentastic" version="100.0.55" name="FENtastic Plus"
+<addon id="skin.fentastic" version="100.0.56" name="FENtastic Plus"
 	provider-name="Ivar Brandt, Zaxxon709, 01xKeven">
 	<requires>
 		<import addon="xbmc.gui" version="5.17.0" />
-		<import addon="script.fentastic.helper" version="100.6.38" />
+		<import addon="script.fentastic.helper" version="100.6.39" />
 	</requires>
 	<extension point="xbmc.gui.skin" debugging="false">
 		<res width="1920" height="1440" aspect="4:3" default="false" folder="xml" />
