@@ -10834,11 +10834,6 @@ def _autoplay_with_fallback(links, handle, engine, matched_item=None,
             _stop_player_cleanly(player)
 
             _restore_dialog_noblock()
-
-            remaining = len(_pending_links) + len(_deferred_timed_out)
-            _srv_lang = server + ((' [%s]' % lang_lbl) if lang_lbl else '')
-            if remaining > 0:
-                _show_bridge_notification('Multi Bridge · Autoplay', 'Enlace no disponible · Probando siguiente...', 3000)
             continue
 
         xbmc.log('Multi Bridge autoplay [%d/%d] %s arrancó, monitoreando reproducción...' % (
@@ -12882,7 +12877,6 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
 
         # Iniciar reproducción del nuevo enlace
         xbmc.log("Multi Bridge Fast Autoplay Watchdog: reproduciendo automáticamente siguiente enlace: %s" % _get_link_server_name(active_link), xbmc.LOGINFO)
-        _show_bridge_notification('Multi Bridge · Autoplay', 'Enlace no disponible · Probando siguiente...', 3000)
         # Actualizar la ventana de autoplay con el nuevo servidor mientras carga
         try:
             _next_srv = _get_link_server_name(active_link)
