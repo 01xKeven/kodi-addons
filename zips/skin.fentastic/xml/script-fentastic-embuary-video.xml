@@ -516,13 +516,13 @@
 						</control>
 
 						<control type="group" id="9015">
-							<width>330</width>
+							<width>210</width>
 							<height>104</height>
 							<visible>System.HasAddon(plugin.video.themoviedb.helper)</visible>
 							<control type="button" id="9005">
 								<left>0</left>
 								<top>0</top>
-								<width>330</width>
+								<width>210</width>
 								<height>104</height>
 								<include>FocusBounce</include>
 								<label/>
@@ -558,25 +558,25 @@
 							<control type="label">
 								<left>86</left>
 								<top>0</top>
-								<width>222</width>
+								<width>104</width>
 								<height>104</height>
 								<align>left</align>
 								<aligny>center</aligny>
 								<font>font13</font>
 								<textcolor>focused_text</textcolor>
-								<label>Opciones de Trakt</label>
+								<label>Menú</label>
 								<visible>Control.HasFocus(9005)</visible>
 							</control>
 							<control type="label">
 								<left>86</left>
 								<top>0</top>
-								<width>222</width>
+								<width>104</width>
 								<height>104</height>
 								<align>left</align>
 								<aligny>center</aligny>
 								<font>font13</font>
 								<textcolor>unfocused_text</textcolor>
-								<label>Opciones de Trakt</label>
+								<label>Menú</label>
 								<visible>!Control.HasFocus(9005)</visible>
 							</control>
 						</control>
