@@ -95,6 +95,42 @@
 						<texture diffuse="masks/poster-50.png" fallback="DefaultVideo.png" background="true">$INFO[Container(10051).ListItem.Art(thumb)]</texture>
 						<aspectratio>scale</aspectratio>
 					</control>
+					<control type="image">
+						<left>424</left>
+						<top>16</top>
+						<width>50</width>
+						<height>50</height>
+						<texture colordiffuse="DD0B0D12">osd/fullscreen/buttons/button-fo.png</texture>
+						<visible>Integer.IsGreater(Container(10051).ListItem.Playcount,0)</visible>
+					</control>
+					<control type="image">
+						<left>431</left>
+						<top>23</top>
+						<width>36</width>
+						<height>36</height>
+						<texture colordiffuse="accent_color">OverlayWatched.png</texture>
+						<visible>Integer.IsGreater(Container(10051).ListItem.Playcount,0)</visible>
+					</control>
+					<control type="image">
+						<left>344</left>
+						<top>676</top>
+						<width>130</width>
+						<height>42</height>
+						<texture border="12" colordiffuse="DD0B0D12">masks/settingspanel-unfocused.png</texture>
+						<visible>!String.IsEmpty(Container(10051).ListItem.Property(WatchedEpisodes)) + !String.IsEmpty(Container(10051).ListItem.Property(TotalEpisodes)) + Integer.IsGreater(Container(10051).ListItem.Property(WatchedEpisodes),0)</visible>
+					</control>
+					<control type="label">
+						<left>344</left>
+						<top>676</top>
+						<width>130</width>
+						<height>42</height>
+						<align>center</align>
+						<aligny>center</aligny>
+						<font>font12</font>
+						<textcolor>accent_color</textcolor>
+						<label>$INFO[Container(10051).ListItem.Property(WatchedEpisodes)]/$INFO[Container(10051).ListItem.Property(TotalEpisodes)]</label>
+						<visible>!String.IsEmpty(Container(10051).ListItem.Property(WatchedEpisodes)) + !String.IsEmpty(Container(10051).ListItem.Property(TotalEpisodes)) + Integer.IsGreater(Container(10051).ListItem.Property(WatchedEpisodes),0)</visible>
+					</control>
 				</control>
 
 				<!-- Derecha: Sinopsis + Ficha técnica redondeadas nativas FENtastic -->
@@ -294,8 +330,10 @@
 								<font/>
 								<texturefocus colordiffuse="button_focus" border="21">masks/settingspanel.png</texturefocus>
 								<texturenofocus colordiffuse="button_focus2" border="21">masks/settingspanel-unfocused.png</texturenofocus>
-								<onleft>9003</onleft>
-								<onright>9003</onright>
+								<onleft condition="Control.IsVisible(9015)">9005</onleft>
+								<onleft condition="!Control.IsVisible(9015) + Control.IsVisible(9013)">9003</onleft>
+								<onright condition="Control.IsVisible(9013)">9003</onright>
+								<onright condition="!Control.IsVisible(9013) + Control.IsVisible(9015)">9005</onright>
 								<onup>9001</onup>
 								<ondown condition="Integer.IsGreater(Container(10056).NumItems,0) + !String.IsEmpty(Container(10051).ListItem.Property(call_season))">SetFocus(10056,0)</ondown>
 								<ondown condition="Integer.IsGreater(Container(10058).NumItems,0)">SetFocus(10058,0)</ondown>
@@ -426,7 +464,8 @@
 								<texturefocus colordiffuse="button_focus" border="21">masks/settingspanel.png</texturefocus>
 								<texturenofocus colordiffuse="button_focus2" border="21">masks/settingspanel-unfocused.png</texturenofocus>
 								<onleft>9000</onleft>
-								<onright>9000</onright>
+								<onright condition="Control.IsVisible(9015)">9005</onright>
+								<onright condition="!Control.IsVisible(9015)">9000</onright>
 								<onup>9001</onup>
 								<ondown condition="Integer.IsGreater(Container(10056).NumItems,0) + !String.IsEmpty(Container(10051).ListItem.Property(call_season))">SetFocus(10056,0)</ondown>
 								<ondown condition="Integer.IsGreater(Container(10058).NumItems,0)">SetFocus(10058,0)</ondown>
@@ -475,6 +514,72 @@
 								<visible>!Control.HasFocus(9003)</visible>
 							</control>
 						</control>
+
+						<control type="group" id="9015">
+							<width>330</width>
+							<height>104</height>
+							<visible>System.HasAddon(plugin.video.themoviedb.helper)</visible>
+							<control type="button" id="9005">
+								<left>0</left>
+								<top>0</top>
+								<width>330</width>
+								<height>104</height>
+								<include>FocusBounce</include>
+								<label/>
+								<font/>
+								<texturefocus colordiffuse="button_focus" border="21">masks/settingspanel.png</texturefocus>
+								<texturenofocus colordiffuse="button_focus2" border="21">masks/settingspanel-unfocused.png</texturenofocus>
+								<onleft condition="Control.IsVisible(9013)">9003</onleft>
+								<onleft condition="!Control.IsVisible(9013)">9000</onleft>
+								<onright>9000</onright>
+								<onup>9001</onup>
+								<ondown condition="Integer.IsGreater(Container(10056).NumItems,0) + !String.IsEmpty(Container(10051).ListItem.Property(call_season))">SetFocus(10056,0)</ondown>
+								<ondown condition="Integer.IsGreater(Container(10058).NumItems,0)">SetFocus(10058,0)</ondown>
+								<ondown condition="!Integer.IsGreater(Container(10058).NumItems,0) + ![Integer.IsGreater(Container(10056).NumItems,0) + !String.IsEmpty(Container(10051).ListItem.Property(call_season))] + Integer.IsGreater(Container(10052).NumItems,0)">SetFocus(10052,0)</ondown>
+							</control>
+							<control type="image">
+								<left>34</left>
+								<top>33</top>
+								<width>38</width>
+								<height>38</height>
+								<aspectratio>keep</aspectratio>
+								<texture colordiffuse="focused_text">icons/trakt.png</texture>
+								<visible>Control.HasFocus(9005)</visible>
+							</control>
+							<control type="image">
+								<left>34</left>
+								<top>33</top>
+								<width>38</width>
+								<height>38</height>
+								<aspectratio>keep</aspectratio>
+								<texture colordiffuse="accent_color">icons/trakt.png</texture>
+								<visible>!Control.HasFocus(9005)</visible>
+							</control>
+							<control type="label">
+								<left>86</left>
+								<top>0</top>
+								<width>222</width>
+								<height>104</height>
+								<align>left</align>
+								<aligny>center</aligny>
+								<font>font13</font>
+								<textcolor>focused_text</textcolor>
+								<label>Opciones de Trakt</label>
+								<visible>Control.HasFocus(9005)</visible>
+							</control>
+							<control type="label">
+								<left>86</left>
+								<top>0</top>
+								<width>222</width>
+								<height>104</height>
+								<align>left</align>
+								<aligny>center</aligny>
+								<font>font13</font>
+								<textcolor>unfocused_text</textcolor>
+								<label>Opciones de Trakt</label>
+								<visible>!Control.HasFocus(9005)</visible>
+							</control>
+						</control>
 					</control>
 				</control>
 			</control>
@@ -511,6 +616,22 @@
 								<height>195</height>
 								<texture diffuse="masks/landscape.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
 								<aspectratio>scale</aspectratio>
+							</control>
+							<control type="image">
+								<left>320</left>
+								<top>22</top>
+								<width>38</width>
+								<height>38</height>
+								<texture colordiffuse="DD0B0D12">osd/fullscreen/buttons/button-fo.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
+							</control>
+							<control type="image">
+								<left>325</left>
+								<top>27</top>
+								<width>28</width>
+								<height>28</height>
+								<texture colordiffuse="accent_color">OverlayWatched.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
 							</control>
 							<control type="label">
 								<left>20</left>
@@ -558,6 +679,22 @@
 								<height>195</height>
 								<texture diffuse="masks/landscape.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
 								<aspectratio>scale</aspectratio>
+							</control>
+							<control type="image">
+								<left>320</left>
+								<top>22</top>
+								<width>38</width>
+								<height>38</height>
+								<texture colordiffuse="DD0B0D12">osd/fullscreen/buttons/button-fo.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
+							</control>
+							<control type="image">
+								<left>325</left>
+								<top>27</top>
+								<width>28</width>
+								<height>28</height>
+								<texture colordiffuse="accent_color">OverlayWatched.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
 							</control>
 							<control type="label">
 								<left>20</left>
@@ -616,6 +753,42 @@
 								<texture diffuse="masks/poster.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
 								<aspectratio>scale</aspectratio>
 							</control>
+							<control type="image">
+								<left>178</left>
+								<top>26</top>
+								<width>38</width>
+								<height>38</height>
+								<texture colordiffuse="DD0B0D12">osd/fullscreen/buttons/button-fo.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
+							</control>
+							<control type="image">
+								<left>183</left>
+								<top>31</top>
+								<width>28</width>
+								<height>28</height>
+								<texture colordiffuse="accent_color">OverlayWatched.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
+							</control>
+							<control type="image">
+								<left>124</left>
+								<top>278</top>
+								<width>92</width>
+								<height>32</height>
+								<texture border="12" colordiffuse="DD0B0D12">masks/settingspanel-unfocused.png</texture>
+								<visible>!String.IsEmpty(ListItem.Property(WatchedEpisodes)) + !String.IsEmpty(ListItem.Property(TotalEpisodes)) + Integer.IsGreater(ListItem.Property(WatchedEpisodes),0)</visible>
+							</control>
+							<control type="label">
+								<left>124</left>
+								<top>278</top>
+								<width>92</width>
+								<height>32</height>
+								<align>center</align>
+								<aligny>center</aligny>
+								<font>font10</font>
+								<textcolor>accent_color</textcolor>
+								<label>$INFO[ListItem.Property(WatchedEpisodes)]/$INFO[ListItem.Property(TotalEpisodes)]</label>
+								<visible>!String.IsEmpty(ListItem.Property(WatchedEpisodes)) + !String.IsEmpty(ListItem.Property(TotalEpisodes)) + Integer.IsGreater(ListItem.Property(WatchedEpisodes),0)</visible>
+							</control>
 							<control type="label">
 								<left>20</left>
 								<top>326</top>
@@ -663,6 +836,42 @@
 								<height>300</height>
 								<texture diffuse="masks/poster.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
 								<aspectratio>scale</aspectratio>
+							</control>
+							<control type="image">
+								<left>178</left>
+								<top>26</top>
+								<width>38</width>
+								<height>38</height>
+								<texture colordiffuse="DD0B0D12">osd/fullscreen/buttons/button-fo.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
+							</control>
+							<control type="image">
+								<left>183</left>
+								<top>31</top>
+								<width>28</width>
+								<height>28</height>
+								<texture colordiffuse="accent_color">OverlayWatched.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
+							</control>
+							<control type="image">
+								<left>124</left>
+								<top>278</top>
+								<width>92</width>
+								<height>32</height>
+								<texture border="12" colordiffuse="DD0B0D12">masks/settingspanel-unfocused.png</texture>
+								<visible>!String.IsEmpty(ListItem.Property(WatchedEpisodes)) + !String.IsEmpty(ListItem.Property(TotalEpisodes)) + Integer.IsGreater(ListItem.Property(WatchedEpisodes),0)</visible>
+							</control>
+							<control type="label">
+								<left>124</left>
+								<top>278</top>
+								<width>92</width>
+								<height>32</height>
+								<align>center</align>
+								<aligny>center</aligny>
+								<font>font10</font>
+								<textcolor>accent_color</textcolor>
+								<label>$INFO[ListItem.Property(WatchedEpisodes)]/$INFO[ListItem.Property(TotalEpisodes)]</label>
+								<visible>!String.IsEmpty(ListItem.Property(WatchedEpisodes)) + !String.IsEmpty(ListItem.Property(TotalEpisodes)) + Integer.IsGreater(ListItem.Property(WatchedEpisodes),0)</visible>
 							</control>
 							<control type="label">
 								<left>20</left>
@@ -832,6 +1041,42 @@
 								<texture diffuse="masks/poster.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
 								<aspectratio>scale</aspectratio>
 							</control>
+							<control type="image">
+								<left>178</left>
+								<top>26</top>
+								<width>38</width>
+								<height>38</height>
+								<texture colordiffuse="DD0B0D12">osd/fullscreen/buttons/button-fo.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
+							</control>
+							<control type="image">
+								<left>183</left>
+								<top>31</top>
+								<width>28</width>
+								<height>28</height>
+								<texture colordiffuse="accent_color">OverlayWatched.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
+							</control>
+							<control type="image">
+								<left>124</left>
+								<top>278</top>
+								<width>92</width>
+								<height>32</height>
+								<texture border="12" colordiffuse="DD0B0D12">masks/settingspanel-unfocused.png</texture>
+								<visible>!String.IsEmpty(ListItem.Property(WatchedEpisodes)) + !String.IsEmpty(ListItem.Property(TotalEpisodes)) + Integer.IsGreater(ListItem.Property(WatchedEpisodes),0)</visible>
+							</control>
+							<control type="label">
+								<left>124</left>
+								<top>278</top>
+								<width>92</width>
+								<height>32</height>
+								<align>center</align>
+								<aligny>center</aligny>
+								<font>font10</font>
+								<textcolor>accent_color</textcolor>
+								<label>$INFO[ListItem.Property(WatchedEpisodes)]/$INFO[ListItem.Property(TotalEpisodes)]</label>
+								<visible>!String.IsEmpty(ListItem.Property(WatchedEpisodes)) + !String.IsEmpty(ListItem.Property(TotalEpisodes)) + Integer.IsGreater(ListItem.Property(WatchedEpisodes),0)</visible>
+							</control>
 							<control type="label">
 								<left>20</left>
 								<top>326</top>
@@ -879,6 +1124,42 @@
 								<height>300</height>
 								<texture diffuse="masks/poster.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
 								<aspectratio>scale</aspectratio>
+							</control>
+							<control type="image">
+								<left>178</left>
+								<top>26</top>
+								<width>38</width>
+								<height>38</height>
+								<texture colordiffuse="DD0B0D12">osd/fullscreen/buttons/button-fo.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
+							</control>
+							<control type="image">
+								<left>183</left>
+								<top>31</top>
+								<width>28</width>
+								<height>28</height>
+								<texture colordiffuse="accent_color">OverlayWatched.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
+							</control>
+							<control type="image">
+								<left>124</left>
+								<top>278</top>
+								<width>92</width>
+								<height>32</height>
+								<texture border="12" colordiffuse="DD0B0D12">masks/settingspanel-unfocused.png</texture>
+								<visible>!String.IsEmpty(ListItem.Property(WatchedEpisodes)) + !String.IsEmpty(ListItem.Property(TotalEpisodes)) + Integer.IsGreater(ListItem.Property(WatchedEpisodes),0)</visible>
+							</control>
+							<control type="label">
+								<left>124</left>
+								<top>278</top>
+								<width>92</width>
+								<height>32</height>
+								<align>center</align>
+								<aligny>center</aligny>
+								<font>font10</font>
+								<textcolor>accent_color</textcolor>
+								<label>$INFO[ListItem.Property(WatchedEpisodes)]/$INFO[ListItem.Property(TotalEpisodes)]</label>
+								<visible>!String.IsEmpty(ListItem.Property(WatchedEpisodes)) + !String.IsEmpty(ListItem.Property(TotalEpisodes)) + Integer.IsGreater(ListItem.Property(WatchedEpisodes),0)</visible>
 							</control>
 							<control type="label">
 								<left>20</left>
@@ -939,6 +1220,42 @@
 								<texture diffuse="masks/poster.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
 								<aspectratio>scale</aspectratio>
 							</control>
+							<control type="image">
+								<left>178</left>
+								<top>26</top>
+								<width>38</width>
+								<height>38</height>
+								<texture colordiffuse="DD0B0D12">osd/fullscreen/buttons/button-fo.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
+							</control>
+							<control type="image">
+								<left>183</left>
+								<top>31</top>
+								<width>28</width>
+								<height>28</height>
+								<texture colordiffuse="accent_color">OverlayWatched.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
+							</control>
+							<control type="image">
+								<left>124</left>
+								<top>278</top>
+								<width>92</width>
+								<height>32</height>
+								<texture border="12" colordiffuse="DD0B0D12">masks/settingspanel-unfocused.png</texture>
+								<visible>!String.IsEmpty(ListItem.Property(WatchedEpisodes)) + !String.IsEmpty(ListItem.Property(TotalEpisodes)) + Integer.IsGreater(ListItem.Property(WatchedEpisodes),0)</visible>
+							</control>
+							<control type="label">
+								<left>124</left>
+								<top>278</top>
+								<width>92</width>
+								<height>32</height>
+								<align>center</align>
+								<aligny>center</aligny>
+								<font>font10</font>
+								<textcolor>accent_color</textcolor>
+								<label>$INFO[ListItem.Property(WatchedEpisodes)]/$INFO[ListItem.Property(TotalEpisodes)]</label>
+								<visible>!String.IsEmpty(ListItem.Property(WatchedEpisodes)) + !String.IsEmpty(ListItem.Property(TotalEpisodes)) + Integer.IsGreater(ListItem.Property(WatchedEpisodes),0)</visible>
+							</control>
 							<control type="label">
 								<left>20</left>
 								<top>326</top>
@@ -986,6 +1303,42 @@
 								<height>300</height>
 								<texture diffuse="masks/poster.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
 								<aspectratio>scale</aspectratio>
+							</control>
+							<control type="image">
+								<left>178</left>
+								<top>26</top>
+								<width>38</width>
+								<height>38</height>
+								<texture colordiffuse="DD0B0D12">osd/fullscreen/buttons/button-fo.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
+							</control>
+							<control type="image">
+								<left>183</left>
+								<top>31</top>
+								<width>28</width>
+								<height>28</height>
+								<texture colordiffuse="accent_color">OverlayWatched.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
+							</control>
+							<control type="image">
+								<left>124</left>
+								<top>278</top>
+								<width>92</width>
+								<height>32</height>
+								<texture border="12" colordiffuse="DD0B0D12">masks/settingspanel-unfocused.png</texture>
+								<visible>!String.IsEmpty(ListItem.Property(WatchedEpisodes)) + !String.IsEmpty(ListItem.Property(TotalEpisodes)) + Integer.IsGreater(ListItem.Property(WatchedEpisodes),0)</visible>
+							</control>
+							<control type="label">
+								<left>124</left>
+								<top>278</top>
+								<width>92</width>
+								<height>32</height>
+								<align>center</align>
+								<aligny>center</aligny>
+								<font>font10</font>
+								<textcolor>accent_color</textcolor>
+								<label>$INFO[ListItem.Property(WatchedEpisodes)]/$INFO[ListItem.Property(TotalEpisodes)]</label>
+								<visible>!String.IsEmpty(ListItem.Property(WatchedEpisodes)) + !String.IsEmpty(ListItem.Property(TotalEpisodes)) + Integer.IsGreater(ListItem.Property(WatchedEpisodes),0)</visible>
 							</control>
 							<control type="label">
 								<left>20</left>
@@ -1046,6 +1399,22 @@
 								<texture diffuse="masks/landscape.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
 								<aspectratio>scale</aspectratio>
 							</control>
+							<control type="image">
+								<left>320</left>
+								<top>22</top>
+								<width>38</width>
+								<height>38</height>
+								<texture colordiffuse="DD0B0D12">osd/fullscreen/buttons/button-fo.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
+							</control>
+							<control type="image">
+								<left>325</left>
+								<top>27</top>
+								<width>28</width>
+								<height>28</height>
+								<texture colordiffuse="accent_color">OverlayWatched.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
+							</control>
 							<control type="label">
 								<left>20</left>
 								<top>216</top>
@@ -1082,6 +1451,22 @@
 								<height>195</height>
 								<texture diffuse="masks/landscape.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
 								<aspectratio>scale</aspectratio>
+							</control>
+							<control type="image">
+								<left>320</left>
+								<top>22</top>
+								<width>38</width>
+								<height>38</height>
+								<texture colordiffuse="DD0B0D12">osd/fullscreen/buttons/button-fo.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
+							</control>
+							<control type="image">
+								<left>325</left>
+								<top>27</top>
+								<width>28</width>
+								<height>28</height>
+								<texture colordiffuse="accent_color">OverlayWatched.png</texture>
+								<visible>Integer.IsGreater(ListItem.Playcount,0)</visible>
 							</control>
 							<control type="label">
 								<left>20</left>
