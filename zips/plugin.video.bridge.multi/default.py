@@ -11256,16 +11256,103 @@ def _absorb_plugin_handle(handle, wait_ms=250):
     xbmc.sleep(int(wait_ms))
 
 
-def _wait_for_playback_progress(player=None, mon=None, timeout=12.0, seek_to_time=0.0, server_name="", ignore_file=None, cancel_check=None):
+class _BridgePlaybackGuardian(xbmc.Player):
+    """Guardián pasivo de eventos de reproducción de Kodi durante la carga.
+    Solo registra eventos en banderas simples; nunca invoca player.stop() ni UI."""
+
+    def __init__(self, ignore_file=None, dispatch_ts=0.0):
+        super().__init__()
+        self.ignore_file = ignore_file or ""
+        self.dispatch_ts = float(dispatch_ts or 0.0)
+        self.started = False
+        self.av_started = False
+        self.failed = False
+        self.fail_reason = ""
+        self.new_stream_seen = not bool(self.ignore_file)
+        self.event = threading.Event()
+
+    def _is_ignored_previous(self):
+        if not self.ignore_file or self.new_stream_seen:
+            return False
+        try:
+            cur = self.getPlayingFile() or ""
+            if cur and cur == self.ignore_file:
+                return True
+        except Exception:
+            pass
+        return (time.time() - self.dispatch_ts) < 2.5
+
+    def onPlayBackStarted(self):
+        try:
+            cur = self.getPlayingFile() or ""
+            if self.ignore_file and cur and cur == self.ignore_file:
+                return
+        except Exception:
+            pass
+        self.new_stream_seen = True
+        self.started = True
+
+    def onAVStarted(self):
+        try:
+            cur = self.getPlayingFile() or ""
+            if self.ignore_file and cur and cur == self.ignore_file and not self.new_stream_seen:
+                return
+        except Exception:
+            pass
+        self.new_stream_seen = True
+        self.started = True
+        self.av_started = True
+        self.event.set()
+
+    def onPlayBackError(self):
+        if self._is_ignored_previous():
+            return
+        self.failed = True
+        self.fail_reason = "onPlayBackError"
+        self.event.set()
+
+    def onPlayBackEnded(self):
+        if self._is_ignored_previous() or self.av_started:
+            return
+        self.failed = True
+        self.fail_reason = "onPlayBackEnded"
+        self.event.set()
+
+    def onPlayBackStopped(self):
+        if self._is_ignored_previous() or self.av_started:
+            return
+        self.failed = True
+        self.fail_reason = "onPlayBackStopped"
+        self.event.set()
+
+
+def _dismiss_kodi_error_modal_fast(mon=None):
+    """Cierra de forma segura el diálogo modal de error (10100/okdialog) cuando el Watchdog auto-cambia de servidor."""
+    if mon is None:
+        mon = xbmc.Monitor()
+    for _ in range(6):
+        if mon.abortRequested():
+            break
+        try:
+            xbmc.executebuiltin('Dialog.Close(okdialog,true)')
+            xbmc.executebuiltin('Dialog.Close(10100,true)')
+        except Exception:
+            pass
+        if not _is_kodi_modal_dialog_open():
+            break
+        mon.waitForAbort(0.05)
+    mon.waitForAbort(0.12)
+
+
+def _wait_for_playback_progress(player=None, mon=None, timeout=12.0, seek_to_time=0.0, server_name="", ignore_file=None, cancel_check=None, auto_dismiss_modal=None):
     """Espera a que Kodi inicie la reproducción y verifica PROGRESIÓN REAL de reloj/fotogramas.
 
     Protege contra falsos positivos donde `player.isPlayingVideo()` devuelve True pero el
     códec de vídeo está fallando (ej. CBitstreamConverter::Convert error en Android MediaCodec
     o FFmpeg/XAudio colgado en Windows, reloj estancado en 0.0s sin fotogramas ni audio válido).
 
-    Retorna True solo si el vídeo arranca y el reloj de reproducción avanza efectivamente.
-    Retorna False si expira el tiempo, el usuario cancela, se abre diálogo de error de Kodi,
-    el reproductor cae, o el tiempo se queda estancado (codec freeze).
+    Incluye un guardián pasivo (_BridgePlaybackGuardian) que detecta al instante si Kodi
+    reporta error/cierre de stream sin cortar servidores que siguen intentando conectar.
     """
     if player is None:
         player = xbmc.Player()
@@ -11280,121 +11367,171 @@ def _wait_for_playback_progress(player=None, mon=None, timeout=12.0, seek_to_tim
                 return False
         return False
 
+    def _handle_kodi_modal():
+        if auto_dismiss_modal:
+            xbmc.log("Multi Bridge Guardian: error de reproducción de Kodi [%s] -> cerrando aviso y cambiando de servidor" % server_name, xbmc.LOGINFO)
+            _dismiss_kodi_error_modal_fast(mon=mon)
+        else:
+            xbmc.log("Multi Bridge Watchdog: diálogo modal de Kodi detectado [%s] -> esperando al usuario" % server_name, xbmc.LOGINFO)
+            _wait_for_kodi_modal_dialog_to_dismiss(max_wait=3600.0)
+
+    def _handle_guardian_failure(g):
+        xbmc.log("Multi Bridge Guardian: fallo pasivo detectado (%s) [%s] -> verificando cierre de reproductor" % (g.fail_reason, server_name), xbmc.LOGINFO)
+        for _ in range(12):
+            if mon.abortRequested() or _is_canceled_now():
+                return False
+            if _is_kodi_modal_dialog_open():
+                _handle_kodi_modal()
+                return False
+            try:
+                if not player.isPlayingVideo() and not player.isPlaying():
+                    break
+            except Exception:
+                break
+            mon.waitForAbort(0.05)
+        if auto_dismiss_modal and _is_kodi_modal_dialog_open():
+            _dismiss_kodi_error_modal_fast(mon=mon)
+        return False
+
     t_start = time.time()
     is_manual_switch = (server_name == "ManualSwitch")
+    if auto_dismiss_modal is None:
+        auto_dismiss_modal = (not is_manual_switch)
     effective_timeout = max(10.0, min(float(timeout or 14.0), 45.0 if is_manual_switch else 22.0))
     max_loading_timeout = 45.0 if is_manual_switch else 26.0
     had_loading = False
     idle_count = 0
 
-    while time.time() - t_start < effective_timeout:
-        if mon.abortRequested() or _is_canceled_now():
-            return False
-
-        # Detección de diálogo modal de Kodi -> esperar a que el usuario lo cierre (nunca cerrarlo por código)
-        if _is_kodi_modal_dialog_open():
-            xbmc.log("Multi Bridge Watchdog: diálogo modal de Kodi detectado [%s] -> esperando al usuario" % server_name, xbmc.LOGINFO)
-            _wait_for_kodi_modal_dialog_to_dismiss(max_wait=3600.0)
-            return False
-
-        # Comprobar si el vídeo ya abrió demuxer y levantó el hilo de reproducción
-        if player.isPlayingVideo():
-            if ignore_file:
-                try:
-                    _cur_pf = player.getPlayingFile() or ''
-                except Exception:
-                    _cur_pf = ''
-                if _cur_pf and _cur_pf == ignore_file and (time.time() - t_start) < 3.5:
-                    if mon.waitForAbort(0.1) or _is_canceled_now():
-                        return False
-                    continue
-            # STREAM ABIERTO: Verificar avance real del reloj de reproducción
-            t_first_playing = time.time()
-            t_chk_start = t_first_playing
-            initial_t = -1.0
-            _has_seek = bool(seek_to_time and float(seek_to_time) > 10)
-            # Streams HLS/DASH (inputstream.adaptive) + init DXVA necesitan margen suficiente
-            # antes de abortar con player.stop(); cortar a los ~3.5s provoca AppHang en CloseFile().
-            max_stall_time = 12.0 if (is_manual_switch or _has_seek) else 10.0
-            max_abs_stall_time = 24.0 if (is_manual_switch or _has_seek) else 20.0
-            cur_t = -1.0
-
-            while (time.time() - t_chk_start) < max_stall_time and (time.time() - t_first_playing) < max_abs_stall_time:
-                if mon.abortRequested() or _is_canceled_now():
-                    return False
-                if _is_kodi_modal_dialog_open():
-                    _wait_for_kodi_modal_dialog_to_dismiss(max_wait=3600.0)
-                    return False
-                if not player.isPlayingVideo():
-                    xbmc.log("Multi Bridge Watchdog: el reproductor se cerró repentinamente tras iniciar [%s]" % server_name, xbmc.LOGINFO)
-                    return False
-
-                try:
-                    cur_t = float(player.getTime())
-                except Exception:
-                    cur_t = -1.0
-
-                if initial_t < 0 and cur_t >= 0.0:
-                    initial_t = cur_t
-
-                # Criterio universal de progreso real: reloj >= 0.35s y con avance medible >= 0.20s
-                if cur_t >= 0.35 and (initial_t < 0 or (cur_t - initial_t) >= 0.20):
-                    if ignore_file:
-                        try:
-                            xbmc.executebuiltin('Dialog.Close(seekbar,true)')
-                            xbmc.executebuiltin('Dialog.Close(videoosd,true)')
-                            xbmc.executebuiltin('Dialog.Close(fullscreeninfo,true)')
-                        except Exception:
-                            pass
-                    return True
-
-                # Si Kodi está buffereando/cacheando activamente, extender margen hasta max_abs_stall_time (nunca infinito)
-                try:
-                    if xbmc.getCondVisibility("Player.Buffering") or xbmc.getCondVisibility("Player.Caching"):
-                        t_chk_start = time.time()
-                except Exception:
-                    pass
-
-                if mon.waitForAbort(0.1) or _is_canceled_now():
-                    return False
-
-            # Si el bucle de verificación de progreso expiró sin avance real:
-            xbmc.log("Multi Bridge Watchdog: fallo de decodificación o freeze de códec detectado (isPlayingVideo=True pero getTime()=%.2fs tras %.1fs) [%s]" % (
-                cur_t, time.time() - t_first_playing, server_name), xbmc.LOGWARNING)
-            return False
-
-        # Estado de carga / buffering
-        is_loading = False
+    guardian = None
+    if not is_manual_switch:
         try:
-            if player.isPlaying():
-                is_loading = True
-            elif (
-                xbmc.getCondVisibility("Player.Buffering") or
-                xbmc.getCondVisibility("Player.HasMedia") or
-                xbmc.getCondVisibility("Player.HasVideo") or
-                xbmc.getCondVisibility("Player.HasAudio")
-            ):
-                is_loading = True
+            guardian = _BridgePlaybackGuardian(ignore_file=ignore_file, dispatch_ts=t_start)
         except Exception:
-            is_loading = False
+            guardian = None
 
-        if is_loading:
-            had_loading = True
-            idle_count = 0
-            # Si Kodi está cargando activamente, dar margen extra (hasta max_loading_timeout)
-            if time.time() - t_start > (effective_timeout - 4):
-                effective_timeout = min(effective_timeout + 2.0, max_loading_timeout)
-        elif had_loading:
-            idle_count += 1
-            idle_limit = 8 if is_manual_switch else 5
-            if idle_count >= idle_limit and (time.time() - t_start > 2.0):
-                xbmc.log("Multi Bridge Watchdog: stream se detuvo prematuramente (EOF/fallo demuxer) [%s]" % server_name, xbmc.LOGINFO)
+    try:
+        while time.time() - t_start < effective_timeout:
+            if mon.abortRequested() or _is_canceled_now():
                 return False
 
-        if mon.waitForAbort(0.1) or _is_canceled_now():
-            return False
+            if _is_kodi_modal_dialog_open():
+                _handle_kodi_modal()
+                return False
 
-    return False
+            if guardian is not None and guardian.failed:
+                return _handle_guardian_failure(guardian)
+
+            # Comprobar si el vídeo ya abrió demuxer y levantó el hilo de reproducción
+            if player.isPlayingVideo():
+                if ignore_file:
+                    try:
+                        _cur_pf = player.getPlayingFile() or ''
+                    except Exception:
+                        _cur_pf = ''
+                    if _cur_pf and _cur_pf == ignore_file and (time.time() - t_start) < 3.5:
+                        if mon.waitForAbort(0.1) or _is_canceled_now():
+                            return False
+                        continue
+                # STREAM ABIERTO: Verificar avance real del reloj de reproducción
+                t_first_playing = time.time()
+                t_chk_start = t_first_playing
+                initial_t = -1.0
+                _has_seek = bool(seek_to_time and float(seek_to_time) > 10)
+                max_stall_time = 12.0 if (is_manual_switch or _has_seek) else 10.0
+                max_abs_stall_time = 24.0 if (is_manual_switch or _has_seek) else 20.0
+                cur_t = -1.0
+
+                while (time.time() - t_chk_start) < max_stall_time and (time.time() - t_first_playing) < max_abs_stall_time:
+                    if mon.abortRequested() or _is_canceled_now():
+                        return False
+                    if _is_kodi_modal_dialog_open():
+                        _handle_kodi_modal()
+                        return False
+                    if guardian is not None and guardian.failed:
+                        return _handle_guardian_failure(guardian)
+                    if not player.isPlayingVideo():
+                        xbmc.log("Multi Bridge Watchdog: el reproductor se cerró repentinamente tras iniciar [%s]" % server_name, xbmc.LOGINFO)
+                        if auto_dismiss_modal and _is_kodi_modal_dialog_open():
+                            _dismiss_kodi_error_modal_fast(mon=mon)
+                        return False
+
+                    try:
+                        cur_t = float(player.getTime())
+                    except Exception:
+                        cur_t = -1.0
+
+                    if initial_t < 0 and cur_t >= 0.0:
+                        initial_t = cur_t
+
+                    # Criterio universal de progreso real: reloj >= 0.35s (o 0.25s tras onAVStarted) y con avance medible
+                    av_ok = bool(guardian is not None and guardian.av_started and cur_t >= 0.25)
+                    clock_ok = bool(cur_t >= 0.35 and (initial_t < 0 or (cur_t - initial_t) >= 0.20))
+                    if av_ok or clock_ok:
+                        if ignore_file:
+                            try:
+                                xbmc.executebuiltin('Dialog.Close(seekbar,true)')
+                                xbmc.executebuiltin('Dialog.Close(videoosd,true)')
+                                xbmc.executebuiltin('Dialog.Close(fullscreeninfo,true)')
+                            except Exception:
+                                pass
+                        return True
+
+                    # Si Kodi está buffereando/cacheando activamente, extender margen hasta max_abs_stall_time (nunca infinito)
+                    try:
+                        if xbmc.getCondVisibility("Player.Buffering") or xbmc.getCondVisibility("Player.Caching"):
+                            t_chk_start = time.time()
+                    except Exception:
+                        pass
+
+                    if mon.waitForAbort(0.1) or _is_canceled_now():
+                        return False
+
+                # Si el bucle de verificación de progreso expiró sin avance real:
+                xbmc.log("Multi Bridge Watchdog: fallo de decodificación o freeze de códec detectado (isPlayingVideo=True pero getTime()=%.2fs tras %.1fs) [%s]" % (
+                    cur_t, time.time() - t_first_playing, server_name), xbmc.LOGWARNING)
+                return False
+
+            # Estado de carga / buffering
+            is_loading = False
+            try:
+                if player.isPlaying():
+                    is_loading = True
+                elif (
+                    xbmc.getCondVisibility("Player.Buffering") or
+                    xbmc.getCondVisibility("Player.HasMedia") or
+                    xbmc.getCondVisibility("Player.HasVideo") or
+                    xbmc.getCondVisibility("Player.HasAudio")
+                ):
+                    is_loading = True
+            except Exception:
+                is_loading = False
+
+            if is_loading:
+                had_loading = True
+                idle_count = 0
+                # Si Kodi está cargando activamente, dar margen extra (hasta max_loading_timeout)
+                if time.time() - t_start > (effective_timeout - 4):
+                    effective_timeout = min(effective_timeout + 2.0, max_loading_timeout)
+            elif had_loading:
+                idle_count += 1
+                idle_limit = 8 if is_manual_switch else 5
+                if idle_count >= idle_limit and (time.time() - t_start > 2.0):
+                    xbmc.log("Multi Bridge Watchdog: stream se detuvo prematuramente (EOF/fallo demuxer) [%s]" % server_name, xbmc.LOGINFO)
+                    if auto_dismiss_modal and _is_kodi_modal_dialog_open():
+                        _dismiss_kodi_error_modal_fast(mon=mon)
+                    return False
+
+            if mon.waitForAbort(0.1) or _is_canceled_now():
+                return False
+
+        return False
+    finally:
+        if guardian is not None:
+            try:
+                guardian.event.set()
+            except Exception:
+                pass
+            del guardian
 
 
 
@@ -12031,6 +12168,12 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                     return True
 
                 xbmc.log("Multi Bridge Fast Autoplay: candidato en caché [%s] falló al arrancar -> limpiando y probando siguiente servidor diferente..." % srv_name, xbmc.LOGWARNING)
+                if p_dialog_c:
+                    try:
+                        p_dialog_c.set_stream_info(server=srv_name, status='Enlace fallido · Probando siguiente...')
+                        p_dialog_c.update(100, 'Enlace fallido · Probando siguiente...')
+                    except Exception:
+                        pass
                 if srv_key:
                     _cached_timed_out_servers.add(srv_key)
                 cached_failed_urls.add(cand_u_key)
@@ -12618,7 +12761,14 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
         xbmc.log("Multi Bridge Fast Autoplay Watchdog: enlace [%s] no inició (timeout/servidor caído). Intento %d de %d -> siguiente servidor diferente..." % (
             _get_link_server_name(active_link), current_attempt, max_watchdog_attempts), xbmc.LOGWARNING)
         try:
+            _failed_srv_lbl = _get_link_server_name(active_link)
+            p_dialog.set_stream_info(server=_failed_srv_lbl, status='Enlace fallido · Buscando alternativa...')
+            p_dialog.update(100, 'Enlace fallido · Buscando alternativa...')
+        except Exception:
+            pass
+        try:
             xbmc.executebuiltin('Dialog.Close(okdialog,true)')
+            xbmc.executebuiltin('Dialog.Close(10100,true)')
         except Exception:
             pass
 
@@ -12736,7 +12886,14 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
         # Actualizar la ventana de autoplay con el nuevo servidor mientras carga
         try:
             _next_srv = _get_link_server_name(active_link)
-            p_dialog.set_stream_info(server=_next_srv, status='Cargando video...')
+            _next_q = _format_quality(active_link)
+            _next_l = _format_language(active_link)
+            p_dialog.set_stream_info(
+                server=_next_srv,
+                quality=_next_q or '1080p',
+                language=_next_l or 'Latino',
+                status='Cargando video...'
+            )
             p_dialog.update(100, 'Cargando video...')
         except Exception:
             pass
