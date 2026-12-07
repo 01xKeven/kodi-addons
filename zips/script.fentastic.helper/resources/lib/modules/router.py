@@ -158,6 +158,31 @@ def routing():
 
         return SPaths().search_actors()
 
+    if mode == "embuary_person":
+        from modules.embuary_info import open_person
+
+        return open_person(params)
+
+    if mode == "embuary_video":
+        from modules.embuary_info import open_video
+
+        return open_video(params)
+
+    if mode == "osd_cast":
+        from modules.embuary_info import open_osd_cast
+
+        return open_osd_cast(params)
+
+    if mode == "osd_prepare":
+        from modules.embuary_info import prepare_osd_cast
+
+        return prepare_osd_cast(params)
+
+    if mode == "osd_cast_prev":
+        from modules.embuary_info import prev_osd_cast_page
+
+        return prev_osd_cast_page(params)
+
     if mode == "set_api_key":
         from modules.MDbList import set_api_key
 
