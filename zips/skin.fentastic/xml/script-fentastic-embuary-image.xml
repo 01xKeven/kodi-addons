@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<animation effect="fade" start="0" end="100" time="300">WindowOpen</animation>
+	<animation effect="fade" start="100" end="0" time="250">WindowClose</animation>
+	<controls>
+		<control type="group">
+			<control type="image">
+				<include>FullScreenDimensions</include>
+				<aspectratio>scale</aspectratio>
+				<texture>colors/black.png</texture>
+			</control>
+			<control type="image">
+				<include>FullScreenDimensions</include>
+				<aspectratio>scale</aspectratio>
+				<texture colordiffuse="$VAR[BackgroundBrightnessVar]" fallback="special://skin/extras/backgrounds/redblur.png">$VAR[CustomBackgroundImage]</texture>
+			</control>
+			<control type="image">
+				<include>FullScreenDimensions</include>
+				<include>BackgroundDiffuseBrightness</include>
+				<aspectratio>scale</aspectratio>
+				<texture colordiffuse="primary_background" fallback="special://skin/extras/backgrounds/redblur.png">$VAR[CustomBackgroundImage]</texture>
+				<visible>!String.IsEmpty(Skin.String(DefaultBackgroundDiffuseBrightness)) + !String.IsEqual(Skin.String(DefaultBackgroundDiffuseBrightness),Off)</visible>
+			</control>
+			<control type="image">
+				<include>FullScreenDimensions</include>
+				<aspectratio>stretch</aspectratio>
+				<texture colordiffuse="AA000000">colors/black.png</texture>
+			</control>
+		</control>
+		<control type="list" id="1">
+			<width>1920</width>
+			<height>1080</height>
+			<orientation>horizontal</orientation>
+			<scrolltime>0</scrolltime>
+			<pagecontrol>2</pagecontrol>
+			<itemlayout />
+			<focusedlayout width="1920" height="1080" />
+		</control>
+		<control type="image">
+			<width>1920</width>
+			<height>1080</height>
+			<aspectratio>keep</aspectratio>
+			<texture>$INFO[Container(1).ListItem.Icon]</texture>
+			<fadetime>350</fadetime>
+		</control>
+
+		<!-- Contador de foto actual / total en esquina superior derecha -->
+		<control type="group">
+			<right>44</right>
+			<top>34</top>
+			<width>150</width>
+			<height>54</height>
+			<visible>Integer.IsGreater(Container(1).NumItems,0)</visible>
+			<control type="image">
+				<left>0</left>
+				<top>0</top>
+				<width>150</width>
+				<height>54</height>
+				<texture border="18" colordiffuse="CC10131A">dialogs/dialog-bg.png</texture>
+			</control>
+			<control type="label">
+				<left>12</left>
+				<top>0</top>
+				<width>126</width>
+				<height>54</height>
+				<align>center</align>
+				<aligny>center</aligny>
+				<font>font25_title</font>
+				<textcolor>white</textcolor>
+				<shadowcolor>text_shadow</shadowcolor>
+				<label>[COLOR accent_color][B]$INFO[Container(1).CurrentItem][/B][/COLOR] [COLOR grey]/[/COLOR] $INFO[Container(1).NumItems]</label>
+			</control>
+		</control>
+
+		<control type="scrollbar" id="2">
+			<bottom>0</bottom>
+			<height>6</height>
+			<width>1920</width>
+			<orientation>horizontal</orientation>
+			<showonepage>false</showonepage>
+			<texturesliderbackground colordiffuse="40000000">colors/white.png</texturesliderbackground>
+			<texturesliderbar colordiffuse="button_focus">colors/white.png</texturesliderbar>
+			<texturesliderbarfocus colordiffuse="button_focus">colors/white.png</texturesliderbarfocus>
+			<animation effect="fade" time="300" start="100" end="0" condition="System.IdleTime(2)">Conditional</animation>
+		</control>
+	</controls>
+</window>

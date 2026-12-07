@@ -1,0 +1,1186 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">9000</defaultcontrol>
+	<controls>
+		<!-- Contenedor oculto con metadatos del título / temporada -->
+		<control type="list" id="10051">
+			<top>-3000</top>
+			<left>-3000</left>
+			<width>1</width>
+			<height>1</height>
+			<itemlayout />
+			<focusedlayout />
+		</control>
+
+		<!-- Fondo dinámico estilo FENtastic Plus -->
+		<control type="group">
+			<animation effect="fade" start="0" end="100" time="350">WindowOpen</animation>
+			<animation effect="fade" start="100" end="0" time="250" condition="String.IsEmpty(Window(home).Property(fentastic.embuary_nextcall))">WindowClose</animation>
+			<animation effect="fade" start="100" end="0" time="0" condition="!String.IsEmpty(Window(home).Property(fentastic.embuary_nextcall))">WindowClose</animation>
+			<control type="image">
+				<include>FullScreenDimensions</include>
+				<aspectratio>scale</aspectratio>
+				<texture>colors/black.png</texture>
+			</control>
+			<control type="image">
+				<include>FullScreenDimensions</include>
+				<aspectratio>scale</aspectratio>
+				<texture colordiffuse="$VAR[BackgroundBrightnessVar]" fallback="special://skin/extras/backgrounds/redblur.png">$VAR[CustomBackgroundImage]</texture>
+			</control>
+			<control type="image">
+				<include>FullScreenDimensions</include>
+				<include>BackgroundDiffuseBrightness</include>
+				<aspectratio>scale</aspectratio>
+				<texture colordiffuse="primary_background" fallback="special://skin/extras/backgrounds/redblur.png">$VAR[CustomBackgroundImage]</texture>
+				<visible>!String.IsEmpty(Skin.String(DefaultBackgroundDiffuseBrightness)) + !String.IsEqual(Skin.String(DefaultBackgroundDiffuseBrightness),Off)</visible>
+			</control>
+			<control type="image">
+				<include>FullScreenDimensions</include>
+				<aspectratio>scale</aspectratio>
+				<fadetime>400</fadetime>
+				<texture background="true" colordiffuse="40FFFFFF">$INFO[Container(10051).ListItem.Art(fanart)]</texture>
+				<visible>!String.IsEmpty(Container(10051).ListItem.Art(fanart))</visible>
+			</control>
+			<control type="image">
+				<include>FullScreenDimensions</include>
+				<aspectratio>stretch</aspectratio>
+				<texture colordiffuse="95000000">colors/black.png</texture>
+			</control>
+		</control>
+
+		<!-- Contenido desplazable -->
+		<control type="grouplist" id="50">
+			<animation type="WindowOpen">
+				<effect type="fade" start="0" end="100" time="280" tween="sine" easing="out" />
+				<effect type="slide" start="180" end="0" time="360" tween="cubic" easing="out" />
+			</animation>
+			<animation type="WindowClose" condition="String.IsEmpty(Window(home).Property(fentastic.embuary_nextcall))">
+				<effect type="fade" start="100" end="0" time="240" tween="sine" easing="out" />
+				<effect type="slide" start="0" end="180" time="240" tween="cubic" easing="out" />
+			</animation>
+			<animation type="WindowClose" condition="!String.IsEmpty(Window(home).Property(fentastic.embuary_nextcall))">
+				<effect type="fade" start="100" end="0" time="0" />
+			</animation>
+			<width>1920</width>
+			<height>1080</height>
+			<orientation>vertical</orientation>
+			<scrolltime tween="cubic" easing="out">450</scrolltime>
+			<itemgap>20</itemgap>
+			<usecontrolcoords>true</usecontrolcoords>
+
+			<!-- Bloque principal: Póster + Sinopsis redondeada + Ficha técnica redondeada + Botones -->
+			<control type="group">
+				<top>120</top>
+				<height>785</height>
+
+				<!-- Póster redondeado 2:3 exacto -->
+				<control type="group">
+					<left>70</left>
+					<width>490</width>
+					<height>735</height>
+					<control type="image">
+						<left>-16</left>
+						<top>-16</top>
+						<width>522</width>
+						<height>767</height>
+						<texture diffuse="masks/poster-50.png">colors/black.png</texture>
+						<bordertexture border="21">overlays/shadow.png</bordertexture>
+						<bordersize>16</bordersize>
+					</control>
+					<control type="image">
+						<width>490</width>
+						<height>735</height>
+						<texture diffuse="masks/poster-50.png" fallback="DefaultVideo.png" background="true">$INFO[Container(10051).ListItem.Art(thumb)]</texture>
+						<aspectratio>scale</aspectratio>
+					</control>
+				</control>
+
+				<!-- Derecha: Sinopsis + Ficha técnica redondeadas nativas FENtastic -->
+				<control type="group">
+					<left>600</left>
+					<right>70</right>
+
+					<!-- Caja Sinopsis seleccionable con sistema nativo settingspanel redondeado -->
+					<control type="button" id="9001">
+						<include>FocusBounce</include>
+						<top>0</top>
+						<left>0</left>
+						<right>416</right>
+						<height>575</height>
+						<texturefocus colordiffuse="button_focus" border="21">masks/settingspanel.png</texturefocus>
+						<texturenofocus colordiffuse="button_focus2" border="21">masks/settingspanel-unfocused.png</texturenofocus>
+						<label/>
+						<font/>
+						<onleft>noop</onleft>
+						<onright>noop</onright>
+						<onup>noop</onup>
+						<ondown>100</ondown>
+					</control>
+					<control type="label">
+						<top>26</top>
+						<left>36</left>
+						<right>452</right>
+						<height>38</height>
+						<font>font25_title</font>
+						<textcolor>accent_color</textcolor>
+						<label>$INFO[Container(10051).ListItem.Tagline]</label>
+						<visible>!String.IsEmpty(Container(10051).ListItem.Tagline) + !Control.HasFocus(9001)</visible>
+					</control>
+					<control type="label">
+						<top>26</top>
+						<left>36</left>
+						<right>452</right>
+						<height>38</height>
+						<font>font25_title</font>
+						<textcolor>focused_text</textcolor>
+						<label>$INFO[Container(10051).ListItem.Tagline]</label>
+						<visible>!String.IsEmpty(Container(10051).ListItem.Tagline) + Control.HasFocus(9001)</visible>
+					</control>
+					<control type="label">
+						<top>26</top>
+						<left>36</left>
+						<right>452</right>
+						<height>38</height>
+						<font>font25_title</font>
+						<textcolor>accent_color</textcolor>
+						<label>Sinopsis</label>
+						<visible>String.IsEmpty(Container(10051).ListItem.Tagline) + !Control.HasFocus(9001)</visible>
+					</control>
+					<control type="label">
+						<top>26</top>
+						<left>36</left>
+						<right>452</right>
+						<height>38</height>
+						<font>font25_title</font>
+						<textcolor>focused_text</textcolor>
+						<label>Sinopsis</label>
+						<visible>String.IsEmpty(Container(10051).ListItem.Tagline) + Control.HasFocus(9001)</visible>
+					</control>
+					<control type="textbox">
+						<top>76</top>
+						<left>36</left>
+						<right>452</right>
+						<height>470</height>
+						<align>justify</align>
+						<aligny>top</aligny>
+						<label fallback="Sin sinopsis disponible.">$INFO[Container(10051).ListItem.Plot]</label>
+						<font>font13</font>
+						<textcolor>unfocused_text</textcolor>
+						<shadowcolor>text_shadow</shadowcolor>
+						<autoscroll delay="6000" time="3000" repeat="10000">true</autoscroll>
+						<visible>!Control.HasFocus(9001)</visible>
+					</control>
+					<control type="textbox">
+						<top>76</top>
+						<left>36</left>
+						<right>452</right>
+						<height>470</height>
+						<align>justify</align>
+						<aligny>top</aligny>
+						<label fallback="Sin sinopsis disponible.">$INFO[Container(10051).ListItem.Plot]</label>
+						<font>font13</font>
+						<textcolor>focused_text</textcolor>
+						<autoscroll delay="6000" time="3000" repeat="10000">true</autoscroll>
+						<visible>Control.HasFocus(9001)</visible>
+					</control>
+
+					<!-- Caja Ficha Técnica redondeada nativa (multilínea limpia sin scroll horizontal) -->
+					<control type="image">
+						<top>0</top>
+						<width>396</width>
+						<right>0</right>
+						<height>575</height>
+						<texture colordiffuse="button_focus2" border="21">masks/settingspanel-unfocused.png</texture>
+					</control>
+					<control type="grouplist">
+						<top>26</top>
+						<width>344</width>
+						<right>26</right>
+						<height>525</height>
+						<itemgap>6</itemgap>
+						<orientation>vertical</orientation>
+						<control type="textbox">
+							<label>[COLOR accent_color]TMDb:[/COLOR]  $INFO[Container(10051).ListItem.Property(rating_str)]/10</label>
+							<height>34</height>
+							<font>font12</font>
+							<textcolor>unfocused_text</textcolor>
+							<visible>!String.IsEmpty(Container(10051).ListItem.Property(rating_str))</visible>
+						</control>
+						<control type="textbox">
+							<label>[COLOR accent_color]Estreno:[/COLOR]  $INFO[Container(10051).ListItem.Premiered]</label>
+							<height>34</height>
+							<font>font12</font>
+							<textcolor>unfocused_text</textcolor>
+							<visible>!String.IsEmpty(Container(10051).ListItem.Premiered)</visible>
+						</control>
+						<control type="textbox">
+							<label>[COLOR accent_color]Duración:[/COLOR]  $INFO[Container(10051).ListItem.Property(duration_min)]</label>
+							<height>34</height>
+							<font>font12</font>
+							<textcolor>unfocused_text</textcolor>
+							<visible>!String.IsEmpty(Container(10051).ListItem.Property(duration_min))</visible>
+						</control>
+						<control type="textbox">
+							<label>[COLOR accent_color]Episodios:[/COLOR]  $INFO[Container(10051).ListItem.Property(TotalEpisodes)]</label>
+							<height>34</height>
+							<font>font12</font>
+							<textcolor>unfocused_text</textcolor>
+							<visible>!String.IsEmpty(Container(10051).ListItem.Property(TotalEpisodes))</visible>
+						</control>
+						<control type="textbox">
+							<label>[COLOR accent_color]Géneros:[/COLOR][CR]$INFO[Container(10051).ListItem.Genre]</label>
+							<height>76</height>
+							<font>font12</font>
+							<textcolor>unfocused_text</textcolor>
+							<visible>!String.IsEmpty(Container(10051).ListItem.Genre)</visible>
+						</control>
+						<control type="textbox">
+							<label>[COLOR accent_color]Dirección:[/COLOR][CR]$INFO[Container(10051).ListItem.Director]</label>
+							<height>68</height>
+							<font>font12</font>
+							<textcolor>unfocused_text</textcolor>
+							<visible>!String.IsEmpty(Container(10051).ListItem.Director)</visible>
+						</control>
+						<control type="textbox">
+							<label>[COLOR accent_color]Estudio:[/COLOR][CR]$INFO[Container(10051).ListItem.Studio]</label>
+							<height>76</height>
+							<font>font12</font>
+							<textcolor>unfocused_text</textcolor>
+							<visible>!String.IsEmpty(Container(10051).ListItem.Studio)</visible>
+						</control>
+						<control type="textbox">
+							<label>[COLOR accent_color]Presupuesto:[/COLOR]  $INFO[Container(10051).ListItem.Property(budget)]</label>
+							<height>34</height>
+							<font>font12</font>
+							<textcolor>unfocused_text</textcolor>
+							<visible>!String.IsEmpty(Container(10051).ListItem.Property(budget))</visible>
+						</control>
+						<control type="textbox">
+							<label>[COLOR accent_color]Recaudación:[/COLOR]  $INFO[Container(10051).ListItem.Property(revenue)]</label>
+							<height>34</height>
+							<font>font12</font>
+							<textcolor>unfocused_text</textcolor>
+							<visible>!String.IsEmpty(Container(10051).ListItem.Property(revenue))</visible>
+						</control>
+					</control>
+
+					<!-- Botones de Acción -->
+					<control type="grouplist" id="100">
+						<left>0</left>
+						<top>608</top>
+						<width>1250</width>
+						<height>112</height>
+						<itemgap>24</itemgap>
+						<orientation>horizontal</orientation>
+						<onleft>100</onleft>
+						<onright>100</onright>
+						<onup>9001</onup>
+						<ondown condition="Integer.IsGreater(Container(10056).NumItems,0) + !String.IsEmpty(Container(10051).ListItem.Property(call_season))">SetFocus(10056,0)</ondown>
+						<ondown condition="Integer.IsGreater(Container(10058).NumItems,0)">SetFocus(10058,0)</ondown>
+						<ondown condition="!Integer.IsGreater(Container(10058).NumItems,0) + ![Integer.IsGreater(Container(10056).NumItems,0) + !String.IsEmpty(Container(10051).ListItem.Property(call_season))] + Integer.IsGreater(Container(10052).NumItems,0)">SetFocus(10052,0)</ondown>
+
+						<control type="group" id="9010">
+							<width>380</width>
+							<height>104</height>
+							<control type="button" id="9000">
+								<left>0</left>
+								<top>0</top>
+								<width>380</width>
+								<height>104</height>
+								<include>FocusBounce</include>
+								<label/>
+								<font/>
+								<texturefocus colordiffuse="button_focus" border="21">masks/settingspanel.png</texturefocus>
+								<texturenofocus colordiffuse="button_focus2" border="21">masks/settingspanel-unfocused.png</texturenofocus>
+								<onleft>9003</onleft>
+								<onright>9003</onright>
+								<onup>9001</onup>
+								<ondown condition="Integer.IsGreater(Container(10056).NumItems,0) + !String.IsEmpty(Container(10051).ListItem.Property(call_season))">SetFocus(10056,0)</ondown>
+								<ondown condition="Integer.IsGreater(Container(10058).NumItems,0)">SetFocus(10058,0)</ondown>
+								<ondown condition="!Integer.IsGreater(Container(10058).NumItems,0) + ![Integer.IsGreater(Container(10056).NumItems,0) + !String.IsEmpty(Container(10051).ListItem.Property(call_season))] + Integer.IsGreater(Container(10052).NumItems,0)">SetFocus(10052,0)</ondown>
+							</control>
+							<control type="image">
+								<left>34</left>
+								<top>32</top>
+								<width>40</width>
+								<height>40</height>
+								<aspectratio>keep</aspectratio>
+								<texture colordiffuse="focused_text">icons/infodialogs/play.png</texture>
+								<visible>Control.HasFocus(9000)</visible>
+							</control>
+							<control type="image">
+								<left>34</left>
+								<top>32</top>
+								<width>40</width>
+								<height>40</height>
+								<aspectratio>keep</aspectratio>
+								<texture colordiffuse="accent_color">icons/infodialogs/play.png</texture>
+								<visible>!Control.HasFocus(9000)</visible>
+							</control>
+							<control type="label">
+								<left>90</left>
+								<top>0</top>
+								<width>264</width>
+								<height>104</height>
+								<align>left</align>
+								<aligny>center</aligny>
+								<font>font25_title</font>
+								<textcolor>focused_text</textcolor>
+								<label>Reproducir ahora</label>
+								<visible>Control.HasFocus(9000)</visible>
+							</control>
+							<control type="label">
+								<left>90</left>
+								<top>0</top>
+								<width>264</width>
+								<height>104</height>
+								<align>left</align>
+								<aligny>center</aligny>
+								<font>font25_title</font>
+								<textcolor>unfocused_text</textcolor>
+								<label>Reproducir ahora</label>
+								<visible>!Control.HasFocus(9000)</visible>
+							</control>
+						</control>
+
+						<control type="group" id="9013">
+							<width>240</width>
+							<height>104</height>
+							<visible>Integer.IsGreater(Container(10054).NumItems,0)</visible>
+							<control type="button" id="9003">
+								<left>0</left>
+								<top>0</top>
+								<width>240</width>
+								<height>104</height>
+								<include>FocusBounce</include>
+								<label/>
+								<font/>
+								<texturefocus colordiffuse="button_focus" border="21">masks/settingspanel.png</texturefocus>
+								<texturenofocus colordiffuse="button_focus2" border="21">masks/settingspanel-unfocused.png</texturenofocus>
+								<onleft>9000</onleft>
+								<onright>9000</onright>
+								<onup>9001</onup>
+								<ondown condition="Integer.IsGreater(Container(10056).NumItems,0) + !String.IsEmpty(Container(10051).ListItem.Property(call_season))">SetFocus(10056,0)</ondown>
+								<ondown condition="Integer.IsGreater(Container(10058).NumItems,0)">SetFocus(10058,0)</ondown>
+								<ondown condition="!Integer.IsGreater(Container(10058).NumItems,0) + ![Integer.IsGreater(Container(10056).NumItems,0) + !String.IsEmpty(Container(10051).ListItem.Property(call_season))] + Integer.IsGreater(Container(10052).NumItems,0)">SetFocus(10052,0)</ondown>
+							</control>
+							<control type="image">
+								<left>34</left>
+								<top>34</top>
+								<width>36</width>
+								<height>36</height>
+								<aspectratio>keep</aspectratio>
+								<texture colordiffuse="focused_text">icons/infodialogs/trailer.png</texture>
+								<visible>Control.HasFocus(9003)</visible>
+							</control>
+							<control type="image">
+								<left>34</left>
+								<top>34</top>
+								<width>36</width>
+								<height>36</height>
+								<aspectratio>keep</aspectratio>
+								<texture colordiffuse="unfocused_text">icons/infodialogs/trailer.png</texture>
+								<visible>!Control.HasFocus(9003)</visible>
+							</control>
+							<control type="label">
+								<left>84</left>
+								<top>0</top>
+								<width>132</width>
+								<height>104</height>
+								<align>left</align>
+								<aligny>center</aligny>
+								<font>font13</font>
+								<textcolor>focused_text</textcolor>
+								<label>$LOCALIZE[20410]</label>
+								<visible>Control.HasFocus(9003)</visible>
+							</control>
+							<control type="label">
+								<left>84</left>
+								<top>0</top>
+								<width>132</width>
+								<height>104</height>
+								<align>left</align>
+								<aligny>center</aligny>
+								<font>font13</font>
+								<textcolor>unfocused_text</textcolor>
+								<label>$LOCALIZE[20410]</label>
+								<visible>!Control.HasFocus(9003)</visible>
+							</control>
+						</control>
+					</control>
+				</control>
+			</control>
+
+			<!-- Episodios de temporada (10056 en vista temporada) -->
+			<control type="group">
+				<visible>Integer.IsGreater(Container(10056).NumItems,0) + !String.IsEmpty(Container(10051).ListItem.Property(call_season))</visible>
+				<height>370</height>
+				<control type="label">
+					<left>70</left>
+					<top>0</top>
+					<width>850</width>
+					<height>46</height>
+					<font>font32_title</font>
+					<textcolor>white</textcolor>
+					<label>Episodios [COLOR accent_color]($INFO[Container(10056).NumItems])[/COLOR]</label>
+				</control>
+				<control type="panel" id="10056">
+					<top>52</top>
+					<left>50</left>
+					<width>1820</width>
+					<height>310</height>
+					<orientation>horizontal</orientation>
+					<scrolltime tween="cubic" easing="out">220</scrolltime>
+					<onup>9000</onup>
+					<ondown>10052</ondown>
+					<preloaditems>2</preloaditems>
+					<itemlayout width="386" height="300">
+						<control type="group">
+							<control type="image">
+								<left>20</left>
+								<top>14</top>
+								<width>346</width>
+								<height>195</height>
+								<texture diffuse="masks/landscape.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+								<aspectratio>scale</aspectratio>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>216</top>
+								<width>346</width>
+								<height>34</height>
+								<font>font12</font>
+								<textcolor>white</textcolor>
+								<scroll>false</scroll>
+								<label>$INFO[ListItem.Label]</label>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>248</top>
+								<width>346</width>
+								<height>28</height>
+								<font>font10</font>
+								<textcolor>grey</textcolor>
+								<label>$INFO[ListItem.Property(duration_min)]</label>
+							</control>
+						</control>
+					</itemlayout>
+					<focusedlayout width="386" height="300">
+						<control type="group">
+							<include>FocusBounce</include>
+							<control type="image">
+								<left>14</left>
+								<top>8</top>
+								<width>358</width>
+								<height>207</height>
+								<texture colordiffuse="button_focus">masks/landscape.png</texture>
+								<visible>Control.HasFocus(10056)</visible>
+							</control>
+							<control type="image">
+								<left>18</left>
+								<top>12</top>
+								<width>350</width>
+								<height>199</height>
+								<texture colordiffuse="FF0B0D12">masks/landscape.png</texture>
+							</control>
+							<control type="image">
+								<left>20</left>
+								<top>14</top>
+								<width>346</width>
+								<height>195</height>
+								<texture diffuse="masks/landscape.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+								<aspectratio>scale</aspectratio>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>216</top>
+								<width>346</width>
+								<height>34</height>
+								<font>font12</font>
+								<textcolor>button_focus</textcolor>
+								<scroll>true</scroll>
+								<label>$INFO[ListItem.Label]</label>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>248</top>
+								<width>346</width>
+								<height>28</height>
+								<font>font10</font>
+								<textcolor>accent_color</textcolor>
+								<label>$INFO[ListItem.Property(duration_min)]</label>
+							</control>
+						</control>
+					</focusedlayout>
+				</control>
+			</control>
+
+			<!-- Temporadas (10058 para Series) -->
+			<control type="group">
+				<visible>Integer.IsGreater(Container(10058).NumItems,0)</visible>
+				<height>490</height>
+				<control type="label">
+					<left>70</left>
+					<top>0</top>
+					<width>850</width>
+					<height>46</height>
+					<font>font32_title</font>
+					<textcolor>white</textcolor>
+					<label>Temporadas [COLOR accent_color]($INFO[Container(10058).NumItems])[/COLOR]</label>
+				</control>
+				<control type="panel" id="10058">
+					<top>52</top>
+					<left>50</left>
+					<width>1820</width>
+					<height>430</height>
+					<orientation>horizontal</orientation>
+					<scrolltime tween="cubic" easing="out">220</scrolltime>
+					<onup>9000</onup>
+					<ondown>10052</ondown>
+					<preloaditems>2</preloaditems>
+					<itemlayout width="248" height="420">
+						<control type="group">
+							<control type="image">
+								<left>24</left>
+								<top>18</top>
+								<width>200</width>
+								<height>300</height>
+								<texture diffuse="masks/poster.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+								<aspectratio>scale</aspectratio>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>326</top>
+								<width>208</width>
+								<height>34</height>
+								<align>center</align>
+								<font>font12</font>
+								<textcolor>white</textcolor>
+								<label>$INFO[ListItem.Label]</label>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>358</top>
+								<width>208</width>
+								<height>30</height>
+								<align>center</align>
+								<font>font10</font>
+								<textcolor>grey</textcolor>
+								<label>$INFO[ListItem.Property(TotalEpisodes),, episodios]</label>
+							</control>
+						</control>
+					</itemlayout>
+					<focusedlayout width="248" height="420">
+						<control type="group">
+							<include>FocusBounce</include>
+							<control type="image">
+								<left>18</left>
+								<top>12</top>
+								<width>212</width>
+								<height>312</height>
+								<texture colordiffuse="button_focus">masks/poster.png</texture>
+								<visible>Control.HasFocus(10058)</visible>
+							</control>
+							<control type="image">
+								<left>22</left>
+								<top>16</top>
+								<width>204</width>
+								<height>304</height>
+								<texture colordiffuse="FF0B0D12">masks/poster.png</texture>
+							</control>
+							<control type="image">
+								<left>24</left>
+								<top>18</top>
+								<width>200</width>
+								<height>300</height>
+								<texture diffuse="masks/poster.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+								<aspectratio>scale</aspectratio>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>326</top>
+								<width>208</width>
+								<height>34</height>
+								<align>center</align>
+								<font>font12</font>
+								<textcolor>button_focus</textcolor>
+								<scroll>true</scroll>
+								<label>$INFO[ListItem.Label]</label>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>358</top>
+								<width>208</width>
+								<height>30</height>
+								<align>center</align>
+								<font>font10</font>
+								<textcolor>accent_color</textcolor>
+								<label>$INFO[ListItem.Property(TotalEpisodes),, episodios]</label>
+							</control>
+						</control>
+					</focusedlayout>
+				</control>
+			</control>
+
+			<!-- Reparto (10052) -->
+			<control type="group">
+				<visible>Integer.IsGreater(Container(10052).NumItems,0)</visible>
+				<height>490</height>
+				<control type="label">
+					<left>70</left>
+					<top>0</top>
+					<width>1200</width>
+					<height>46</height>
+					<font>font32_title</font>
+					<textcolor>white</textcolor>
+					<label>$LOCALIZE[206] [COLOR accent_color]($INFO[Container(10052).NumItems])[/COLOR]</label>
+				</control>
+				<control type="panel" id="10052">
+					<top>52</top>
+					<left>50</left>
+					<width>1820</width>
+					<height>430</height>
+					<orientation>horizontal</orientation>
+					<scrolltime tween="cubic" easing="out">220</scrolltime>
+					<onup condition="Integer.IsGreater(Container(10058).NumItems,0)">SetFocus(10058,0)</onup>
+					<onup condition="!Integer.IsGreater(Container(10058).NumItems,0)">SetFocus(9000)</onup>
+					<ondown>10057</ondown>
+					<preloaditems>2</preloaditems>
+					<itemlayout width="248" height="420">
+						<control type="group">
+							<control type="image">
+								<left>24</left>
+								<top>18</top>
+								<width>200</width>
+								<height>300</height>
+								<texture diffuse="masks/poster.png" fallback="DefaultActorSolid.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+								<aspectratio aligny="top">scale</aspectratio>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>326</top>
+								<width>208</width>
+								<height>34</height>
+								<align>center</align>
+								<font>font12</font>
+								<textcolor>white</textcolor>
+								<label>$INFO[ListItem.Label]</label>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>358</top>
+								<width>208</width>
+								<height>30</height>
+								<align>center</align>
+								<font>font10</font>
+								<textcolor>grey</textcolor>
+								<label>$INFO[ListItem.Label2]</label>
+							</control>
+						</control>
+					</itemlayout>
+					<focusedlayout width="248" height="420">
+						<control type="group">
+							<include>FocusBounce</include>
+							<control type="image">
+								<left>18</left>
+								<top>12</top>
+								<width>212</width>
+								<height>312</height>
+								<texture colordiffuse="button_focus">masks/poster.png</texture>
+								<visible>Control.HasFocus(10052)</visible>
+							</control>
+							<control type="image">
+								<left>22</left>
+								<top>16</top>
+								<width>204</width>
+								<height>304</height>
+								<texture colordiffuse="FF0B0D12">masks/poster.png</texture>
+							</control>
+							<control type="image">
+								<left>24</left>
+								<top>18</top>
+								<width>200</width>
+								<height>300</height>
+								<texture diffuse="masks/poster.png" fallback="DefaultActorSolid.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+								<aspectratio aligny="top">scale</aspectratio>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>326</top>
+								<width>208</width>
+								<height>34</height>
+								<align>center</align>
+								<font>font12</font>
+								<textcolor>button_focus</textcolor>
+								<scroll>true</scroll>
+								<label>$INFO[ListItem.Label]</label>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>358</top>
+								<width>208</width>
+								<height>30</height>
+								<align>center</align>
+								<font>font10</font>
+								<textcolor>accent_color</textcolor>
+								<scroll>true</scroll>
+								<label>$INFO[ListItem.Label2]</label>
+							</control>
+						</control>
+					</focusedlayout>
+				</control>
+			</control>
+
+			<!-- Colección o Invitados (10057) -->
+			<control type="group">
+				<visible>Integer.IsGreater(Container(10057).NumItems,0)</visible>
+				<height>490</height>
+				<control type="label">
+					<left>70</left>
+					<top>0</top>
+					<width>1200</width>
+					<height>46</height>
+					<font>font32_title</font>
+					<textcolor>white</textcolor>
+					<label>Colección / Invitados [COLOR accent_color]($INFO[Container(10057).NumItems])[/COLOR]</label>
+				</control>
+				<control type="panel" id="10057">
+					<top>52</top>
+					<left>50</left>
+					<width>1820</width>
+					<height>430</height>
+					<orientation>horizontal</orientation>
+					<scrolltime tween="cubic" easing="out">220</scrolltime>
+					<onup>10052</onup>
+					<ondown>10053</ondown>
+					<preloaditems>2</preloaditems>
+					<itemlayout width="248" height="420">
+						<control type="group">
+							<control type="image">
+								<left>24</left>
+								<top>18</top>
+								<width>200</width>
+								<height>300</height>
+								<texture diffuse="masks/poster.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+								<aspectratio>scale</aspectratio>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>326</top>
+								<width>208</width>
+								<height>34</height>
+								<align>center</align>
+								<font>font12</font>
+								<textcolor>white</textcolor>
+								<label>$INFO[ListItem.Label]</label>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>358</top>
+								<width>208</width>
+								<height>30</height>
+								<align>center</align>
+								<font>font10</font>
+								<textcolor>grey</textcolor>
+								<label>$INFO[ListItem.Year]</label>
+							</control>
+						</control>
+					</itemlayout>
+					<focusedlayout width="248" height="420">
+						<control type="group">
+							<include>FocusBounce</include>
+							<control type="image">
+								<left>18</left>
+								<top>12</top>
+								<width>212</width>
+								<height>312</height>
+								<texture colordiffuse="button_focus">masks/poster.png</texture>
+								<visible>Control.HasFocus(10057)</visible>
+							</control>
+							<control type="image">
+								<left>22</left>
+								<top>16</top>
+								<width>204</width>
+								<height>304</height>
+								<texture colordiffuse="FF0B0D12">masks/poster.png</texture>
+							</control>
+							<control type="image">
+								<left>24</left>
+								<top>18</top>
+								<width>200</width>
+								<height>300</height>
+								<texture diffuse="masks/poster.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+								<aspectratio>scale</aspectratio>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>326</top>
+								<width>208</width>
+								<height>34</height>
+								<align>center</align>
+								<font>font12</font>
+								<textcolor>button_focus</textcolor>
+								<scroll>true</scroll>
+								<label>$INFO[ListItem.Label]</label>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>358</top>
+								<width>208</width>
+								<height>30</height>
+								<align>center</align>
+								<font>font10</font>
+								<textcolor>accent_color</textcolor>
+								<label>$INFO[ListItem.Year]</label>
+							</control>
+						</control>
+					</focusedlayout>
+				</control>
+			</control>
+
+			<!-- Similares (10053) -->
+			<control type="group">
+				<visible>Integer.IsGreater(Container(10053).NumItems,0)</visible>
+				<height>490</height>
+				<control type="label">
+					<left>70</left>
+					<top>0</top>
+					<width>1200</width>
+					<height>46</height>
+					<font>font32_title</font>
+					<textcolor>white</textcolor>
+					<label>Similares [COLOR accent_color]($INFO[Container(10053).NumItems])[/COLOR]</label>
+				</control>
+				<control type="panel" id="10053">
+					<top>52</top>
+					<left>50</left>
+					<width>1820</width>
+					<height>430</height>
+					<orientation>horizontal</orientation>
+					<scrolltime tween="cubic" easing="out">220</scrolltime>
+					<onup>10057</onup>
+					<ondown>10054</ondown>
+					<preloaditems>2</preloaditems>
+					<itemlayout width="248" height="420">
+						<control type="group">
+							<control type="image">
+								<left>24</left>
+								<top>18</top>
+								<width>200</width>
+								<height>300</height>
+								<texture diffuse="masks/poster.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+								<aspectratio>scale</aspectratio>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>326</top>
+								<width>208</width>
+								<height>34</height>
+								<align>center</align>
+								<font>font12</font>
+								<textcolor>white</textcolor>
+								<label>$INFO[ListItem.Label]</label>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>358</top>
+								<width>208</width>
+								<height>30</height>
+								<align>center</align>
+								<font>font10</font>
+								<textcolor>grey</textcolor>
+								<label>$INFO[ListItem.Year]</label>
+							</control>
+						</control>
+					</itemlayout>
+					<focusedlayout width="248" height="420">
+						<control type="group">
+							<include>FocusBounce</include>
+							<control type="image">
+								<left>18</left>
+								<top>12</top>
+								<width>212</width>
+								<height>312</height>
+								<texture colordiffuse="button_focus">masks/poster.png</texture>
+								<visible>Control.HasFocus(10053)</visible>
+							</control>
+							<control type="image">
+								<left>22</left>
+								<top>16</top>
+								<width>204</width>
+								<height>304</height>
+								<texture colordiffuse="FF0B0D12">masks/poster.png</texture>
+							</control>
+							<control type="image">
+								<left>24</left>
+								<top>18</top>
+								<width>200</width>
+								<height>300</height>
+								<texture diffuse="masks/poster.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+								<aspectratio>scale</aspectratio>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>326</top>
+								<width>208</width>
+								<height>34</height>
+								<align>center</align>
+								<font>font12</font>
+								<textcolor>button_focus</textcolor>
+								<scroll>true</scroll>
+								<label>$INFO[ListItem.Label]</label>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>358</top>
+								<width>208</width>
+								<height>30</height>
+								<align>center</align>
+								<font>font10</font>
+								<textcolor>accent_color</textcolor>
+								<label>$INFO[ListItem.Year]</label>
+							</control>
+						</control>
+					</focusedlayout>
+				</control>
+			</control>
+
+			<!-- Tráilers YouTube (10054) -->
+			<control type="group">
+				<visible>Integer.IsGreater(Container(10054).NumItems,0)</visible>
+				<height>350</height>
+				<control type="label">
+					<left>70</left>
+					<top>0</top>
+					<width>1200</width>
+					<height>46</height>
+					<font>font32_title</font>
+					<textcolor>white</textcolor>
+					<label>Tráilers y vídeos [COLOR accent_color]($INFO[Container(10054).NumItems])[/COLOR]</label>
+				</control>
+				<control type="panel" id="10054">
+					<top>52</top>
+					<left>50</left>
+					<width>1820</width>
+					<height>290</height>
+					<orientation>horizontal</orientation>
+					<scrolltime tween="cubic" easing="out">220</scrolltime>
+					<onup>10053</onup>
+					<ondown>10055</ondown>
+					<preloaditems>2</preloaditems>
+					<itemlayout width="386" height="280">
+						<control type="group">
+							<control type="image">
+								<left>20</left>
+								<top>14</top>
+								<width>346</width>
+								<height>195</height>
+								<texture diffuse="masks/landscape.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+								<aspectratio>scale</aspectratio>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>216</top>
+								<width>346</width>
+								<height>34</height>
+								<font>font12</font>
+								<textcolor>white</textcolor>
+								<label>$INFO[ListItem.Label]</label>
+							</control>
+						</control>
+					</itemlayout>
+					<focusedlayout width="386" height="280">
+						<control type="group">
+							<include>FocusBounce</include>
+							<control type="image">
+								<left>14</left>
+								<top>8</top>
+								<width>358</width>
+								<height>207</height>
+								<texture colordiffuse="button_focus">masks/landscape.png</texture>
+								<visible>Control.HasFocus(10054)</visible>
+							</control>
+							<control type="image">
+								<left>18</left>
+								<top>12</top>
+								<width>350</width>
+								<height>199</height>
+								<texture colordiffuse="FF0B0D12">masks/landscape.png</texture>
+							</control>
+							<control type="image">
+								<left>20</left>
+								<top>14</top>
+								<width>346</width>
+								<height>195</height>
+								<texture diffuse="masks/landscape.png" fallback="DefaultVideo.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+								<aspectratio>scale</aspectratio>
+							</control>
+							<control type="label">
+								<left>20</left>
+								<top>216</top>
+								<width>346</width>
+								<height>34</height>
+								<font>font12</font>
+								<textcolor>button_focus</textcolor>
+								<scroll>true</scroll>
+								<label>$INFO[ListItem.Label]</label>
+							</control>
+						</control>
+					</focusedlayout>
+				</control>
+			</control>
+
+			<!-- Fondos / Backdrops (10055) -->
+			<control type="group">
+				<visible>Integer.IsGreater(Container(10055).NumItems,0)</visible>
+				<height>310</height>
+				<control type="label">
+					<left>70</left>
+					<top>0</top>
+					<width>1200</width>
+					<height>46</height>
+					<font>font32_title</font>
+					<textcolor>white</textcolor>
+					<label>Fondos [COLOR accent_color]($INFO[Container(10055).NumItems])[/COLOR]</label>
+				</control>
+				<control type="panel" id="10055">
+					<top>52</top>
+					<left>50</left>
+					<width>1820</width>
+					<height>245</height>
+					<orientation>horizontal</orientation>
+					<scrolltime tween="cubic" easing="out">220</scrolltime>
+					<onup>10054</onup>
+					<ondown>10059</ondown>
+					<preloaditems>2</preloaditems>
+					<itemlayout width="386" height="235">
+						<control type="group">
+							<control type="image">
+								<left>20</left>
+								<top>14</top>
+								<width>346</width>
+								<height>195</height>
+								<texture diffuse="masks/landscape.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+								<aspectratio>scale</aspectratio>
+							</control>
+						</control>
+					</itemlayout>
+					<focusedlayout width="386" height="235">
+						<control type="group">
+							<include>FocusBounce</include>
+							<control type="image">
+								<left>14</left>
+								<top>8</top>
+								<width>358</width>
+								<height>207</height>
+								<texture colordiffuse="button_focus">masks/landscape.png</texture>
+								<visible>Control.HasFocus(10055)</visible>
+							</control>
+							<control type="image">
+								<left>18</left>
+								<top>12</top>
+								<width>350</width>
+								<height>199</height>
+								<texture colordiffuse="FF0B0D12">masks/landscape.png</texture>
+							</control>
+							<control type="image">
+								<left>20</left>
+								<top>14</top>
+								<width>346</width>
+								<height>195</height>
+								<texture diffuse="masks/landscape.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+								<aspectratio>scale</aspectratio>
+							</control>
+						</control>
+					</focusedlayout>
+				</control>
+			</control>
+
+			<!-- Pósters (10059) -->
+			<control type="group">
+				<visible>Integer.IsGreater(Container(10059).NumItems,0)</visible>
+				<height>420</height>
+				<control type="label">
+					<left>70</left>
+					<top>0</top>
+					<width>1200</width>
+					<height>46</height>
+					<font>font32_title</font>
+					<textcolor>white</textcolor>
+					<label>Pósters [COLOR accent_color]($INFO[Container(10059).NumItems])[/COLOR]</label>
+				</control>
+				<control type="panel" id="10059">
+					<top>52</top>
+					<left>50</left>
+					<width>1820</width>
+					<height>360</height>
+					<orientation>horizontal</orientation>
+					<scrolltime tween="cubic" easing="out">220</scrolltime>
+					<onup>10055</onup>
+					<preloaditems>2</preloaditems>
+					<itemlayout width="248" height="350">
+						<control type="group">
+							<control type="image">
+								<left>24</left>
+								<top>18</top>
+								<width>200</width>
+								<height>300</height>
+								<texture diffuse="masks/poster.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+								<aspectratio>scale</aspectratio>
+							</control>
+						</control>
+					</itemlayout>
+					<focusedlayout width="248" height="350">
+						<control type="group">
+							<include>FocusBounce</include>
+							<control type="image">
+								<left>18</left>
+								<top>12</top>
+								<width>212</width>
+								<height>312</height>
+								<texture colordiffuse="button_focus">masks/poster.png</texture>
+								<visible>Control.HasFocus(10059)</visible>
+							</control>
+							<control type="image">
+								<left>22</left>
+								<top>16</top>
+								<width>204</width>
+								<height>304</height>
+								<texture colordiffuse="FF0B0D12">masks/poster.png</texture>
+							</control>
+							<control type="image">
+								<left>24</left>
+								<top>18</top>
+								<width>200</width>
+								<height>300</height>
+								<texture diffuse="masks/poster.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+								<aspectratio>scale</aspectratio>
+							</control>
+						</control>
+					</focusedlayout>
+				</control>
+			</control>
+		</control>
+
+		<!-- Cabecera fija -->
+		<control type="group">
+			<control type="image">
+				<left>0</left>
+				<top>0</top>
+				<width>110%</width>
+				<height>120</height>
+				<texture>frame/InfoBar.png</texture>
+			</control>
+			<control type="label">
+				<left>70</left>
+				<top>22</top>
+				<right>180</right>
+				<height>65</height>
+				<font>font45_title</font>
+				<textcolor>white</textcolor>
+				<shadowcolor>text_shadow</shadowcolor>
+				<label>$INFO[Container(10051).ListItem.Label]$INFO[Container(10051).ListItem.Year,  [COLOR accent_color](,)[/COLOR]]</label>
+			</control>
+		</control>
+	</controls>
+</window>
