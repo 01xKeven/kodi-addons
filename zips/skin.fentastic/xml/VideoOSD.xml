@@ -414,12 +414,12 @@
 			<control type="group" id="9048">
 				<visible>!String.IsEmpty(Window(Home).Property(fentastic.osd_cast_has_prev))</visible>
 				<left>26</left>
-				<top>48</top>
+				<top>42</top>
 				<width>122</width>
-				<height>374</height>
+				<height>388</height>
 				<control type="button" id="9049">
 					<left>0</left>
-					<top>8</top>
+					<top>25</top>
 					<width>122</width>
 					<height>344</height>
 					<texturefocus/>
@@ -437,30 +437,30 @@
 				</control>
 				<control type="image">
 					<left>0</left>
-					<top>8</top>
+					<top>25</top>
 					<width>122</width>
-					<height>306</height>
+					<height>287</height>
 					<texture border="21" colordiffuse="button_focus">masks/settingspanel.png</texture>
 					<visible>Control.HasFocus(9049)</visible>
 				</control>
 				<control type="image">
 					<left>4</left>
-					<top>12</top>
+					<top>29</top>
 					<width>114</width>
-					<height>298</height>
+					<height>279</height>
 					<texture border="21" colordiffuse="FF0B0D12">masks/settingspanel.png</texture>
 					<visible>Control.HasFocus(9049)</visible>
 				</control>
 				<control type="image">
 					<left>6</left>
-					<top>14</top>
+					<top>30</top>
 					<width>110</width>
-					<height>294</height>
+					<height>277</height>
 					<texture border="21" colordiffuse="button_focus2">masks/settingspanel.png</texture>
 				</control>
 				<control type="image">
 					<left>43</left>
-					<top>134</top>
+					<top>142</top>
 					<width>36</width>
 					<height>54</height>
 					<aspectratio>keep</aspectratio>
@@ -469,7 +469,7 @@
 				</control>
 				<control type="image">
 					<left>43</left>
-					<top>134</top>
+					<top>142</top>
 					<width>36</width>
 					<height>54</height>
 					<aspectratio>keep</aspectratio>
@@ -478,12 +478,12 @@
 				</control>
 				<control type="label">
 					<left>0</left>
-					<top>316</top>
+					<top>314</top>
 					<width>122</width>
 					<height>30</height>
 					<align>center</align>
 					<aligny>center</aligny>
-					<font>font13</font>
+					<font>font12</font>
 					<textcolor>button_focus</textcolor>
 					<shadowcolor>text_shadow</shadowcolor>
 					<label>[B]Atrás[/B]</label>
@@ -491,12 +491,12 @@
 				</control>
 				<control type="label">
 					<left>0</left>
-					<top>316</top>
+					<top>314</top>
 					<width>122</width>
 					<height>30</height>
 					<align>center</align>
 					<aligny>center</aligny>
-					<font>font13</font>
+					<font>font12</font>
 					<textcolor>white</textcolor>
 					<shadowcolor>text_shadow</shadowcolor>
 					<label>Atrás</label>
@@ -504,12 +504,12 @@
 				</control>
 			</control>
 
-			<!-- Carrusel horizontal espaciado con retratos grandes 2:3 exactos (196x294) -->
+			<!-- Carrusel horizontal idéntico al reparto de DialogVideoInfo (width=245, fotos 214x277 con masks/poster.png, font12) -->
 			<control type="list" id="9050">
-				<left>78</left>
-				<top>48</top>
-				<width>1764</width>
-				<height>378</height>
+				<left>102</left>
+				<top>42</top>
+				<width>1715</width>
+				<height>388</height>
 				<animation effect="slide" start="0,0" end="68,0" time="150" tween="cubic" easing="out" condition="!String.IsEmpty(Window(Home).Property(fentastic.osd_cast_has_prev))">Conditional</animation>
 				<orientation>horizontal</orientation>
 				<scrolltime tween="cubic" easing="out">200</scrolltime>
@@ -527,28 +527,38 @@
 				<onclick condition="String.IsEmpty(Container(9050).ListItem.Property(tmdb_id))">SetFocus(9050,0)</onclick>
 				<preloaditems>2</preloaditems>
 				<content>$INFO[Window(Home).Property(fentastic.osd_cast_url)]</content>
-				<itemlayout width="252" height="374">
+				<itemlayout height="370" width="245">
 					<control type="group">
+						<top>10</top>
 						<control type="image">
-							<left>28</left>
-							<top>14</top>
-							<width>196</width>
-							<height>294</height>
-							<texture diffuse="masks/poster.png" fallback="DefaultActorSolid.png" background="true">$INFO[ListItem.Thumb]</texture>
-							<aspectratio aligny="top">scale</aspectratio>
+							<top>20</top>
+							<left>20</left>
+							<width>214</width>
+							<height>277</height>
+							<texture diffuse="masks/poster.png">DefaultActorSolid.png</texture>
+							<aspectratio aligny="center">keep</aspectratio>
 							<visible>!String.IsEmpty(ListItem.Property(tmdb_id))</visible>
 						</control>
 						<control type="image">
-							<left>28</left>
-							<top>14</top>
-							<width>196</width>
-							<height>294</height>
+							<top>20</top>
+							<left>20</left>
+							<width>214</width>
+							<height>277</height>
+							<texture diffuse="masks/poster.png" background="true">$INFO[ListItem.Thumb]</texture>
+							<aspectratio aligny="center">keep</aspectratio>
+							<visible>!String.IsEmpty(ListItem.Property(tmdb_id))</visible>
+						</control>
+						<control type="image">
+							<top>20</top>
+							<left>35</left>
+							<width>184</width>
+							<height>277</height>
 							<texture colordiffuse="button_focus2">masks/poster.png</texture>
 							<visible>String.IsEmpty(ListItem.Property(tmdb_id))</visible>
 						</control>
 						<control type="image">
-							<left>104</left>
-							<top>128</top>
+							<left>105</left>
+							<top>126</top>
 							<width>44</width>
 							<height>66</height>
 							<aspectratio>keep</aspectratio>
@@ -556,70 +566,70 @@
 							<visible>String.IsEmpty(ListItem.Property(tmdb_id))</visible>
 						</control>
 						<control type="label">
-							<left>8</left>
-							<top>314</top>
-							<width>236</width>
-							<height>30</height>
+							<left>25</left>
+							<width>204</width>
+							<height>67</height>
+							<top>283</top>
 							<align>center</align>
 							<aligny>center</aligny>
-							<font>font13</font>
-							<textcolor>white</textcolor>
-							<shadowcolor>text_shadow</shadowcolor>
+							<font>font12</font>
 							<label>$INFO[ListItem.Label]</label>
 						</control>
 						<control type="label">
-							<left>8</left>
-							<top>344</top>
-							<width>236</width>
-							<height>26</height>
+							<left>25</left>
+							<width>204</width>
+							<height>67</height>
+							<top>310</top>
 							<align>center</align>
 							<aligny>center</aligny>
 							<font>font12</font>
 							<textcolor>grey</textcolor>
-							<shadowcolor>text_shadow</shadowcolor>
 							<label>$INFO[ListItem.Label2]</label>
 						</control>
 					</control>
 				</itemlayout>
-				<focusedlayout width="252" height="374">
+				<focusedlayout height="370" width="245">
 					<control type="group">
-						<include>FocusBounce</include>
+						<left>0</left>
+						<top>10</top>
 						<control type="image">
-							<left>22</left>
-							<top>8</top>
-							<width>208</width>
-							<height>306</height>
+							<left>29</left>
+							<top>15</top>
+							<width>196</width>
+							<height>287</height>
+							<include>FocusBounce</include>
 							<texture colordiffuse="button_focus">masks/poster.png</texture>
 							<visible>Control.HasFocus(9050)</visible>
 						</control>
 						<control type="image">
-							<left>26</left>
-							<top>12</top>
-							<width>200</width>
-							<height>298</height>
-							<texture colordiffuse="FF0B0D12">masks/poster.png</texture>
-							<visible>Control.HasFocus(9050)</visible>
-						</control>
-						<control type="image">
-							<left>28</left>
-							<top>14</top>
-							<width>196</width>
-							<height>294</height>
-							<texture diffuse="masks/poster.png" fallback="DefaultActorSolid.png" background="true">$INFO[ListItem.Thumb]</texture>
-							<aspectratio aligny="top">scale</aspectratio>
+							<top>20</top>
+							<left>20</left>
+							<width>214</width>
+							<height>277</height>
+							<texture diffuse="masks/poster.png">DefaultActorSolid.png</texture>
+							<aspectratio aligny="center">keep</aspectratio>
 							<visible>!String.IsEmpty(ListItem.Property(tmdb_id))</visible>
 						</control>
 						<control type="image">
-							<left>28</left>
-							<top>14</top>
-							<width>196</width>
-							<height>294</height>
+							<top>20</top>
+							<left>20</left>
+							<width>214</width>
+							<height>277</height>
+							<texture diffuse="masks/poster.png" background="true">$INFO[ListItem.Thumb]</texture>
+							<aspectratio aligny="center">keep</aspectratio>
+							<visible>!String.IsEmpty(ListItem.Property(tmdb_id))</visible>
+						</control>
+						<control type="image">
+							<top>20</top>
+							<left>35</left>
+							<width>184</width>
+							<height>277</height>
 							<texture colordiffuse="button_focus2">masks/poster.png</texture>
 							<visible>String.IsEmpty(ListItem.Property(tmdb_id))</visible>
 						</control>
 						<control type="image">
-							<left>104</left>
-							<top>128</top>
+							<left>105</left>
+							<top>126</top>
 							<width>44</width>
 							<height>66</height>
 							<aspectratio>keep</aspectratio>
@@ -627,8 +637,8 @@
 							<visible>String.IsEmpty(ListItem.Property(tmdb_id)) + Control.HasFocus(9050)</visible>
 						</control>
 						<control type="image">
-							<left>104</left>
-							<top>128</top>
+							<left>105</left>
+							<top>126</top>
 							<width>44</width>
 							<height>66</height>
 							<aspectratio>keep</aspectratio>
@@ -636,62 +646,38 @@
 							<visible>String.IsEmpty(ListItem.Property(tmdb_id)) + !Control.HasFocus(9050)</visible>
 						</control>
 						<control type="label">
-							<left>8</left>
-							<top>314</top>
-							<width>236</width>
-							<height>30</height>
-							<align>center</align>
-							<aligny>center</aligny>
-							<font>font13</font>
-							<textcolor>button_focus</textcolor>
-							<shadowcolor>text_shadow</shadowcolor>
-							<scroll>true</scroll>
-							<label>[B]$INFO[ListItem.Label][/B]</label>
-							<visible>Control.HasFocus(9050)</visible>
-						</control>
-						<control type="label">
-							<left>8</left>
-							<top>314</top>
-							<width>236</width>
-							<height>30</height>
-							<align>center</align>
-							<aligny>center</aligny>
-							<font>font13</font>
-							<textcolor>white</textcolor>
-							<shadowcolor>text_shadow</shadowcolor>
-							<label>$INFO[ListItem.Label]</label>
-							<visible>!Control.HasFocus(9050)</visible>
-						</control>
-						<control type="label">
-							<left>8</left>
-							<top>344</top>
-							<width>236</width>
-							<height>26</height>
+							<left>25</left>
+							<width>204</width>
+							<height>67</height>
+							<top>283</top>
 							<align>center</align>
 							<aligny>center</aligny>
 							<font>font12</font>
-							<textcolor>accent_color</textcolor>
-							<shadowcolor>text_shadow</shadowcolor>
 							<scroll>true</scroll>
-							<label>$INFO[ListItem.Label2]</label>
-							<visible>Control.HasFocus(9050)</visible>
+							<label>$INFO[ListItem.Label]</label>
 						</control>
 						<control type="label">
-							<left>8</left>
-							<top>344</top>
-							<width>236</width>
-							<height>26</height>
+							<left>25</left>
+							<width>204</width>
+							<height>67</height>
+							<top>310</top>
 							<align>center</align>
 							<aligny>center</aligny>
 							<font>font12</font>
 							<textcolor>grey</textcolor>
-							<shadowcolor>text_shadow</shadowcolor>
+							<scroll>true</scroll>
 							<label>$INFO[ListItem.Label2]</label>
-							<visible>!Control.HasFocus(9050)</visible>
 						</control>
 					</control>
 				</focusedlayout>
 			</control>
+			<include content="LeftRightArrows">
+				<param name="list_id" value="9050" />
+				<param name="left_posx" value="42" />
+				<param name="right_posx" value="1850" />
+				<param name="posy" value="196" />
+				<param name="visible" value="Integer.IsGreater(Container(9050).NumItems,0)" />
+			</include>
 
 			<!-- Estado de carga cuando 9050 aún no terminó de llenarse -->
 			<control type="group">
