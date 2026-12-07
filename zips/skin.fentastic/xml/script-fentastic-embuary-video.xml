@@ -323,7 +323,7 @@
 								<width>40</width>
 								<height>40</height>
 								<aspectratio>keep</aspectratio>
-								<texture colordiffuse="focused_text">icons/infodialogs/launch.png</texture>
+								<texture colordiffuse="focused_text">icons/filemanager.png</texture>
 								<visible>Control.HasFocus(9000) + String.IsEqual(Container(10051).ListItem.Property(call),tv)</visible>
 							</control>
 							<control type="image">
@@ -332,7 +332,7 @@
 								<width>40</width>
 								<height>40</height>
 								<aspectratio>keep</aspectratio>
-								<texture colordiffuse="accent_color">icons/infodialogs/launch.png</texture>
+								<texture colordiffuse="accent_color">icons/filemanager.png</texture>
 								<visible>!Control.HasFocus(9000) + String.IsEqual(Container(10051).ListItem.Property(call),tv)</visible>
 							</control>
 							<control type="label">
