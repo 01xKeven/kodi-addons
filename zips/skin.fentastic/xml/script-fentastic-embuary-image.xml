@@ -28,17 +28,19 @@
 			</control>
 		</control>
 		<control type="list" id="1">
-			<width>1920</width>
-			<height>1080</height>
+			<width>100%</width>
+			<height>100%</height>
 			<orientation>horizontal</orientation>
 			<scrolltime>0</scrolltime>
 			<pagecontrol>2</pagecontrol>
 			<itemlayout />
-			<focusedlayout width="1920" height="1080" />
+			<focusedlayout width="1" height="1" />
 		</control>
 		<control type="image">
-			<width>1920</width>
-			<height>1080</height>
+			<left>0</left>
+			<top>0</top>
+			<width>100%</width>
+			<height>100%</height>
 			<aspectratio>keep</aspectratio>
 			<texture>$INFO[Container(1).ListItem.Icon]</texture>
 			<fadetime>350</fadetime>
@@ -75,7 +77,7 @@
 		<control type="scrollbar" id="2">
 			<bottom>0</bottom>
 			<height>6</height>
-			<width>1920</width>
+			<width>100%</width>
 			<orientation>horizontal</orientation>
 			<showonepage>false</showonepage>
 			<texturesliderbackground colordiffuse="40000000">colors/white.png</texturesliderbackground>

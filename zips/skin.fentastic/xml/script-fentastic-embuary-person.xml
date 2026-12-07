@@ -61,8 +61,10 @@
 			<animation type="WindowClose" condition="!String.IsEmpty(Window(home).Property(fentastic.embuary_nextcall))">
 				<effect type="fade" start="100" end="0" time="0" />
 			</animation>
-			<width>1920</width>
-			<height>1080</height>
+			<left>0</left>
+			<top>0</top>
+			<width>100%</width>
+			<height>100%</height>
 			<orientation>vertical</orientation>
 			<scrolltime tween="cubic" easing="out">450</scrolltime>
 			<itemgap>20</itemgap>
@@ -302,7 +304,7 @@
 				<control type="panel" id="10052">
 					<top>52</top>
 					<left>50</left>
-					<width>1820</width>
+					<right>50</right>
 					<height>430</height>
 					<orientation>horizontal</orientation>
 					<scrolltime tween="cubic" easing="out">220</scrolltime>
@@ -413,7 +415,7 @@
 				<control type="panel" id="10053">
 					<top>52</top>
 					<left>50</left>
-					<width>1820</width>
+					<right>50</right>
 					<height>430</height>
 					<orientation>horizontal</orientation>
 					<scrolltime tween="cubic" easing="out">220</scrolltime>
@@ -524,7 +526,7 @@
 				<control type="panel" id="10054">
 					<top>52</top>
 					<left>50</left>
-					<width>1820</width>
+					<right>50</right>
 					<height>360</height>
 					<orientation>horizontal</orientation>
 					<scrolltime tween="cubic" easing="out">220</scrolltime>

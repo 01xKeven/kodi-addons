@@ -21,6 +21,18 @@
 			<texturefocus/>
 			<texturenofocus/>
 			<onclick>Action(close)</onclick>
+			<visible>String.IsEmpty(Window(Home).Property(fentastic.osd_cast_scrolled))</visible>
+		</control>
+		<control type="button">
+			<description>background close area scrolled</description>
+			<left>0</left>
+			<top>0</top>
+			<width>100%</width>
+			<bottom>630</bottom>
+			<texturefocus/>
+			<texturenofocus/>
+			<onclick>Action(close)</onclick>
+			<visible>!String.IsEmpty(Window(Home).Property(fentastic.osd_cast_scrolled))</visible>
 		</control>
 		<!-- TODO Add new MPAA icons, Info message at start of playback (title, year, mpaa, audio and video codec) -->
 		<include condition="Skin.HasSetting(touchmode)">TouchBackOSDButton</include>
@@ -52,7 +64,6 @@
 					<itemgap>10</itemgap>
 					<scrolltime tween="sine">200</scrolltime>
 					<orientation>horizontal</orientation>
-					<onfocus>ClearProperty(fentastic.osd_cast_scrolled,home)</onfocus>
 					<onup>87</onup>
 					<ondown condition="!VideoPlayer.Content(LiveTV) + Integer.IsGreater(Container(9050).NumItems,0)">SetFocus(9050)</ondown>
 					<ondown condition="!VideoPlayer.Content(LiveTV) + !Integer.IsGreater(Container(9050).NumItems,0)">SetFocus(9051)</ondown>
@@ -85,7 +96,6 @@
 							<font/>
 							<texturefocus colordiffuse="button_focus">osd/fullscreen/buttons/button-fo.png</texturefocus>
 							<texturenofocus/>
-							<onfocus>ClearProperty(fentastic.osd_cast_scrolled,home)</onfocus>
 							<onleft>601</onleft>
 							<onright>603</onright>
 							<onup>87</onup>
@@ -115,7 +125,6 @@
 						<include content="OSDButton">
 							<param name="texture" value="osd/fullscreen/buttons/stop.png"/>
 						</include>
-						<onfocus>ClearProperty(fentastic.osd_cast_scrolled,home)</onfocus>
 						<onclick>PlayerControl(Stop)</onclick>
 					</control>
 					<control type="radiobutton" id="606">
@@ -162,7 +171,6 @@
 					<itemgap>10</itemgap>
 					<scrolltime tween="sine">200</scrolltime>
 					<orientation>horizontal</orientation>
-					<onfocus>ClearProperty(fentastic.osd_cast_scrolled,home)</onfocus>
 					<onup>87</onup>
 					<ondown condition="!VideoPlayer.Content(LiveTV) + Integer.IsGreater(Container(9050).NumItems,0)">SetFocus(9050)</ondown>
 					<ondown condition="!VideoPlayer.Content(LiveTV) + !Integer.IsGreater(Container(9050).NumItems,0)">SetFocus(9051)</ondown>
@@ -294,7 +302,7 @@
 				<control type="label">
 					<left>20</left>
 					<top>-45</top>
-					<width>1880</width>
+					<right>20</right>
 					<height>35</height>
 					<font>font14</font>
 					<align>center</align>
@@ -377,13 +385,18 @@
 			<visible>!VideoPlayer.Content(LiveTV) + ![Window.IsVisible(SliderDialog) | Window.IsVisible(1110) | Window.IsVisible(osdaudiosettings) | Window.IsVisible(osdvideosettings) | Window.IsVisible(VideoBookmarks) | Window.IsVisible(playerprocessinfo) | Window.IsVisible(osdcmssettings) | Window.IsVisible(PVROSDChannels) | Window.IsVisible(pvrchannelguide) | Window.IsVisible(script-fentastic-embuary-person.xml) | Window.IsVisible(script-fentastic-embuary-video.xml) | Window.IsVisible(script-fentastic-embuary-image.xml)]</visible>
 			<left>0</left>
 			<bottom>-430</bottom>
-			<width>1920</width>
+			<width>100%</width>
 			<height>430</height>
 			<animation effect="slide" start="0,0" end="0,-430" time="240" tween="cubic" easing="out" condition="!String.IsEmpty(Window(Home).Property(fentastic.osd_cast_scrolled))">Conditional</animation>
 			<animation type="WindowClose" condition="!String.IsEmpty(Window(Home).Property(fentastic.osd_cast_scrolled))" reversible="False">
 				<effect type="fade" start="100" end="0" time="180"/>
 				<effect type="slide" start="0,0" end="0,430" time="240" tween="cubic" easing="out"/>
 			</animation>
+			<control type="group">
+				<centerleft>50%</centerleft>
+				<top>0</top>
+				<width>1920</width>
+				<height>430</height>
 
 			<!-- Título discreto de la sección -->
 			<control type="label">
@@ -682,7 +695,7 @@
 
 			<!-- Estado de carga cuando 9050 aún no terminó de llenarse -->
 			<control type="group">
-				<visible>!Integer.IsGreater(Container(9050).NumItems,0)</visible>
+				<visible>!Integer.IsGreater(Container(9050).NumItems,0) | Control.HasFocus(9051)</visible>
 				<left>42</left>
 				<top>110</top>
 				<width>1836</width>
@@ -695,6 +708,7 @@
 					<texturefocus border="21" colordiffuse="button_focus">masks/settingspanel.png</texturefocus>
 					<texturenofocus border="21" colordiffuse="button_focus2">masks/settingspanel-unfocused.png</texturenofocus>
 					<onfocus>SetProperty(fentastic.osd_cast_scrolled,true,home)</onfocus>
+					<onfocus condition="Integer.IsGreater(Container(9050).NumItems,0)">SetFocus(9050,0)</onfocus>
 					<onup>ClearProperty(fentastic.osd_cast_scrolled,home)</onup>
 					<onup condition="Player.PauseEnabled">SetFocus(602)</onup>
 					<onup condition="!Player.PauseEnabled">SetFocus(603)</onup>
@@ -737,6 +751,7 @@
 					<visible>!Container(9050).IsUpdating</visible>
 				</control>
 			</control>
+			</control>
 		</control>
 
 		<!-- Display information when video paused (original intacto de la skin) -->
@@ -744,8 +759,8 @@
 			<visible>Player.Paused + Skin.HasSetting(ShowVideoInfoOnPause) + !Skin.HasSetting(StockEstuaryVideoOSD) + !Window.IsVisible(fullscreeninfo) + Window.IsActive(videoosd) + String.IsEmpty(Window(Home).Property(fentastic.osd_cast_scrolled)) + ![Window.IsVisible(script-fentastic-embuary-person.xml) | Window.IsVisible(script-fentastic-embuary-video.xml) | Window.IsVisible(script-fentastic-embuary-image.xml)]</visible>
 			<animation effect="fade" start="0" end="100" time="200">Visible</animation>
 			<animation effect="fade" start="100" end="0" time="200">Hidden</animation>
-			<left>40</left>
-			<top>400</top>
+			<centerleft>50%</centerleft>
+			<bottom>245</bottom>
 			<width>1840</width>
 			<height>435</height>
 			<!-- Background -->
