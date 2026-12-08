@@ -8607,15 +8607,15 @@ class _AutoplayProgressDialog(object):
         except Exception:
             pass
 
-    def set_stream_info(self, server="", quality="", language="", channel="", status=""):
+    def set_stream_info(self, server=None, quality=None, language=None, channel=None, status=None):
         if self._canceled:
             return
         try:
-            if server: self._set_prop("bridge.autoplay_server", _safe_str(server).upper())
-            if quality: self._set_prop("bridge.autoplay_quality", _safe_str(quality).upper())
-            if language: self._set_prop("bridge.autoplay_language", _safe_str(language).upper())
-            if channel: self._set_prop("bridge.autoplay_channel", _safe_str(channel))
-            if status: self._set_prop("bridge.autoplay_status", _safe_str(status))
+            if server is not None: self._set_prop("bridge.autoplay_server", _safe_str(server).upper() if server else "")
+            if quality is not None: self._set_prop("bridge.autoplay_quality", _safe_str(quality).upper() if quality else "")
+            if language is not None: self._set_prop("bridge.autoplay_language", _safe_str(language).upper() if language else "")
+            if channel is not None: self._set_prop("bridge.autoplay_channel", _safe_str(channel) if channel else "")
+            if status is not None: self._set_prop("bridge.autoplay_status", _safe_str(status) if status else "")
         except Exception:
             pass
 
@@ -11106,12 +11106,10 @@ def _play_via_playlist(player, media_url, listitem):
     except Exception:
         pass
     try:
-        _pl = xbmc.PlayList(xbmc.PLAYLIST_VIDEO)
-        _pl.clear()
-        _pl.add(media_url, listitem)
-        player.play(_pl)
+        xbmc.PlayList(xbmc.PLAYLIST_VIDEO).clear()
     except Exception:
-        player.play(media_url, listitem)
+        pass
+    player.play(media_url, listitem)
 
 
 def _stop_player_cleanly(player=None):
@@ -12713,6 +12711,10 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
     player = xbmc.Player()
     play_dispatch_ts = time.time()
     if not _resolve_plugin_handle(handle, fast_li):
+        try:
+            if p_dialog: p_dialog.close()
+        except Exception: pass
+        xbmc.sleep(150)
         _play_via_playlist(player, fast_url, fast_li)
 
     search_params = (is_series, target_title, target_year, p_season, p_episode, all_names, alt_terms, p_tmdb, p_imdb)
@@ -12938,6 +12940,10 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
         if p_dialog and p_dialog.iscanceled():
             _abort_autoplay_playback(player, p_dialog, play_dispatch_ts=play_dispatch_ts)
             return False
+        try:
+            if p_dialog: p_dialog.close()
+        except Exception: pass
+        xbmc.sleep(150)
         play_dispatch_ts = time.time()
         _play_via_playlist(player, next_resolved_url, next_resolved_li)
 
