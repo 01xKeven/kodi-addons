@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="skin.fentastic" version="100.0.57" name="FENtastic Plus"
+<addon id="skin.fentastic" version="100.0.58" name="FENtastic Plus"
 	provider-name="Ivar Brandt, Zaxxon709, 01xKeven">
 	<requires>
 		<import addon="xbmc.gui" version="5.17.0" />
@@ -27,15 +27,15 @@
 			<screenshot>resources/images/infopanel.jpg</screenshot>
 			<screenshot>resources/images/viewtypes1.jpg</screenshot>
 		</assets>
-		<summary lang="es_ES">FENtastic Plus por Ivar Brandt, Zaxxon709 — editado y optimizado por 01xKeven (Estuary MOD).</summary>
-		<summary lang="es">FENtastic Plus por Ivar Brandt, Zaxxon709 — editado y optimizado por 01xKeven (Estuary MOD).</summary>
-		<summary lang="en_GB">FENtastic Plus por Ivar Brandt, Zaxxon709 — editado y optimizado por 01xKeven (Estuary MOD).</summary>
-		<summary lang="en_NZ">FENtastic Plus por Ivar Brandt, Zaxxon709 — editado y optimizado por 01xKeven (Estuary MOD).</summary>
-		<summary lang="en_US">FENtastic Plus por Ivar Brandt, Zaxxon709 — editado y optimizado por 01xKeven (Estuary MOD).</summary>
-		<description lang="es_ES">FENtastic Plus es una versión modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven, pensada para ofrecer una interfaz moderna, rápida y totalmente personalizable.</description>
-		<description lang="es">FENtastic Plus es una versión modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven, pensada para ofrecer una interfaz moderna, rápida y totalmente personalizable.</description>
-		<description lang="en_GB">FENtastic Plus es una versión modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven, pensada para ofrecer una interfaz moderna, rápida y totalmente personalizable.</description>
-		<description lang="en_NZ">FENtastic Plus es una versión modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven, pensada para ofrecer una interfaz moderna, rápida y totalmente personalizable.</description>
-		<description lang="en_US">FENtastic Plus es una versión modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven, pensada para ofrecer una interfaz moderna, rápida y totalmente personalizable.</description>
+		<summary lang="es_ES">FENtastic Plus por Ivar Brandt, Zaxxon709 â€” editado y optimizado por 01xKeven (Estuary MOD).</summary>
+		<summary lang="es">FENtastic Plus por Ivar Brandt, Zaxxon709 â€” editado y optimizado por 01xKeven (Estuary MOD).</summary>
+		<summary lang="en_GB">FENtastic Plus por Ivar Brandt, Zaxxon709 â€” editado y optimizado por 01xKeven (Estuary MOD).</summary>
+		<summary lang="en_NZ">FENtastic Plus por Ivar Brandt, Zaxxon709 â€” editado y optimizado por 01xKeven (Estuary MOD).</summary>
+		<summary lang="en_US">FENtastic Plus por Ivar Brandt, Zaxxon709 â€” editado y optimizado por 01xKeven (Estuary MOD).</summary>
+		<description lang="es_ES">FENtastic Plus es una versiÃ³n modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven, pensada para ofrecer una interfaz moderna, rÃ¡pida y totalmente personalizable.</description>
+		<description lang="es">FENtastic Plus es una versiÃ³n modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven, pensada para ofrecer una interfaz moderna, rÃ¡pida y totalmente personalizable.</description>
+		<description lang="en_GB">FENtastic Plus es una versiÃ³n modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven, pensada para ofrecer una interfaz moderna, rÃ¡pida y totalmente personalizable.</description>
+		<description lang="en_NZ">FENtastic Plus es una versiÃ³n modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven, pensada para ofrecer una interfaz moderna, rÃ¡pida y totalmente personalizable.</description>
+		<description lang="en_US">FENtastic Plus es una versiÃ³n modificada y optimizada del skin Estuary para Kodi, editada por 01xKeven, pensada para ofrecer una interfaz moderna, rÃ¡pida y totalmente personalizable.</description>
 	</extension>
 </addon>
