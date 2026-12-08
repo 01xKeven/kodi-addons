@@ -4840,6 +4840,49 @@ def _validate_mp4_integrity(chunk, clean_url, headers, req_to):
         return True
 
 
+def _probe_kodi_curl_readable(url, headers=None, timeout=3.5):
+    """Comprueba con el propio CCurlFile de Kodi (xbmcvfs.File) si un segmento HLS/CDN
+    es legible por Kodi/inputstream.adaptive (evita SSL connect error(35) y cuelgues en CloseFile)."""
+    if not url or not str(url).startswith(('http://', 'https://')):
+        return True
+    try:
+        base_u = str(url).split('|', 1)[0].strip()
+        hdrs = dict(headers or {})
+        hdrs.pop('Range', None)
+        hdrs.pop('range', None)
+        hdrs.setdefault('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36')
+        hdrs['verifypeer'] = 'false'
+        hdrs['connection-timeout'] = str(max(2, int(timeout)))
+        pipe_str = '&'.join("%s=%s" % (uparse.quote_plus(str(k)), uparse.quote_plus(str(v))) for k, v in hdrs.items() if k and v is not None)
+        probe_url = base_u + '|' + pipe_str if pipe_str else base_u
+
+        res = [False]
+        done = threading.Event()
+
+        def _do_probe():
+            f = None
+            try:
+                f = xbmcvfs.File(probe_url)
+                data = f.readBytes(64) if hasattr(f, 'readBytes') else f.read(64)
+                res[0] = bool(data and len(data) >= 16)
+            except Exception:
+                res[0] = False
+            finally:
+                if f is not None:
+                    try:
+                        f.close()
+                    except Exception:
+                        pass
+                done.set()
+
+        t = threading.Thread(target=_do_probe, daemon=True)
+        t.start()
+        done.wait(timeout=float(timeout) + 0.5)
+        return bool(res[0])
+    except Exception:
+        return True
+
+
 def _check_stream_url_playable(stream_url, server_name='', timeout=3.0):
     """Verifica si la URL directa responde y entrega multimedia (evitando servidores caídos como 522/404),
     y detecta la resolución REAL de vídeo (1080p, 720p, 480p, 360p, 240p) leyendo los metadatos HLS o contenedores MP4/MKV.
@@ -4982,6 +5025,11 @@ def _check_stream_url_playable(stream_url, server_name='', timeout=3.0):
                             w_s, h_s = _parse_mp4_resolution(seg_chunk)
                         if h_s or w_s:
                             detected_res = _classify_resolution(w_s, h_s)
+                    su_low = sub_url.lower()
+                    _is_disguised_hls = ('tiktokcdn' in su_low) or not any(ext in su_low for ext in ('.ts', '.m4s', '.mp4', '.aac'))
+                    if _is_disguised_hls and not _probe_kodi_curl_readable(sub_url, headers=headers, timeout=3.5):
+                        xbmc.log("Multi Bridge: segmento HLS rechazado por Kodi Curl (SSL/TLS o conexión): %s -> descartando para evitar crash en Kodi" % sub_url, xbmc.LOGINFO)
+                        return False, None
                 except Exception as e_seg:
                     xbmc.log("Multi Bridge: segmento HLS inaccesible/timeout (%s: %s) -> descartando para evitar cuelgue en Kodi" % (sub_url, e_seg), xbmc.LOGINFO)
                     return False, None
@@ -11106,6 +11154,14 @@ def _play_via_playlist(player, media_url, listitem):
     except Exception:
         pass
     try:
+        pl = xbmc.PlayList(xbmc.PLAYLIST_VIDEO)
+        pl.clear()
+        pl.add(media_url, listitem)
+        player.play(pl)
+        return
+    except Exception:
+        pass
+    try:
         xbmc.PlayList(xbmc.PLAYLIST_VIDEO).clear()
     except Exception:
         pass
@@ -11113,14 +11169,10 @@ def _play_via_playlist(player, media_url, listitem):
 
 
 def _stop_player_cleanly(player=None):
-    """Detiene el reproductor de Kodi, limpia la lista de reproducción y espera a que
-    CVideoPlayer y el sink de audio (XAudio/AudioTrack/ALSA) liberen sus hilos antes de continuar."""
+    """Detiene el reproductor de Kodi y espera a que CVideoPlayer/InputStream y el sink de audio
+    liberen completamente sus hilos antes de limpiar la playlist o iniciar el siguiente enlace."""
     if player is None:
         player = xbmc.Player()
-    try:
-        xbmc.PlayList(xbmc.PLAYLIST_VIDEO).clear()
-    except Exception:
-        pass
     try:
         if xbmc.getCondVisibility("Player.Paused"):
             try: player.pause()
@@ -11137,11 +11189,14 @@ def _stop_player_cleanly(player=None):
         except Exception:
             pass
     mon = xbmc.Monitor()
-    for _i in range(40):  # máx 8.0s sin saturar GUI lock mientras CVideoPlayer::CloseFile() cierra
+    stopped_cleanly = False
+    for _i in range(80):  # máx 16.0s esperando cierre seguro de CVideoPlayer/inputstream.adaptive
         try:
             if not player.isPlaying() and not xbmc.getCondVisibility("Player.HasMedia"):
+                stopped_cleanly = True
                 break
         except Exception:
+            stopped_cleanly = True
             break
         if _i == 10:  # si tras 2.0s sigue abierto, reforzar con player.stop()
             try:
@@ -11151,7 +11206,12 @@ def _stop_player_cleanly(player=None):
                 pass
         if mon.waitForAbort(0.2):
             break
-    xbmc.sleep(200)
+    xbmc.sleep(350)
+    try:
+        xbmc.PlayList(xbmc.PLAYLIST_VIDEO).clear()
+    except Exception:
+        pass
+    return stopped_cleanly
 
 
 def _abort_autoplay_playback(player=None, p_dialog=None, play_dispatch_ts=0.0):
@@ -12711,10 +12771,6 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
     player = xbmc.Player()
     play_dispatch_ts = time.time()
     if not _resolve_plugin_handle(handle, fast_li):
-        try:
-            if p_dialog: p_dialog.close()
-        except Exception: pass
-        xbmc.sleep(150)
         _play_via_playlist(player, fast_url, fast_li)
 
     search_params = (is_series, target_title, target_year, p_season, p_episode, all_names, alt_terms, p_tmdb, p_imdb)
@@ -12815,7 +12871,9 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
 
         _record_session_failed_link(active_link, media_key=media_key, meta=meta)
         # 1. Limpieza rigurosa previa al siguiente intento (garantiza 0 colisiones en CVideoPlayer/XAudio/MediaCodec)
-        _stop_player_cleanly(player)
+        if not _stop_player_cleanly(player):
+            xbmc.log("Multi Bridge Fast Autoplay Watchdog: CVideoPlayer sigue cerrando tras espera de seguridad -> abortando reintento para evitar crash", xbmc.LOGWARNING)
+            break
 
         current_attempt += 1
         if current_attempt > max_watchdog_attempts:
@@ -12940,10 +12998,6 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
         if p_dialog and p_dialog.iscanceled():
             _abort_autoplay_playback(player, p_dialog, play_dispatch_ts=play_dispatch_ts)
             return False
-        try:
-            if p_dialog: p_dialog.close()
-        except Exception: pass
-        xbmc.sleep(150)
         play_dispatch_ts = time.time()
         _play_via_playlist(player, next_resolved_url, next_resolved_li)
 
