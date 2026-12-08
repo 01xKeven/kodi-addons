@@ -11704,17 +11704,46 @@ _BG_COLLECTOR_TOKEN = 0
 _BG_COLLECTOR_LOCK = threading.Lock()
 _BG_COLLECTOR_RUNNING = False
 
-def _fast_autoplay_background_collector(engine, meta, matched_item_holder, playing_link, enabled_players, started_indices, results_dict, results_lock, all_found_links, search_params, initial_links, collector_token=0):
+def _find_link_index_in_list(links_list, target_link):
+    if not links_list or not target_link:
+        return 0
+    t_uid = _get_link_unique_id(target_link)
+    t_url = _safe_str(getattr(target_link, 'url', '') or '')
+    for idx, item in enumerate(links_list):
+        if item is target_link:
+            return idx
+        if t_uid and _get_link_unique_id(item) == t_uid:
+            return idx
+        if t_url and _safe_str(getattr(item, 'url', '') or '') == t_url:
+            return idx
+    return 0
+
+
+def _merge_dedup_links(*link_lists):
+    out = []
+    seen = set()
+    for lst in link_lists:
+        for l in (lst or ()):
+            if not l:
+                continue
+            u = _safe_str(getattr(l, 'url', '') or '') or str(id(l))
+            if u not in seen:
+                seen.add(u)
+                out.append(l)
+    return out
+
+
+def _fast_autoplay_background_collector(engine, meta, matched_item_holder, playing_link, enabled_players, started_indices, results_dict, results_lock, all_found_links, search_params, initial_links, collector_token=0, played_links=None):
     global _BG_COLLECTOR_RUNNING
     with _BG_COLLECTOR_LOCK:
         _BG_COLLECTOR_RUNNING = True
     try:
-        _fast_autoplay_background_collector_impl(engine, meta, matched_item_holder, playing_link, enabled_players, started_indices, results_dict, results_lock, all_found_links, search_params, initial_links, collector_token)
+        _fast_autoplay_background_collector_impl(engine, meta, matched_item_holder, playing_link, enabled_players, started_indices, results_dict, results_lock, all_found_links, search_params, initial_links, collector_token, played_links=played_links)
     finally:
         with _BG_COLLECTOR_LOCK:
             _BG_COLLECTOR_RUNNING = False
 
-def _fast_autoplay_background_collector_impl(engine, meta, matched_item_holder, playing_link, enabled_players, started_indices, results_dict, results_lock, all_found_links, search_params, initial_links, collector_token=0):
+def _fast_autoplay_background_collector_impl(engine, meta, matched_item_holder, playing_link, enabled_players, started_indices, results_dict, results_lock, all_found_links, search_params, initial_links, collector_token=0, played_links=None):
     """Continúa la búsqueda de TODOS los canales restantes en segundo plano
     y verifica todos los enlaces de forma suave (bajo consumo CPU), actualizando la
     caché de sesión para que al pausar (¿Cambiar enlace?) o detener el vídeo estén todos disponibles."""
@@ -11826,47 +11855,79 @@ def _fast_autoplay_background_collector_impl(engine, meta, matched_item_holder, 
     except Exception:
         pass
 
-    p_url = _safe_str(getattr(playing_link, 'url', '') or '')
+    with results_lock:
+        played_snapshot = list(played_links) if played_links is not None else []
+    ram_cur = _get_ram_search_cache(
+        target_tmdb=meta.get('tmdb'),
+        target_season=meta.get('season'),
+        target_episode=meta.get('episode')
+    )
+    ram_cur_links = list((ram_cur or {}).get('links') or [])
+    known_functional = _merge_dedup_links([playing_link], played_snapshot, ram_cur_links)
+    known_func_urls = {_safe_str(getattr(l, 'url', '') or '') for l in known_functional if getattr(l, 'url', None)}
+    for kf in known_functional:
+        try:
+            if not _is_torrent_link(kf) and not _is_web_captcha_server(_get_link_server_name(kf), kf):
+                setattr(kf, '_bridge_verified', True)
+        except Exception:
+            pass
+
+    all_candidates = _filter_and_sort_links(_merge_dedup_links(known_functional, sorted_links))
     verified_links = []
     pending_unverified = []
 
     if auto_verify and xbmc.Player().isPlayingVideo():
-        # Vídeo en reproducción activa: NO meter enlaces directos sin verificar en 'links'.
-        # Torrents y captchas (si no están ocultos) se envían directamente sin verificarse ni contar al límite;
-        # solo los directos normales entran en 'unverified_links' para Fase 1.
-        xbmc.log("Multi Bridge Fast Autoplay: vídeo en reproducción activa, delegando directos a Fase 1 (torrents y captchas pasan directo)." , xbmc.LOGINFO)
-        for l in sorted_links:
+        # Vídeo en reproducción activa: conservar todos los enlaces funcionales/reproducidos del autoplay
+        # ordenados por jerarquía del usuario, y delegar directos aún sin verificar a Fase 1.
+        xbmc.log("Multi Bridge Fast Autoplay: vídeo en reproducción activa, conservando funcionales del autoplay y delegando pendientes a Fase 1.", xbmc.LOGINFO)
+        for l in all_candidates:
             l_url = _safe_str(getattr(l, 'url', '') or '')
-            if (l_url and p_url and l_url == p_url) or l == playing_link:
-                continue
             if _is_torrent_link(l):
                 verified_links.append(l)
             elif _is_web_captcha_server(_get_link_server_name(l), l):
                 if not hide_captcha:
                     verified_links.append(l)
-            elif getattr(l, '_bridge_verified', False):
+            elif getattr(l, '_bridge_verified', False) or (l_url and l_url in known_func_urls):
+                try: setattr(l, '_bridge_verified', True)
+                except Exception: pass
                 verified_links.append(l)
             else:
                 pending_unverified.append(l)
     elif auto_verify:
-        xbmc.log("Multi Bridge Fast Autoplay: verificando %d enlaces en segundo plano suavemente..." % len(sorted_links), xbmc.LOGINFO)
+        xbmc.log("Multi Bridge Fast Autoplay: verificando %d enlaces en segundo plano suavemente..." % len(all_candidates), xbmc.LOGINFO)
         with silenced_dialogs():
             try:
-                v_res = _verify_links_headless(sorted_links, engine=engine, p_dialog=None)
-                verified_links = v_res if v_res else []
+                v_res = _verify_links_headless(all_candidates, engine=engine, p_dialog=None)
+                verified_links = _merge_dedup_links(known_functional, v_res or [])
             except Exception as _ve:
                 xbmc.log("Multi Bridge Fast Autoplay: error verificando en segundo plano: %s" % _ve, xbmc.LOGWARNING)
-                verified_links = [l for l in sorted_links if _is_torrent_link(l) or getattr(l, '_bridge_verified', False)]
+                verified_links = [l for l in all_candidates if _is_torrent_link(l) or getattr(l, '_bridge_verified', False) or (_safe_str(getattr(l, 'url', '') or '') in known_func_urls)]
     else:
-        verified_links = sorted_links
+        verified_links = all_candidates
 
-    # Enlace en reproducción siempre en índice 0
-    final_links = [playing_link]
-    for l in verified_links:
-        l_url = _safe_str(getattr(l, 'url', '') or '')
-        if (l_url and p_url and l_url == p_url) or l == playing_link:
-            continue
-        final_links.append(l)
+    # Ordenar estrictamente según la jerarquía y ajustes del usuario
+    final_links = _filter_and_sort_links(_merge_dedup_links(verified_links))
+    if not final_links:
+        final_links = _filter_and_sort_links(known_functional)
+
+    # Actualizar índice activo en la lista ordenada según el enlace realmente en reproducción
+    try:
+        active_uid_prop = xbmcgui.Window(10000).getProperty('BridgeMulti.ActiveLinkUid') or ''
+        active_idx = -1
+        if active_uid_prop:
+            for _fi, _fl in enumerate(final_links):
+                if _get_link_unique_id(_fl) == active_uid_prop:
+                    active_idx = _fi
+                    break
+        if active_idx < 0:
+            active_target = played_snapshot[-1] if played_snapshot else playing_link
+            active_idx = _find_link_index_in_list(final_links, active_target)
+        if active_idx >= 0 and active_idx < len(final_links):
+            global _current_playing_link_index
+            _current_playing_link_index = active_idx
+            xbmcgui.Window(10000).setProperty('BridgeMulti.CurrentPlayingIndex', str(active_idx))
+    except Exception:
+        pass
 
     if collector_token != _BG_COLLECTOR_TOKEN:
         xbmc.log('Multi Bridge Fast Autoplay BgCollector: sesion superada por otra busqueda, omitiendo guardado de cache.', xbmc.LOGINFO)
@@ -11996,6 +12057,7 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                     cached_links = [l for l in r_cache['links'] if l is not None and getattr(l, 'url', None)]
                     if not cached_item:
                         cached_item = r_cache.get('matched_item')
+                    cached_played_links = []
                     if cached_links:
                         xbmc.log("Multi Bridge Fast Autoplay: reutilizando %d enlaces desde caché RAM" % len(cached_links), xbmc.LOGINFO)
             if not cached_links and os.path.exists(SEARCH_CACHE_FILE):
@@ -12012,6 +12074,7 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                             cached_links = [l for l in cached_links if l is not None and getattr(l, 'url', None)]
                             if not cached_item and _c_data.get('item'):
                                 cached_item = _deserialize_item(_c_data.get('item'), c_eng)
+                            cached_played_links = []
                             if cached_links:
                                 xbmc.log("Multi Bridge Fast Autoplay: reutilizando %d enlaces desde caché de disco" % len(cached_links), xbmc.LOGINFO)
         except Exception as _ce:
@@ -12056,6 +12119,7 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
             if _try_play_cached_captcha_stream(_cached_cap_only, meta, handle, seek_to_time=_global_seek_time, matched_item=cached_item, engine=engine, all_links=cached_links):
                 return True
 
+    cached_played_links = []
     if cached_links:
         sorted_cached = _filter_and_sort_links(cached_links)
         normal_cached = [
@@ -12254,6 +12318,9 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                     except Exception: pass
 
                 cached_play_attempts += 1
+                try: setattr(cand, '_bridge_verified', True)
+                except Exception: pass
+                cached_played_links.append(cand)
                 xbmc.log("Multi Bridge Fast Autoplay: ¡Iniciando reproducción instantánea desde CACHÉ con %s! (intento %d/%d)" % (
                     srv_name, cached_play_attempts, max_cached_play_attempts), xbmc.LOGINFO)
                 play_dispatch_ts = time.time()
@@ -12295,7 +12362,8 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                     xbmc.log("Multi Bridge Fast Autoplay: ¡Reproducción desde caché confirmada [%s]!" % srv_name, xbmc.LOGINFO)
                     try: setattr(cand, '_bridge_verified', True)
                     except Exception: pass
-                    final_cached = [cand] + [l for l in cached_links if getattr(l, 'url', None) != getattr(cand, 'url', None)]
+                    final_cached = _filter_and_sort_links(_merge_dedup_links(cached_played_links, cached_links))
+                    active_c_idx = _find_link_index_in_list(final_cached, cand)
                     _prev_unverified = []
                     try:
                         _rc = _get_ram_search_cache(target_tmdb=p_tmdb, target_season=p_season, target_episode=p_episode)
@@ -12327,8 +12395,8 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                         xbmc.executebuiltin('Dialog.Close(busydialog,true)')
                         xbmc.executebuiltin('Dialog.Close(progressdialog,true)')
                     except Exception: pass
-                    _save_active_link_identity(cand, media_key=media_key, fallback_idx=0)
-                    start_playback_monitor(media_key, title_str=meta.get('title', ''), seek_to_time=seek_to_time, current_link_index=0, meta=meta)
+                    _save_active_link_identity(cand, media_key=media_key, fallback_idx=active_c_idx)
+                    start_playback_monitor(media_key, title_str=meta.get('title', ''), seek_to_time=seek_to_time, current_link_index=active_c_idx, meta=meta)
                     wait_for_playback_monitor()
                     return True
 
@@ -12780,27 +12848,34 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
 
     try: setattr(fast_link, '_bridge_verified', True)
     except Exception: pass
-    # Guardar cache inicial de sesion con fast_link verificado + torrents/captchas directos,
-    # y dejar únicamente los enlaces directos normales sin verificar en unverified_links (Opción 3)
+    autoplay_played_links = _merge_dedup_links(cached_played_links, [fast_link])
+    # Guardar cache inicial de sesion con todos los enlaces funcionales/reproducidos del autoplay
+    # ordenados estrictamente según jerarquía del usuario, y directos pendientes en unverified_links (Fase 1)
     with results_lock:
         init_batch = list(all_found_links)
     _hide_cap_init = (_bridge_addon.getSetting('hide_captcha_links') == 'true')
     _auto_v_init = (_bridge_addon.getSetting('auto_verify_links') == 'true')
-    ready_initial = [fast_link]
+    ready_initial = list(autoplay_played_links)
     pending_initial = []
+    ready_urls_init = {_safe_str(getattr(l, 'url', '') or '') for l in ready_initial if getattr(l, 'url', None)}
     for _il in init_batch:
-        if getattr(_il, 'url', None) == getattr(fast_link, 'url', None):
+        _il_u = _safe_str(getattr(_il, 'url', '') or '')
+        if _il_u and _il_u in ready_urls_init:
             continue
         if _is_torrent_link(_il):
             ready_initial.append(_il)
+            if _il_u: ready_urls_init.add(_il_u)
         elif _is_web_captcha_server(_get_link_server_name(_il), _il):
             if not _hide_cap_init:
                 ready_initial.append(_il)
+                if _il_u: ready_urls_init.add(_il_u)
         elif not _auto_v_init or getattr(_il, '_bridge_verified', False):
             ready_initial.append(_il)
+            if _il_u: ready_urls_init.add(_il_u)
         else:
             pending_initial.append(_il)
-    ready_initial = _filter_and_sort_links(ready_initial)
+    ready_initial = _filter_and_sort_links(_merge_dedup_links(ready_initial))
+    pending_initial = _filter_and_sort_links(_merge_dedup_links(pending_initial))
     initial_links = list(ready_initial) + list(pending_initial)
     meta['verified_only'] = _auto_v_init
     _store_ram_search_cache(ready_initial, matched_item_holder[0], meta, engine, unverified_links=pending_initial)
@@ -12849,7 +12924,7 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
         _BG_COLLECTOR_RUNNING = True
     th_bg = threading.Thread(
         target=_fast_autoplay_background_collector,
-        args=(engine, meta, matched_item_holder, fast_link, enabled_players, started_indices, results_dict, results_lock, all_found_links, search_params, initial_links, my_collector_token),
+        args=(engine, meta, matched_item_holder, fast_link, enabled_players, started_indices, results_dict, results_lock, all_found_links, search_params, initial_links, my_collector_token, autoplay_played_links),
         daemon=True
     )
     th_bg.name = "FastAutoplayBgCollector"
@@ -12907,15 +12982,38 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                 xbmc.executebuiltin('Dialog.Close(progressdialog,true)')
             except Exception: pass
             # Iniciar monitor de reproducción SOLO tras confirmar progreso real (evita colisiones en arranque/cierre)
-            _fast_idx = 0
+            with results_lock:
+                _all_now_batch = list(all_found_links)
+                _played_now = list(autoplay_played_links)
+            _ready_extra = [
+                _il for _il in _all_now_batch
+                if _is_torrent_link(_il)
+                or (not _hide_cap_init and _is_web_captcha_server(_get_link_server_name(_il), _il))
+                or (not _auto_v_init or getattr(_il, '_bridge_verified', False))
+            ]
+            ready_initial = _filter_and_sort_links(_merge_dedup_links(ready_initial, _played_now, _ready_extra))
+            _ready_u_set = {_safe_str(getattr(l, 'url', '') or '') for l in ready_initial if getattr(l, 'url', None)}
+            pending_now = _filter_and_sort_links([
+                l for l in _merge_dedup_links(pending_initial, _all_now_batch)
+                if (_safe_str(getattr(l, 'url', '') or '') not in _ready_u_set)
+                and not _is_torrent_link(l)
+                and not _is_web_captcha_server(_get_link_server_name(l), l)
+                and not getattr(l, '_bridge_verified', False)
+            ])
             try:
-                _fast_sig = _get_link_unique_id(active_link)
-                for _fi, _fl in enumerate(ready_initial or []):
-                    if _get_link_unique_id(_fl) == _fast_sig:
-                        _fast_idx = _fi
-                        break
+                _store_ram_search_cache(ready_initial, matched_item_holder[0], meta, engine, unverified_links=pending_now)
+                _save_search_cache_atomic({
+                    'item': _serialize_item(matched_item_holder[0]),
+                    'links': [_serialize_item(l) for l in ready_initial],
+                    'unverified_links': [_serialize_item(l) for l in pending_now],
+                    'meta': meta,
+                    'engine': engine,
+                    'is_preloaded_session': bool(pending_now),
+                    'cache_ver': 2
+                })
             except Exception:
-                _fast_idx = 0
+                pass
+            _fast_idx = _find_link_index_in_list(ready_initial, active_link)
             _save_active_link_identity(active_link, media_key=media_key, fallback_idx=_fast_idx)
             start_playback_monitor(media_key, title_str=meta.get('title', ''), seek_to_time=seek_to_time, current_link_index=_fast_idx, meta=meta)
             wait_for_playback_monitor()
@@ -13031,15 +13129,21 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                 if vt: vt.setResumePoint(float(seek_to_time))
             except Exception: pass
 
-        # Actualizar caché de sesión colocando el nuevo enlace en el índice 0
+        # Actualizar caché de sesión conservando todos los enlaces funcionales/reproducidos
+        # del autoplay ordenados por jerarquía del usuario (sin perder intentos previos)
         try:
             try: setattr(active_link, '_bridge_verified', True)
             except Exception: pass
-            _rem_unverified = [l for l in pending_initial if getattr(l, 'url', None) != getattr(active_link, 'url', None)]
-            _store_ram_search_cache([active_link], matched_item_holder[0], meta, engine, unverified_links=_rem_unverified)
+            with results_lock:
+                autoplay_played_links.append(active_link)
+                _played_snap = list(autoplay_played_links)
+            ready_initial = _filter_and_sort_links(_merge_dedup_links(ready_initial, _played_snap))
+            _ready_u_set = {_safe_str(getattr(l, 'url', '') or '') for l in ready_initial if getattr(l, 'url', None)}
+            _rem_unverified = [l for l in pending_initial if (_safe_str(getattr(l, 'url', '') or '') not in _ready_u_set)]
+            _store_ram_search_cache(ready_initial, matched_item_holder[0], meta, engine, unverified_links=_rem_unverified)
             _save_search_cache_atomic({
                 'item': _serialize_item(matched_item_holder[0]),
-                'links': [_serialize_item(active_link)],
+                'links': [_serialize_item(l) for l in ready_initial],
                 'unverified_links': [_serialize_item(l) for l in _rem_unverified],
                 'meta': meta,
                 'engine': engine,
