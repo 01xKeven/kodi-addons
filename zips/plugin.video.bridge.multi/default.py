@@ -11054,9 +11054,11 @@ def _ensure_playback_headers_on_item(listitem, server_name="", page_url=""):
             if ref:
                 canonical_hdrs['referer'] = ('Referer', ref)
 
-        # 3. verifypeer=false para CDNs con certificados SSL específicos en Android
+        # 3. Opciones de Kodi Curl (verifypeer=false y connection-timeout=8 para evitar cuelgues de socket)
         if 'verifypeer' not in canonical_hdrs:
             canonical_hdrs['verifypeer'] = ('verifypeer', 'false')
+        if 'connection-timeout' not in canonical_hdrs:
+            canonical_hdrs['connection-timeout'] = ('connection-timeout', '8')
 
         # 4. Mimetype e información de contenedor para Android MediaCodec
         is_hls_dash = ('.m3u8' in bu_lower) or ('.mpd' in bu_lower)
@@ -11073,12 +11075,40 @@ def _ensure_playback_headers_on_item(listitem, server_name="", page_url=""):
         safe_path = base_url + '|' + '&'.join(pipe_parts)
         listitem.setPath(safe_path)
 
-        # Si es stream HLS/DASH, inyectar también a inputstream.adaptive
-        if is_hls_dash:
-            raw_hdr_str = '&'.join([f"{k}={v}" for k, v in final_hdrs.items()])
+        # En HLS (.m3u8 sin DRM) de servidores con segmentos TS disfrazados (Vidhide/Filelions/Streamwish/etc.),
+        # inputstream.adaptive suele malinterpretarlos como 'Type: live' y colgar CloseFile() al detener.
+        # Limpiar inputstream para que Kodi use FFmpeg HLS nativo (interrupción limpia e instantánea).
+        _is_disguised_hls = (
+            ('.m3u8' in bu_lower) and ('.mpd' not in bu_lower) and
+            any(x in srv_lower or x in bu_lower for x in (
+                'vidhide', 'callistanise', 'tiktokcdn', 'filelions', 'streamwish',
+                'strwish', 'swish', 'luluvdo', 'earnvids', 'movearnpre', 'ryderjet'
+            ))
+        )
+        _has_drm = False
+        try:
+            _has_drm = bool(listitem.getProperty('inputstream.adaptive.license_type'))
+        except Exception:
+            _has_drm = False
+
+        if _is_disguised_hls and not _has_drm:
             try:
-                listitem.setProperty('inputstream.adaptive.manifest_headers', raw_hdr_str)
-                listitem.setProperty('inputstream.adaptive.stream_headers', raw_hdr_str)
+                listitem.setProperty('inputstream', '')
+                listitem.setProperty('inputstreamaddon', '')
+                listitem.setProperty('inputstream.adaptive.manifest_type', '')
+            except Exception:
+                pass
+        elif is_hls_dash:
+            # Solo cabeceras HTTP reales (excluir opciones Curl de Kodi como verifypeer/connection-timeout)
+            _curl_opts = {'verifypeer', 'connection-timeout', 'seekable', 'nokeepalive', 'redirect-limit'}
+            ia_hdr_str = '&'.join([
+                f"{urllib.parse.quote_plus(k)}={urllib.parse.quote_plus(v)}"
+                for k, v in final_hdrs.items()
+                if k.strip().lower() not in _curl_opts
+            ])
+            try:
+                listitem.setProperty('inputstream.adaptive.manifest_headers', ia_hdr_str)
+                listitem.setProperty('inputstream.adaptive.stream_headers', ia_hdr_str)
             except Exception:
                 pass
         return safe_path
