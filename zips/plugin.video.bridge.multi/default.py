@@ -10871,7 +10871,7 @@ def _autoplay_with_fallback(links, handle, engine, matched_item=None,
             if _prog:
                 try:
                     _prog.set_stream_info(server=server, quality=_qual_show or '1080p', language=lang_lbl or 'Latino', channel='', status='Cargando video...')
-                    _prog.update(100, '[%d/%d] Cargando %s...' % (idx+1, total_att, _label_play))
+                    _prog.update(100, '[%d/%d] Cargando %s...' % (idx+1, total_att, server))
                 except Exception:
                     pass
                 if _prog.iscanceled():
@@ -19804,6 +19804,45 @@ def main():
         matched_item = None
         meta = dict(_init_meta)
 
+        # Pre-check de reanudación ANTES de iniciar cualquier búsqueda cuando Autoplay está activo
+        _global_seek_time = 0
+        _global_resume_prompted = False
+        _pre_mk_global = _get_media_key(_init_meta)
+        _autoplay_init = (_bridge_addon.getSetting('autoplay_enabled') == 'true')
+        if _autoplay_init and _pre_mk_global:
+            _is_s_global = bool(_init_meta.get('season') and _init_meta.get('episode'))
+            _bm_global = get_bookmark(
+                _pre_mk_global,
+                tmdb_id=_init_meta.get('tmdb'),
+                is_series=_is_s_global,
+                season=_init_meta.get('season'),
+                episode=_init_meta.get('episode')
+            )
+            if _bm_global:
+                _rt_global = float(_bm_global.get('resume_time', 0))
+                if _rt_global > 10:
+                    _mins_g = int(_rt_global // 60); _secs_g = int(_rt_global % 60)
+                    _hrs_g = _mins_g // 60; _mins_g = _mins_g % 60
+                    _ts_g = ('%d:%02d:%02d' % (_hrs_g, _mins_g, _secs_g)) if _hrs_g else ('%d:%02d' % (_mins_g, _secs_g))
+                    _ttl_g = _init_meta.get('title') or 'este video'
+                    _ans_g = _ask_resume_dialog(_ttl_g, _ts_g, media_key=_pre_mk_global)
+                    if _ans_g == 'cancel':
+                        _dismiss_plugin_handle(handle, wait_ms=200)
+                        return
+                    elif _ans_g == 'resume':
+                        _global_seek_time = _rt_global
+                        try: xbmcgui.Window(10000).setProperty('BridgeMulti.PendingSeekTime', str(_global_seek_time))
+                        except Exception: pass
+                    elif _ans_g == 'restart':
+                        _global_seek_time = 0
+                        save_bookmark(_pre_mk_global, 0, 0, title=_ttl_g)
+                        try: xbmcgui.Window(10000).setProperty('BridgeMulti.PendingSeekTime', '0_answered')
+                        except Exception: pass
+                    _global_resume_prompted = True
+        if not _global_resume_prompted:
+            try: xbmcgui.Window(10000).clearProperty('BridgeMulti.PendingSeekTime')
+            except Exception: pass
+
         # Reutilizar cache reciente si corresponde EXACTAMENTE al mismo contenido
         # (misma película o mismo episodio de serie con idéntica temporada y número de episodio)
         # Respetar tiempo configurable (por defecto 10 min = 600s, 0 = buscar siempre).
@@ -19895,31 +19934,34 @@ def main():
                     xbmc.log('Multi Bridge: cache reciente → autoplay secuencial con %d enlaces' % len(_cached_links), xbmc.LOGINFO)
                     _c_mk = _get_media_key(_cached_meta, _cached_links[0])
                     _enrich_link_metadata(_cached_links[0], _cached_meta, _cached_item)
-                    _c_seek = 0
-                    _has_direct_c = any(
-                        not _is_torrent_link(l) and not _is_web_captcha_server(_get_link_server_name(l), l)
-                        for l in _cached_links
-                    )
-                    if _has_direct_c:
-                        _is_sc = bool(_cached_meta.get('season') and _cached_meta.get('episode'))
-                        _bm_c = get_bookmark(_c_mk, tmdb_id=_cached_meta.get('tmdb'), is_series=_is_sc,
-                                             season=_cached_meta.get('season'), episode=_cached_meta.get('episode'))
-                        if _bm_c:
-                            _rt_c = float(_bm_c.get('resume_time', 0))
-                            if _rt_c > 10:
-                                _mins_c = int(_rt_c // 60); _secs_c = int(_rt_c % 60)
-                                _hrs_c = _mins_c // 60; _mins_c = _mins_c % 60
-                                _tstr_c = ('%d:%02d:%02d' % (_hrs_c, _mins_c, _secs_c)) if _hrs_c else ('%d:%02d' % (_mins_c, _secs_c))
-                                _ttitle_c = _cached_meta.get('title') or getattr(_cached_item, 'title', '') or 'este video'
-                                _ans_c = _ask_resume_dialog(_ttitle_c, _tstr_c, media_key=_c_mk)
-                                if _ans_c == 'cancel':
-                                    _dismiss_plugin_handle(handle, wait_ms=200)
-                                    return
-                                elif _ans_c == 'resume':
-                                    _c_seek = _rt_c
-                                elif _ans_c == 'restart':
-                                    _c_seek = 0
-                                    save_bookmark(_c_mk, 0, 0, title=_ttitle_c)
+                    _c_seek = _global_seek_time if _global_resume_prompted else 0
+                    if not _global_resume_prompted:
+                        _has_direct_c = any(
+                            not _is_torrent_link(l) and not _is_web_captcha_server(_get_link_server_name(l), l)
+                            for l in _cached_links
+                        )
+                        if _has_direct_c:
+                            _is_sc = bool(_cached_meta.get('season') and _cached_meta.get('episode'))
+                            _bm_c = get_bookmark(_c_mk, tmdb_id=_cached_meta.get('tmdb'), is_series=_is_sc,
+                                                 season=_cached_meta.get('season'), episode=_cached_meta.get('episode'))
+                            if _bm_c:
+                                _rt_c = float(_bm_c.get('resume_time', 0))
+                                if _rt_c > 10:
+                                    _mins_c = int(_rt_c // 60); _secs_c = int(_rt_c % 60)
+                                    _hrs_c = _mins_c // 60; _mins_c = _mins_c % 60
+                                    _tstr_c = ('%d:%02d:%02d' % (_hrs_c, _mins_c, _secs_c)) if _hrs_c else ('%d:%02d' % (_mins_c, _secs_c))
+                                    _ttitle_c = _cached_meta.get('title') or getattr(_cached_item, 'title', '') or 'este video'
+                                    _ans_c = _ask_resume_dialog(_ttitle_c, _tstr_c, media_key=_c_mk)
+                                    if _ans_c == 'cancel':
+                                        _dismiss_plugin_handle(handle, wait_ms=200)
+                                        return
+                                    elif _ans_c == 'resume':
+                                        _c_seek = _rt_c
+                                    elif _ans_c == 'restart':
+                                        _c_seek = 0
+                                        save_bookmark(_c_mk, 0, 0, title=_ttitle_c)
+                                    _global_resume_prompted = True
+                                    _global_seek_time = _c_seek
                     try:
                         _store_ram_search_cache(_cached_links, _cached_item, _cached_meta, _cached_engine)
                     except Exception:
@@ -19936,6 +19978,8 @@ def main():
                         resume_title=_cached_meta.get('title', '')
                     )
                     if _played_c:
+                        try: xbmcgui.Window(10000).clearProperty('BridgeMulti.PendingSeekTime')
+                        except Exception: pass
                         try:
                             wait_for_playback_monitor()
                         finally:
@@ -20090,31 +20134,32 @@ def main():
         if autoplay:
             _enrich_link_metadata(links[0], meta, matched_item)
             media_key = _get_media_key(meta, links[0])
-            seek_to_time = 0
-            _has_direct_links = any(
-                not _is_torrent_link(l) and not _is_web_captcha_server(_get_link_server_name(l), l)
-                for l in links
-            )
-            if _has_direct_links:
-                is_s = bool(meta.get('season') and meta.get('episode'))
-                bm = get_bookmark(media_key, tmdb_id=meta.get('tmdb'), is_series=is_s,
-                                  season=meta.get('season'), episode=meta.get('episode'))
-                if bm:
-                    r_time = float(bm.get('resume_time', 0))
-                    if r_time > 10:
-                        mins = int(r_time // 60); secs = int(r_time % 60)
-                        hrs = mins // 60; mins = mins % 60
-                        time_str = ('%d:%02d:%02d' % (hrs, mins, secs)) if hrs else ('%d:%02d' % (mins, secs))
-                        t_title = meta.get('title') or getattr(matched_item, 'title', '') or 'este video'
-                        ans = _ask_resume_dialog(t_title, time_str, media_key=media_key)
-                        if ans == 'cancel':
-                            _dismiss_plugin_handle(handle, wait_ms=200)
-                            return
-                        elif ans == 'resume':
-                            seek_to_time = r_time
-                        elif ans == 'restart':
-                            seek_to_time = 0
-                            save_bookmark(media_key, 0, 0, title=t_title)
+            seek_to_time = _global_seek_time if _global_resume_prompted else 0
+            if not _global_resume_prompted:
+                _has_direct_links = any(
+                    not _is_torrent_link(l) and not _is_web_captcha_server(_get_link_server_name(l), l)
+                    for l in links
+                )
+                if _has_direct_links:
+                    is_s = bool(meta.get('season') and meta.get('episode'))
+                    bm = get_bookmark(media_key, tmdb_id=meta.get('tmdb'), is_series=is_s,
+                                      season=meta.get('season'), episode=meta.get('episode'))
+                    if bm:
+                        r_time = float(bm.get('resume_time', 0))
+                        if r_time > 10:
+                            mins = int(r_time // 60); secs = int(r_time % 60)
+                            hrs = mins // 60; mins = mins % 60
+                            time_str = ('%d:%02d:%02d' % (hrs, mins, secs)) if hrs else ('%d:%02d' % (mins, secs))
+                            t_title = meta.get('title') or getattr(matched_item, 'title', '') or 'este video'
+                            ans = _ask_resume_dialog(t_title, time_str, media_key=media_key)
+                            if ans == 'cancel':
+                                _dismiss_plugin_handle(handle, wait_ms=200)
+                                return
+                            elif ans == 'resume':
+                                seek_to_time = r_time
+                            elif ans == 'restart':
+                                seek_to_time = 0
+                                save_bookmark(media_key, 0, 0, title=t_title)
 
             xbmc.log('Multi Bridge: autoplay secuencial tras búsqueda normal, %d enlaces disponibles, motor=%s' % (
                 len(links), meta.get('engine', 'alfa')), xbmc.LOGINFO)
@@ -20131,6 +20176,8 @@ def main():
                 resume_media_key=media_key,
                 resume_title=meta.get('title', ''))
             if played:
+                try: xbmcgui.Window(10000).clearProperty('BridgeMulti.PendingSeekTime')
+                except Exception: pass
                 try:
                     wait_for_playback_monitor()
                 finally:
