@@ -8219,7 +8219,7 @@ def _handle_autoplay_toggle_event(dlg_win=None):
                 pass
         if not new_val:
             # Solo notificar al pasar de autoplay a modo normal (petición de usuario)
-            _show_bridge_notification("Multi Bridge", "Modo normal activado · Se aplicará en el próximo arranque", 3500)
+            _show_bridge_notification("Multi Bridge", "Modo normal activado · Se abrirá la lista de enlaces", 3500)
     except Exception as e:
         xbmc.log("Multi Bridge toggle error: %s" % e, xbmc.LOGWARNING)
 
@@ -9078,6 +9078,10 @@ def _run_parallel_search_impl(engine='alfa'):
         if completed >= total_channels or elapsed > timeout_secs:
             break
 
+        if pipeline_verifier and pipeline_verifier.verify_max_functional > 0 and pipeline_verifier.direct_done.is_set():
+            xbmc.log("Multi Bridge: límite de enlaces directos funcionales alcanzado (%d), finalizando búsqueda de canales." % pipeline_verifier.verify_max_functional, xbmc.LOGINFO)
+            break
+
         if p_dialog.iscanceled():
             xbmc.log("Multi Bridge: búsqueda cancelada por el usuario", xbmc.LOGINFO)
             break
@@ -9149,7 +9153,8 @@ def _run_parallel_search_impl(engine='alfa'):
         )
         _LAST_RESULTS_DICT = results_dict
         _LAST_SEARCH_TOKEN = (str(engine), str(target_tmdb or ''), str(p_season or ''), str(p_episode or ''), time.time())
-        _LAST_SEARCH_THREADS = [
+        _limit_reached_early = bool(pipeline_verifier and pipeline_verifier.verify_max_functional > 0 and pipeline_verifier.direct_done.is_set())
+        _LAST_SEARCH_THREADS = [] if _limit_reached_early else [
             ((ch.get('name') or ch.get('channel') or ch.get('id') or 'Canal'), threads[idx], (ch.get('id') or ch.get('channel') if isinstance(ch, dict) else ch))
             for idx, ch in enumerate(enabled_players)
             if idx in started_indices and threads[idx].is_alive()
@@ -10677,16 +10682,8 @@ def _autoplay_with_fallback(links, handle, engine, matched_item=None,
                             monitor_secs=180, max_attempts=999, tmdb_for_list=None,
                             meta=None, seek_to_time=0, resume_media_key='',
                             resume_title=''):
-    """Try non-torrent links in order until one verifiably plays.
-
-    While autoplay runs, list_links is opened in the background (if tmdb_for_list
-    is provided) so the user can choose a different link (e.g. a torrent) after
-    stopping the current playback.
-
-    Torrents are filtered out of the autoplay queue — they only appear in list_links.
-    The Kodi plugin handle is dismissed with setResolvedUrl(False) at the start.
-    Actual playback uses xbmc.Player().play() independently of the handle.
-    """
+    """Reproduce secuencialmente uno por uno los enlaces ya encontrados y ordenados
+    hasta que uno inicie con progreso real confirmado en Kodi."""
     if not meta:
         _cf = _read_search_cache_atomic()
         if _cf and isinstance(_cf, dict):
@@ -10700,6 +10697,7 @@ def _autoplay_with_fallback(links, handle, engine, matched_item=None,
     normal_links = [l for l in links if not _is_torrent_link(l) and not _is_web_captcha_server(_get_link_server_name(l), l)]
     if not normal_links:
         if links and tmdb_for_list:
+            _dismiss_plugin_handle(handle, wait_ms=200)
             _ts = int(time.time())
             _lu = 'plugin://plugin.video.bridge.multi/?view=list_links&tmdb=%s&t=%s' % (str(tmdb_for_list), _ts)
             if meta and meta.get('season') and meta.get('episode'):
@@ -10708,345 +10706,296 @@ def _autoplay_with_fallback(links, handle, engine, matched_item=None,
         _dismiss_plugin_handle(handle, wait_ms=200)
         return False
 
-    # ── Abrir list_links en segundo plano ──────────────────────────────────
-    # Se carga detrás del reproductor; cuando el usuario detiene el video
-    # list_links se abrirá en el momento correcto: cuando el usuario diga "No"
-    # o cuando se agoten todos los enlaces (ver más abajo).
+    xbmcgui.Window(10000).setProperty('bridge.in_autoplay', 'true')
+    try:
+        xbmcgui.Window(10000).setProperty('bridge.autoplay_canceled', '')
+    except Exception:
+        pass
 
     player    = xbmc.Player()
+    mon_w     = xbmc.Monitor()
     total_att = min(len(normal_links), max_attempts)
     _cancelled_by_user = False
-    _monitor_started = False
-    _want_resume = (seek_to_time or 0) > 10
-    # Tiempo por servidor leido del ajuste (antes fijo 12s ignorando ajustes)
     _resolve_timeout = _get_int_setting('autoplay_resolve_timeout', 12)
     if _resolve_timeout < 5: _resolve_timeout = 5
     if _resolve_timeout > 120: _resolve_timeout = 120
     _resolve_steps = int(_resolve_timeout * 10)
-
-    # Mapa de idioma interno → nombre legible para el usuario
-    _LANG_NAMES = {
-        'lat': 'Latino', 'latino': 'Latino',
-        'esp': 'Castellano', 'castellano': 'Castellano', 'es': 'Castellano',
-        'vose': 'VOSE', 'sub': 'VOSE', 'subtitulado': 'VOSE',
-        'eng': 'Inglés', 'en': 'Inglés',
-        'por': 'Portugués', 'pt': 'Portugués',
-    }
+    _wait_to = max(10.0, min(16.0, float(_resolve_timeout)))
 
     _pending_links = list(normal_links[:total_att])
     _deferred_timed_out = []
     _timed_out_servers = set()
     _attempt_num = 0
+    play_dispatch_ts = 0.0
 
-    while _pending_links or _deferred_timed_out:
-        link = None
-        if _pending_links:
-            for _pi, _cand in enumerate(_pending_links):
-                _ckey = (_get_link_server_name(_cand) or _safe_str(getattr(_cand, 'server', '') or '')).strip().lower()
-                if _ckey and _ckey in _timed_out_servers:
-                    continue
-                link = _pending_links.pop(_pi)
+    _t_title = (meta or {}).get('title') or resume_title or getattr(normal_links[0], 'title', '') or 'Multi Bridge'
+    _single_g = _get_single_genre(meta or {}) or ('%s' % ((meta or {}).get('year') or ''))
+    _prog = _AutoplayProgressDialog(
+        target_title=_t_title,
+        poster_url=(meta or {}).get('poster') or (meta or {}).get('thumbnail') or '',
+        fanart_url=(meta or {}).get('fanart') or '',
+        extra_info=_single_g or '',
+        meta=meta
+    )
+    _prog.create('[COLOR gold][B]Multi Bridge[/B][/COLOR]  •  [COLOR white]AUTOPLAY[/COLOR]', 'Iniciando reproducción...')
+    _prog.set_stream_info(server='', quality='', language='', channel='', status='Iniciando enlace 1/%d...' % total_att)
+    _prog.update(15)
+
+    try:
+        while _pending_links or _deferred_timed_out:
+            if mon_w.abortRequested() or (_prog and _prog.iscanceled()) or xbmcgui.Window(10000).getProperty("bridge.autoplay_canceled") == "true":
+                _cancelled_by_user = True
+                _abort_autoplay_playback(player, _prog, play_dispatch_ts=play_dispatch_ts)
+                _prog = None
                 break
+
+            link = None
+            if _pending_links:
+                for _pi, _cand in enumerate(_pending_links):
+                    _ckey = (_get_link_server_name(_cand) or _safe_str(getattr(_cand, 'server', '') or '')).strip().lower()
+                    if _ckey and _ckey in _timed_out_servers:
+                        continue
+                    link = _pending_links.pop(_pi)
+                    break
+                if link is None:
+                    # Todos los restantes en _pending_links pertenecen a servidores que ya hicieron timeout:
+                    # moverlos a diferidos como último recurso si no hay ningún servidor diferente disponible
+                    _deferred_timed_out.extend(_pending_links)
+                    _pending_links.clear()
             if link is None:
-                # Todos los restantes en _pending_links pertenecen a servidores que ya hicieron timeout:
-                # moverlos a diferidos como último recurso si no hay ningún servidor diferente disponible
-                _deferred_timed_out.extend(_pending_links)
-                _pending_links.clear()
-        if link is None:
-            if not _deferred_timed_out:
-                break
-            link = _deferred_timed_out.pop(0)
+                if not _deferred_timed_out:
+                    break
+                link = _deferred_timed_out.pop(0)
 
-        idx = _attempt_num
-        _attempt_num += 1
-        _server_key = (_get_link_server_name(link) or _safe_str(getattr(link, 'server', '') or '')).strip().lower()
-        server   = (_get_link_server_name(link) or _safe_str(getattr(link, 'server', '') or '')).capitalize() or 'Servidor'
-        lang_raw = _safe_str(getattr(link, 'language', '') or '').strip()
-        ch       = _safe_str(getattr(link, 'channel', '') or getattr(link, 'channel_name', '') or '')
-        lang_lbl = _format_language(link)
-        lang_colored = _format_language_display(lang_raw, colored=True)
-        cand_qual = _format_quality(link)
-        qual_part = ('  •  [COLOR gold]%s[/COLOR]' % cand_qual) if (cand_qual and cand_qual != 'N/A') else ''
-        _label = '[B][COLOR gold]%s[/COLOR][/B]  •  %s%s' % (server, lang_colored, qual_part)
+            idx = _attempt_num
+            _attempt_num += 1
+            _server_key = (_get_link_server_name(link) or _safe_str(getattr(link, 'server', '') or '')).strip().lower()
+            server   = (_get_link_server_name(link) or _safe_str(getattr(link, 'server', '') or '')).capitalize() or 'Servidor'
+            lang_raw = _safe_str(getattr(link, 'language', '') or '').strip()
+            ch       = _safe_str(getattr(link, 'channel', '') or getattr(link, 'channel_name', '') or '')
+            lang_lbl = _format_language(link)
+            lang_colored = _format_language_display(lang_raw, colored=True)
+            cand_qual = _format_quality(link)
+            qual_part = ('  •  [COLOR gold]%s[/COLOR]' % cand_qual) if (cand_qual and cand_qual != 'N/A') else ''
+            _label = '[B][COLOR gold]%s[/COLOR][/B]  •  %s%s' % (server, lang_colored, qual_part)
 
-        xbmc.log('Multi Bridge autoplay [%d/%d] → %s %s (%s)' % (
-            idx+1, total_att, server, lang_raw, ch), xbmc.LOGINFO)
+            _rk_fail = resume_media_key or _get_media_key(meta, link)
 
-        # ── Step 1: Resolve ────────────────────────────────────────────────
-        _t_title = meta.get('title') or resume_title or getattr(link, 'title', '') or 'Multi Bridge'
-        _single_g = _get_single_genre(meta) or ('%s' % (meta.get('year') or ''))
-        _extra_tag = _single_g or ('%d/%d' % (idx+1, total_att))
-        _prog = _AutoplayProgressDialog(
-            target_title=_t_title,
-            poster_url=meta.get('poster') or meta.get('thumbnail') or '',
-            fanart_url=meta.get('fanart') or '',
-            extra_info=_extra_tag,
-            meta=meta
-        )
-        _prog.create('[COLOR gold][B]Multi Bridge[/B][/COLOR]  •  [COLOR white]AUTOPLAY[/COLOR]', 'Buscando enlace funcional...')
-        _prog.set_stream_info(server='', quality='', language='', channel='', status='Buscando enlace funcional...')
-        _prog.update(10)
+            xbmc.log('Multi Bridge autoplay [%d/%d] → %s %s (%s)' % (
+                idx+1, total_att, server, lang_raw, ch), xbmc.LOGINFO)
 
-        _res_done  = [None]
-        _res_li    = [None]
-        def _do_resolve(lnk=link):
-            ok, li = _resolve_link_to_listitem(lnk, engine, matched_item)
-            _res_done[0] = ok
-            _res_li[0]   = li
+            # ── Step 1: Resolve ────────────────────────────────────────────────
+            if _prog:
+                try:
+                    _prog.set_stream_info(server='', quality='', language='', channel='', status='Probando enlace %d/%d...' % (idx+1, total_att))
+                    _prog.update(min(20 + int((idx * 40.0) / max(1, total_att)), 60), 'Probando enlace %d/%d...' % (idx+1, total_att))
+                except Exception:
+                    pass
 
-        _rt = threading.Thread(target=_do_resolve, daemon=True)
-        _rt_start = time.time()
-        _rt.start()
-
-        cancelled = False
-        for _s in range(_resolve_steps):
-            if _prog.iscanceled():
-                cancelled = True
-                break
-            if _res_done[0] is not None:
-                break
-            xbmc.sleep(100)
-            _pct = min(10 + int(_s * 85.0 / _resolve_steps), 95)
-            _prog.update(_pct, 'Iniciando reproducción...')
-
-        _loop_timed_out = (_res_done[0] is None)
-        _rt.join(timeout=1)
-
-        if cancelled:
-            try: _prog.close()
-            except: pass
-            xbmc.log('Multi Bridge autoplay: usuario canceló resolución', xbmc.LOGINFO)
-            _cancelled_by_user = True
-            break
-
-        if not _res_done[0] or _res_li[0] is None:
-            try: _prog.close()
-            except: pass
-            _res_elapsed = time.time() - _rt_start
-            if (_loop_timed_out or _res_done[0] is None or _res_elapsed >= max(5.0, _resolve_timeout * 0.65)) and _server_key:
-                _timed_out_servers.add(_server_key)
-                xbmc.log('Multi Bridge autoplay [%d/%d] %s agotó timeout (%.1fs) -> siguiente intento usará otro servidor' % (
-                    idx+1, total_att, server, _res_elapsed), xbmc.LOGINFO)
-            else:
-                xbmc.log('Multi Bridge autoplay [%d/%d] %s no resolvió, siguiente...' % (
-                    idx+1, total_att, server), xbmc.LOGINFO)
-            continue
-
-        # Extract media URL
-        _media_url = ''
-        try:    _media_url = _res_li[0].getPath()
-        except: pass
-        is_ok, real_res = _check_stream_url_playable(_media_url, server_name=server, timeout=3.0)
-        if not _media_url or not is_ok:
-            try: _prog.close()
-            except: pass
-            xbmc.log('Multi Bridge autoplay [%d/%d] %s URL vacía o stream no funcional, siguiente...' % (
-                idx+1, total_att, server), xbmc.LOGINFO)
-            continue
-
-        if real_res and not _is_cam_quality(link):
-            link.real_quality = real_res
-            link.quality = real_res
-            try: _res_li[0].setProperty('quality', str(real_res))
-            except: pass
-
-        _qual_show = _format_quality(link)
-        _qual_colored = ('  •  [COLOR springgreen]%s[/COLOR]' % _qual_show) if (_qual_show and _qual_show != 'N/A') else ''
-        _label_play = '[B][COLOR gold]%s[/COLOR][/B]  •  %s%s' % (server, lang_colored, _qual_colored)
-
-        # ── Step 2: Start playback (solo mostrar servidor cuando ya pasó verificación) ─
-        _prog.set_stream_info(server=server, quality=_qual_show or '1080p', language=lang_raw or 'Latino', channel='', status='Iniciando reproducción...')
-        _prog.update(90, '[%d/%d] Iniciando %s...' % (idx+1, total_att, _label_play))
-        try:
-            _prog.close()
-        except: pass
-        try:
-            sync_tmdbhelper_playerstring(meta)
-            if _res_li[0] is not None:
-                _media_url = _ensure_playback_headers_on_item(_res_li[0], server_name=server, page_url=getattr(link, 'url', '') or '') or _res_li[0].getPath() or _media_url
-                set_listitem_info(_res_li[0], meta=meta)
-                if seek_to_time > 10:
-                    _res_li[0].setProperty('StartOffset', str(seek_to_time))
-                    _res_li[0].setProperty('ResumeTime', str(seek_to_time))
+            _res_done  = [None]
+            _res_li    = [None]
+            def _do_resolve(lnk=link):
+                with silenced_dialogs():
                     try:
-                        _vt = _res_li[0].getVideoInfoTag()
-                        if _vt: _vt.setResumePoint(float(seek_to_time))
-                    except Exception: pass
-            if not _resolve_plugin_handle(handle, _res_li[0]):
-                try: xbmc.executebuiltin('Dialog.Close(okdialog,true)')
-                except Exception: pass
-                player.play(_media_url, _res_li[0])
-        except Exception as _pe:
-            xbmc.log('Multi Bridge autoplay Player.play error: ' + str(_pe), xbmc.LOGINFO)
-            continue
+                        ok, li = _resolve_link_to_listitem(lnk, engine, matched_item)
+                        _res_done[0] = ok
+                        _res_li[0]   = li
+                    except Exception:
+                        _res_done[0] = False
+                        _res_li[0]   = None
 
-        # ── Step 3: Monitor 3 min reales de reloj ────────────────────────────
-        mon_w = xbmc.Monitor()
-        started = _wait_for_playback_progress(
-            player=player,
-            mon=mon_w,
-            timeout=15.0,
-            seek_to_time=0.0,
-            server_name=server
-        )
-        user_stopped_early = mon_w.abortRequested()
+            _rt = threading.Thread(target=_do_resolve, daemon=True)
+            _rt_start = time.time()
+            _rt.start()
 
-        if user_stopped_early:
-            _cancelled_by_user = True
-            break
-
-        if not started:
-            xbmc.log('Multi Bridge autoplay [%d/%d] %s nunca arrancó / timeout de carga (15s)' % (
-                idx+1, total_att, server), xbmc.LOGINFO)
-            if _server_key:
-                _timed_out_servers.add(_server_key)
-            if not _stop_player_cleanly(player):
-                xbmc.log("Multi Bridge autoplay: CVideoPlayer sigue cerrando -> abortando reintento para evitar crash", xbmc.LOGWARNING)
-                break
-
-            _restore_dialog_noblock()
-            continue
-
-        xbmc.log('Multi Bridge autoplay [%d/%d] %s arrancó, monitoreando reproducción...' % (
-            idx+1, total_att, server), xbmc.LOGINFO)
-
-
-
-        # Arrancar el monitor de bookmarks + reanudar AL INICIO de cada
-        # reproduccion (no al final): asi el salto a reanudar ocurre a los
-        # segundos y los bookmarks se guardan desde el principio.
-        # Cada intento usa el punto guardado MAS RECIENTE (releido aqui):
-        # el 1.º el que elegiste en el dialogo, los siguientes el que se
-        # guardo mientras veias el anterior. (El monitor anterior termina
-        # solo al detenerse su video.)
-        try:
-            _rk = resume_media_key or _get_media_key(meta, matched_item)
-            _rt = resume_title or str((meta or {}).get('title') or (meta or {}).get('showname') or '')
-            if _monitor_started and _want_resume:
-                _sk = 0
-                try:
-                    _is_s2 = bool((meta or {}).get('season') and (meta or {}).get('episode'))
-                    _bm2 = get_bookmark(_rk, tmdb_id=(meta or {}).get('tmdb'), is_series=_is_s2,
-                                        season=(meta or {}).get('season'), episode=(meta or {}).get('episode'))
-                    if _bm2 and float(_bm2.get('resume_time', 0)) > 10:
-                        _sk = float(_bm2.get('resume_time', 0))
-                except: pass
-            elif not _monitor_started:
-                _sk = seek_to_time
-            else:
-                _sk = 0
-            _save_active_link_identity(link, media_key=_rk, fallback_idx=idx)
-            start_playback_monitor(_rk, title_str=_rt, seek_to_time=_sk, current_link_index=idx, meta=meta)
-            _mon_tok_before = _get_global_monitor_token()
-        except Exception as _se:
-            xbmc.log('Multi Bridge autoplay monitor inicio error: %s' % _se, xbmc.LOGINFO)
-            _mon_tok_before = _get_global_monitor_token()
-        _monitor_started = True
-
-        mon_start       = time.time()
-        user_declined   = False   # usuario dijo "No": parar y volver
-        link_failed     = False   # usuario dijo "Si": continuar con siguiente
-        _ver_enlaces    = False   # boton personalizado: abrir lista de enlaces
-
-        while time.time() - mon_start < monitor_secs:
-            if xbmc.Monitor().abortRequested():
-                user_declined = True
-                break
-
-            if xbmc.Monitor().waitForAbort(1.0):
-                user_declined = True
-                break
-
-            # Si el usuario cambió de enlace en caliente desde el popup de pausa, ceder el control sin detener el nuevo stream
-            if _is_playback_transition_active() or (_mon_tok_before and _get_global_monitor_token() != _mon_tok_before):
-                return True
-
-            if not player.isPlaying():
-                if _is_playback_transition_active() or (_mon_tok_before and _get_global_monitor_token() != _mon_tok_before):
-                    return True
-                elapsed = time.time() - mon_start
-                xbmc.log('Multi Bridge autoplay [%d/%d] %s se detuvo a %.1fs reales' % (
-                    idx+1, total_att, server, elapsed), xbmc.LOGINFO)
-
-                # Asegurar dialogo real SIN cerrojos (nunca puede bloquearse aqui)
-                xbmc.log('Multi Bridge autoplay: restaurando dialogo real sin cerrojos...', xbmc.LOGINFO)
-                _restore_dialog_noblock()
-
-                # Esperar a que la ventana de vídeo de Kodi termine de cerrarse
-                xbmc.sleep(600)
-
-                xbmc.log('Multi Bridge autoplay: reproduccion detenida por usuario, cerrando.', xbmc.LOGINFO)
-                user_declined = True
-                break   # salir del while
-
-        if user_declined:
-            _cancelled_by_user = True
-            try: player.stop()
-            except: pass
-            try: xbmc.PlayList(xbmc.PLAYLIST_VIDEO).clear()
-            except: pass
-            xbmc.log('Multi Bridge autoplay: usuario detuvo → abriendo list_links', xbmc.LOGINFO)
-            break
-
-        if _ver_enlaces:
-            # Abrir list_links para que el usuario elija enlace manualmente
-            if tmdb_for_list:
-                _ts = int(time.time())
-                _lu = ('plugin://plugin.video.bridge.multi/?view=list_links'
-                       '&tmdb=%s&t=%s' % (str(tmdb_for_list), _ts))
-                if meta and meta.get('season') and meta.get('episode'):
-                    _lu += '&season=%s&episode=%s' % (meta['season'], meta['episode'])
-                xbmc.log('Multi Bridge autoplay: ver enlaces → abriendo list_links', xbmc.LOGINFO)
-                xbmc.executebuiltin('Dialog.Close(all,true)')
-                xbmc.sleep(200)
-                _open_links_view(_lu)
-            return False
-
-        if link_failed:
-            try: player.stop()
-            except: pass
-            try: xbmc.PlayList(xbmc.PLAYLIST_VIDEO).clear()
-            except: pass
-            for _ in range(30):
-                try:
-                    if not player.isPlaying():
-                        break
-                except: break
+            cancelled = False
+            for _s in range(_resolve_steps):
+                if mon_w.abortRequested() or (_prog and _prog.iscanceled()):
+                    cancelled = True
+                    break
+                if _res_done[0] is not None:
+                    break
+                _close_busy_dialogs()
                 xbmc.sleep(100)
-            xbmc.sleep(600)
-            continue   # → siguiente enlace
+                if _prog:
+                    _pct = min(25 + int(_s * 60.0 / _resolve_steps), 85)
+                    try:
+                        _prog.update(_pct, 'Probando enlace %d/%d...' % (idx+1, total_att))
+                    except Exception:
+                        pass
 
-        # ── 60 s reales transcurridos con reproducción activa → ÉXITO ────────
-        xbmc.log('Multi Bridge autoplay [%d/%d] %s verificado OK tras 3 min reales' % (
-            idx+1, total_att, server), xbmc.LOGINFO)
-        return True
+            _loop_timed_out = (_res_done[0] is None)
+            _rt.join(timeout=0.3)
 
+            if cancelled:
+                xbmc.log('Multi Bridge autoplay: usuario canceló resolución', xbmc.LOGINFO)
+                _cancelled_by_user = True
+                _abort_autoplay_playback(player, _prog, play_dispatch_ts=play_dispatch_ts)
+                _prog = None
+                break
 
-    # ── Todos los intentos agotados ────────────────────────────────────────
-    try: player.stop()
-    except: pass
-    try: xbmc.PlayList(xbmc.PLAYLIST_VIDEO).clear()
-    except: pass
+            if not _res_done[0] or _res_li[0] is None:
+                _res_elapsed = time.time() - _rt_start
+                if (_loop_timed_out or _res_done[0] is None or _res_elapsed >= max(5.0, _resolve_timeout * 0.65)) and _server_key:
+                    _timed_out_servers.add(_server_key)
+                    xbmc.log('Multi Bridge autoplay [%d/%d] %s agotó timeout (%.1fs) -> siguiente enlace' % (
+                        idx+1, total_att, server, _res_elapsed), xbmc.LOGINFO)
+                else:
+                    xbmc.log('Multi Bridge autoplay [%d/%d] %s no resolvió, siguiente...' % (
+                        idx+1, total_att, server), xbmc.LOGINFO)
+                _record_session_failed_link(link, media_key=_rk_fail, meta=meta)
+                continue
 
-    if not player.isPlaying():
+            # Extract media URL
+            _media_url = ''
+            try:    _media_url = _res_li[0].getPath()
+            except: pass
+            is_ok, real_res = _check_stream_url_playable(_media_url, server_name=server, timeout=3.0)
+            if not _media_url or not is_ok:
+                xbmc.log('Multi Bridge autoplay [%d/%d] %s URL vacía o stream no funcional, siguiente...' % (
+                    idx+1, total_att, server), xbmc.LOGINFO)
+                _record_session_failed_link(link, media_key=_rk_fail, meta=meta)
+                continue
+
+            if real_res and not _is_cam_quality(link):
+                link.real_quality = real_res
+                link.quality = real_res
+                try: _res_li[0].setProperty('quality', str(real_res))
+                except: pass
+
+            _qual_show = _format_quality(link)
+            _qual_colored = ('  •  [COLOR springgreen]%s[/COLOR]' % _qual_show) if (_qual_show and _qual_show != 'N/A') else ''
+            _label_play = '[B][COLOR gold]%s[/COLOR][/B]  •  %s%s' % (server, lang_colored, _qual_colored)
+
+            # ── Step 2: Start playback (dialogo visible hasta confirmar progreso real) ─
+            if _prog:
+                try:
+                    _prog.set_stream_info(server=server, quality=_qual_show or '1080p', language=lang_lbl or 'Latino', channel='', status='Cargando video...')
+                    _prog.update(100, '[%d/%d] Cargando %s...' % (idx+1, total_att, _label_play))
+                except Exception:
+                    pass
+                if _prog.iscanceled():
+                    _cancelled_by_user = True
+                    _abort_autoplay_playback(player, _prog, play_dispatch_ts=play_dispatch_ts)
+                    _prog = None
+                    break
+
+            try:
+                sync_tmdbhelper_playerstring(meta)
+                if _res_li[0] is not None:
+                    _media_url = _ensure_playback_headers_on_item(_res_li[0], server_name=server, page_url=getattr(link, 'url', '') or '') or _res_li[0].getPath() or _media_url
+                    set_listitem_info(_res_li[0], meta=meta)
+                    if seek_to_time > 10:
+                        _res_li[0].setProperty('StartOffset', str(seek_to_time))
+                        _res_li[0].setProperty('ResumeTime', str(seek_to_time))
+                        try:
+                            _vt = _res_li[0].getVideoInfoTag()
+                            if _vt: _vt.setResumePoint(float(seek_to_time))
+                        except Exception: pass
+                play_dispatch_ts = time.time()
+                if not _resolve_plugin_handle(handle, _res_li[0]):
+                    try: xbmc.executebuiltin('Dialog.Close(okdialog,true)')
+                    except Exception: pass
+                    _play_via_playlist(player, _media_url, _res_li[0])
+            except Exception as _pe:
+                xbmc.log('Multi Bridge autoplay Player.play error: ' + str(_pe), xbmc.LOGINFO)
+                _record_session_failed_link(link, media_key=_rk_fail, meta=meta)
+                continue
+
+            # ── Step 3: Verificar arranque real en Kodi antes de cerrar dialogo ─
+            started = _wait_for_playback_progress(
+                player=player,
+                mon=mon_w,
+                timeout=_wait_to,
+                seek_to_time=seek_to_time,
+                server_name=server,
+                cancel_check=(_prog.iscanceled if _prog else None)
+            )
+            user_stopped_early = mon_w.abortRequested()
+
+            if user_stopped_early:
+                _cancelled_by_user = True
+                _abort_autoplay_playback(player, _prog, play_dispatch_ts=play_dispatch_ts)
+                _prog = None
+                break
+
+            if _prog and _prog.iscanceled():
+                xbmc.log('Multi Bridge autoplay: usuario canceló durante carga [%s]' % server, xbmc.LOGINFO)
+                _cancelled_by_user = True
+                _abort_autoplay_playback(player, _prog, play_dispatch_ts=play_dispatch_ts)
+                _prog = None
+                break
+
+            if not started or not player.isPlayingVideo() or _is_kodi_modal_dialog_open():
+                xbmc.log('Multi Bridge autoplay [%d/%d] %s no arrancó (timeout/error) -> probando siguiente enlace...' % (
+                    idx+1, total_att, server), xbmc.LOGINFO)
+                if _prog:
+                    try:
+                        _prog.set_stream_info(server='', quality='', language='', channel='', status='Enlace fallido · Probando siguiente...')
+                        _prog.update(55, 'Enlace fallido · Probando siguiente...')
+                    except Exception:
+                        pass
+                if _server_key:
+                    _timed_out_servers.add(_server_key)
+                _record_session_failed_link(link, media_key=_rk_fail, meta=meta)
+                if not _stop_player_cleanly(player):
+                    xbmc.log("Multi Bridge autoplay: CVideoPlayer sigue cerrando -> abortando reintento para evitar crash", xbmc.LOGWARNING)
+                    break
+                continue
+
+            # ── Reproducción confirmada en Kodi ─────────────────────────────────
+            xbmc.log('Multi Bridge autoplay [%d/%d] %s arrancó correctamente' % (
+                idx+1, total_att, server), xbmc.LOGINFO)
+            if _prog:
+                try: _prog.close()
+                except Exception: pass
+                _prog = None
+            try:
+                xbmc.executebuiltin('Dialog.Close(busydialog,true)')
+                xbmc.executebuiltin('Dialog.Close(busydialognocancel,true)')
+                xbmc.executebuiltin('Dialog.Close(progressdialog,true)')
+            except Exception:
+                pass
+            try: setattr(link, '_bridge_verified', True)
+            except Exception: pass
+
+            _rk = resume_media_key or _get_media_key(meta, link)
+            _rt = resume_title or str((meta or {}).get('title') or (meta or {}).get('showname') or '')
+            _real_idx = _find_link_index_in_list(links, link)
+            _save_active_link_identity(link, media_key=_rk, fallback_idx=_real_idx)
+            start_playback_monitor(_rk, title_str=_rt, seek_to_time=seek_to_time, current_link_index=_real_idx, meta=meta)
+            return True
+    finally:
+        if _prog:
+            try: _prog.close()
+            except Exception: pass
+            _prog = None
+
+    # ── Todos los intentos agotados o cancelado ────────────────────────────
+    try: xbmcgui.Window(10000).clearProperty('bridge.in_autoplay')
+    except Exception: pass
+
+    if not _cancelled_by_user:
+        try: player.stop()
+        except: pass
+        try: xbmc.PlayList(xbmc.PLAYLIST_VIDEO).clear()
+        except: pass
+
+    _dismiss_plugin_handle(handle, wait_ms=200)
+
+    if not _cancelled_by_user and not player.isPlaying():
         if tmdb_for_list:
             _ts = int(time.time())
             _lu = ('plugin://plugin.video.bridge.multi/?view=list_links'
                    '&tmdb=%s&t=%s' % (str(tmdb_for_list), _ts))
             if meta and meta.get('season') and meta.get('episode'):
                 _lu += '&season=%s&episode=%s' % (meta['season'], meta['episode'])
-            if _cancelled_by_user:
-                xbmc.log('Multi Bridge autoplay: cancelado por usuario → abriendo list_links', xbmc.LOGINFO)
-            else:
-                xbmc.log('Multi Bridge autoplay: enlaces agotados → abriendo list_links', xbmc.LOGINFO)
+            xbmc.log('Multi Bridge autoplay: enlaces agotados → abriendo list_links', xbmc.LOGINFO)
             xbmc.executebuiltin('Dialog.Close(all,true)')
             xbmc.sleep(200)
             _open_links_view(_lu)
         else:
-            xbmcgui.Dialog().notification(
-                'Multi Bridge',
-                'Ningún enlace pudo reproducirse (%d intentos)' % total_att,
-                '', 5000)
+            xbmc.log('Multi Bridge autoplay: sin reproducción en lote (%d intentos)' % total_att, xbmc.LOGINFO)
     return False
 
 
@@ -19918,6 +19867,7 @@ def main():
             xbmc.log(f"Multi Bridge: cache reciente error: {_ce}", xbmc.LOGINFO)
             _use_cache = False
 
+        _cache_links_failed_fallback = False
         if _use_cache and _cached_payload:
             # Reutilizar cache reciente — respetar ajuste autoplay
             try:
@@ -19934,19 +19884,71 @@ def main():
                     xbmc.log("Multi Bridge: cache reciente sin enlaces deserializables válidos, descartando", xbmc.LOGINFO)
                     _use_cache = False
                 _cached_item    = _deserialize_item(_c.get('item'), _cached_engine)
-                _cached_meta    = _c.get('meta', {})
-                _cached_tmdb_v  = str(_c.get('meta', {}).get('tmdb') or '')
+                _cached_meta    = dict(_c.get('meta', {}) or {})
+                if _cached_engine and not _cached_meta.get('engine'):
+                    _cached_meta['engine'] = _cached_engine
+                _cached_tmdb_v  = str(_cached_meta.get('tmdb') or '')
                 _autoplay_cache = _bridge_addon.getSetting('autoplay_enabled') == 'true'
 
                 if _autoplay_cache and _cached_links:
-                    xbmc.log('Multi Bridge: cache reciente → autoplay instantáneo con %d enlaces' % len(_cached_links), xbmc.LOGINFO)
-                    if _fast_autoplay_search_and_play(_cached_engine, handle, cached_links=_cached_links, cached_item=_cached_item):
+                    _cached_links = _filter_and_sort_links(_cached_links)
+                    xbmc.log('Multi Bridge: cache reciente → autoplay secuencial con %d enlaces' % len(_cached_links), xbmc.LOGINFO)
+                    _c_mk = _get_media_key(_cached_meta, _cached_links[0])
+                    _enrich_link_metadata(_cached_links[0], _cached_meta, _cached_item)
+                    _c_seek = 0
+                    _has_direct_c = any(
+                        not _is_torrent_link(l) and not _is_web_captcha_server(_get_link_server_name(l), l)
+                        for l in _cached_links
+                    )
+                    if _has_direct_c:
+                        _is_sc = bool(_cached_meta.get('season') and _cached_meta.get('episode'))
+                        _bm_c = get_bookmark(_c_mk, tmdb_id=_cached_meta.get('tmdb'), is_series=_is_sc,
+                                             season=_cached_meta.get('season'), episode=_cached_meta.get('episode'))
+                        if _bm_c:
+                            _rt_c = float(_bm_c.get('resume_time', 0))
+                            if _rt_c > 10:
+                                _mins_c = int(_rt_c // 60); _secs_c = int(_rt_c % 60)
+                                _hrs_c = _mins_c // 60; _mins_c = _mins_c % 60
+                                _tstr_c = ('%d:%02d:%02d' % (_hrs_c, _mins_c, _secs_c)) if _hrs_c else ('%d:%02d' % (_mins_c, _secs_c))
+                                _ttitle_c = _cached_meta.get('title') or getattr(_cached_item, 'title', '') or 'este video'
+                                _ans_c = _ask_resume_dialog(_ttitle_c, _tstr_c, media_key=_c_mk)
+                                if _ans_c == 'cancel':
+                                    _dismiss_plugin_handle(handle, wait_ms=200)
+                                    return
+                                elif _ans_c == 'resume':
+                                    _c_seek = _rt_c
+                                elif _ans_c == 'restart':
+                                    _c_seek = 0
+                                    save_bookmark(_c_mk, 0, 0, title=_ttitle_c)
+                    try:
+                        _store_ram_search_cache(_cached_links, _cached_item, _cached_meta, _cached_engine)
+                    except Exception:
+                        pass
+                    _played_c = _autoplay_with_fallback(
+                        _cached_links, handle,
+                        engine=_cached_engine,
+                        matched_item=_cached_item,
+                        max_attempts=999,
+                        tmdb_for_list=None,
+                        meta=_cached_meta,
+                        seek_to_time=_c_seek,
+                        resume_media_key=_c_mk,
+                        resume_title=_cached_meta.get('title', '')
+                    )
+                    if _played_c:
+                        try:
+                            wait_for_playback_monitor()
+                        finally:
+                            try: xbmcgui.Window(10000).clearProperty('bridge.in_autoplay')
+                            except Exception: pass
                         return
                     if xbmcgui.Window(10000).getProperty("bridge.autoplay_canceled") == "true":
                         xbmcgui.Window(10000).setProperty("bridge.autoplay_canceled", "")
                         xbmc.log("Multi Bridge: autoplay desde caché cancelado por el usuario, saliendo limpiamente.", xbmc.LOGINFO)
                         _dismiss_plugin_handle(handle, wait_ms=200)
                         return
+                    _cache_links_failed_fallback = True
+                    xbmc.log("Multi Bridge: enlaces en caché no arrancaron -> ejecutando búsqueda normal de canales...", xbmc.LOGINFO)
 
                 else:
                     # Autoplay desactivado → abrir lista de enlaces
@@ -19999,32 +20001,11 @@ def main():
                     return
                 eng = _picked
 
-            autoplay = _bridge_addon.getSetting('autoplay_enabled') == 'true'
-            if autoplay:
-                xbmc.log("Multi Bridge: autoplay activo -> iniciando reproduccion instantanea rapida...", xbmc.LOGINFO)
-                if _fast_autoplay_search_and_play(eng, handle):
-                    return
-
-                if xbmcgui.Window(10000).getProperty("bridge.autoplay_canceled") == "true":
-                    xbmcgui.Window(10000).setProperty("bridge.autoplay_canceled", "")
-                    xbmc.log("Multi Bridge: autoplay cancelado por el usuario, saliendo limpiamente sin notificaciones.", xbmc.LOGINFO)
-                    _dismiss_plugin_handle(handle, wait_ms=200)
-                    return
-
-                if _NO_LINKS_SIGNALED:
-                    return
-
-                # Autoplay no encontró ningún enlace reproducible.
-                # El script Python del plugin muere muy rápido después de que el handle se consume,
-                # por lo que Dialog().ok() nunca llega a mostrarse. En su lugar, señalamos al
-                # service.py (que siempre está vivo) mediante una window property para que él
-                # muestre el dialog desde su propio proceso permanente.
-                xbmc.log("Multi Bridge: autoplay sin resultados para este contenido.", xbmc.LOGINFO)
-                _trigger_custom_no_links_dialog(meta=_init_meta, handle_to_dismiss=handle)
-                return
-
-            _cached = None if _force_search else _read_search_cache_atomic()
-            if not _force_search and _cached and isinstance(_cached, dict) and _cached.get('links'):
+            # Flujo unificado sólido: búsqueda normal de canales hasta alcanzar verify_max_functional
+            # y luego, si autoplay está activo, reproducción secuencial uno por uno en orden de jerarquía.
+            _cached = None if (_force_search or _cache_links_failed_fallback) else _read_search_cache_atomic()
+            _ran_fresh_search = False
+            if not _force_search and not _cache_links_failed_fallback and _cached and isinstance(_cached, dict) and _cached.get('links'):
                 _c_meta = _cached.get('meta', {}) or {}
                 if _is_same_media_item(_c_meta, _init_meta):
                     _c_raw_links = [l for l in _cached.get('links', []) if isinstance(l, dict) and l.get('url')]
@@ -20035,11 +20016,25 @@ def main():
                         links = [l for l in links if l is not None and getattr(l, 'url', None)]
                         matched_item = _deserialize_item(_cached.get('item'), _c_eng) if _cached.get('item') else None
                     if not links:
+                        _ran_fresh_search = True
                         links, matched_item = run_parallel_search(engine=eng)
                 else:
+                    _ran_fresh_search = True
                     links, matched_item = run_parallel_search(engine=eng)
             else:
+                _ran_fresh_search = True
                 links, matched_item = run_parallel_search(engine=eng)
+
+            _search_was_canceled = bool(_ran_fresh_search and xbmcgui.Window(10000).getProperty("bridge.search_canceled") == "true")
+            if _search_was_canceled:
+                try: xbmcgui.Window(10000).setProperty("bridge.search_canceled", "")
+                except Exception: pass
+                autoplay_now = (_bridge_addon.getSetting('autoplay_enabled') == 'true')
+                if autoplay_now:
+                    xbmc.log("Multi Bridge: búsqueda cancelada por el usuario con autoplay activo -> saliendo limpiamente.", xbmc.LOGINFO)
+                    _dismiss_plugin_handle(handle, wait_ms=200)
+                    return
+
             verified_flag = (getattr(matched_item, '_pipeline_verified', False) if matched_item else False) or _PIPELINE_VERIFIED_SEARCH
             _auto_verify = _bridge_addon.getSetting('auto_verify_links') == 'true'
             xbmc.log(f"Multi Bridge: auto_verify_links={_auto_verify} engine={eng} links={len(links) if links else 0} pipeline_verified={verified_flag}", xbmc.LOGINFO)
@@ -20051,6 +20046,8 @@ def main():
                     _hc = (_bridge_addon.getSetting('hide_captcha_links') == 'true')
                     links = _filter_and_sort_links([l for l in links if _is_torrent_link(l) or (not _hc and _is_web_captcha_server(_get_link_server_name(l), l))])
                 verified_flag = True
+            elif links:
+                links = _filter_and_sort_links(links)
 
             meta = {
                 'tmdb': tmdb_id or get_param('tmdb'), 'imdb': imdb_id or get_param('imdb'), 'tvdb': tvdb_id or get_param('tvdb'), 'trakt': trakt_id or get_param('trakt'),
@@ -20082,6 +20079,9 @@ def main():
             except: pass
 
         if not links:
+            if _search_was_canceled:
+                _dismiss_plugin_handle(handle, wait_ms=200)
+                return
             _trigger_custom_no_links_dialog(meta=meta, handle_to_dismiss=handle)
             return
 
@@ -20090,29 +20090,36 @@ def main():
         if autoplay:
             _enrich_link_metadata(links[0], meta, matched_item)
             media_key = _get_media_key(meta, links[0])
-            is_s = bool(meta.get('season') and meta.get('episode'))
-            bm = get_bookmark(media_key, tmdb_id=meta.get('tmdb'), is_series=is_s,
-                              season=meta.get('season'), episode=meta.get('episode'))
             seek_to_time = 0
-            if bm:
-                r_time = float(bm.get('resume_time', 0))
-                mins = int(r_time // 60); secs = int(r_time % 60)
-                hrs = mins // 60; mins = mins % 60
-                time_str = ('%d:%02d:%02d' % (hrs, mins, secs)) if hrs else ('%d:%02d' % (mins, secs))
-                t_title = meta.get('title') or getattr(matched_item, 'title', '') or 'este video'
-                ans = _ask_resume_dialog(t_title, time_str, media_key=media_key)
-                if ans == 'cancel':
-                    _dismiss_plugin_handle(handle, wait_ms=200)
-                    return
-                elif ans == 'resume':
-                    seek_to_time = r_time
-                elif ans == 'restart':
-                    seek_to_time = 0
+            _has_direct_links = any(
+                not _is_torrent_link(l) and not _is_web_captcha_server(_get_link_server_name(l), l)
+                for l in links
+            )
+            if _has_direct_links:
+                is_s = bool(meta.get('season') and meta.get('episode'))
+                bm = get_bookmark(media_key, tmdb_id=meta.get('tmdb'), is_series=is_s,
+                                  season=meta.get('season'), episode=meta.get('episode'))
+                if bm:
+                    r_time = float(bm.get('resume_time', 0))
+                    if r_time > 10:
+                        mins = int(r_time // 60); secs = int(r_time % 60)
+                        hrs = mins // 60; mins = mins % 60
+                        time_str = ('%d:%02d:%02d' % (hrs, mins, secs)) if hrs else ('%d:%02d' % (mins, secs))
+                        t_title = meta.get('title') or getattr(matched_item, 'title', '') or 'este video'
+                        ans = _ask_resume_dialog(t_title, time_str, media_key=media_key)
+                        if ans == 'cancel':
+                            _dismiss_plugin_handle(handle, wait_ms=200)
+                            return
+                        elif ans == 'resume':
+                            seek_to_time = r_time
+                        elif ans == 'restart':
+                            seek_to_time = 0
+                            save_bookmark(media_key, 0, 0, title=t_title)
 
-            xbmc.log('Multi Bridge: autoplay con fallback, %d enlaces disponibles, motor=%s' % (
+            xbmc.log('Multi Bridge: autoplay secuencial tras búsqueda normal, %d enlaces disponibles, motor=%s' % (
                 len(links), meta.get('engine', 'alfa')), xbmc.LOGINFO)
 
-            # Intenta TODOS los enlaces no-torrent con monitoreo de 3 min cada uno
+            # Intenta uno por uno los enlaces encontrados y ordenados según jerarquía
             played = _autoplay_with_fallback(
                 links, handle,
                 engine       = meta.get('engine', 'alfa'),
@@ -20124,7 +20131,15 @@ def main():
                 resume_media_key=media_key,
                 resume_title=meta.get('title', ''))
             if played:
-                wait_for_playback_monitor()
+                try:
+                    wait_for_playback_monitor()
+                finally:
+                    try: xbmcgui.Window(10000).clearProperty('bridge.in_autoplay')
+                    except Exception: pass
+                return
+            if xbmcgui.Window(10000).getProperty("bridge.autoplay_canceled") == "true":
+                xbmcgui.Window(10000).setProperty("bridge.autoplay_canceled", "")
+                _dismiss_plugin_handle(handle, wait_ms=200)
                 return
             if not played and not xbmc.Player().isPlaying():
                 if not _links_view_active:
@@ -20135,6 +20150,8 @@ def main():
                         _win_url += '&season=%s&episode=%s' % (meta['season'], meta['episode'])
                     if _open_links_view(_win_url) and _has_live_playback_activity():
                         wait_for_playback_monitor()
+            elif _has_live_playback_activity():
+                wait_for_playback_monitor()
             return
 
         else:
@@ -20307,7 +20324,7 @@ def main():
                         t_title = meta.get('title') or getattr(matched_item, 'title', '') or 'este video'
                         ans = _ask_resume_dialog(t_title, time_str, media_key=media_key)
                         if ans == 'cancel':
-                            xbmcgui.Window(10000).setProperty(bridge.autoplay_canceled, true)
+                            xbmcgui.Window(10000).setProperty("bridge.autoplay_canceled", "true")
                             if handle >= 0:
                                 try: xbmcplugin.setResolvedUrl(handle, False, xbmcgui.ListItem())
                                 except: pass
@@ -20328,7 +20345,11 @@ def main():
                     resume_media_key=media_key,
                     resume_title=meta.get('title', ''))
                 if played or _has_live_playback_activity():
-                    wait_for_playback_monitor()
+                    try:
+                        wait_for_playback_monitor()
+                    finally:
+                        try: xbmcgui.Window(10000).clearProperty('bridge.in_autoplay')
+                        except Exception: pass
             else:
                 _cur_tmdb = str(tmdb_id or get_param('tmdb') or meta.get('tmdb') or '')
                 _ts = int(time.time())
