@@ -10715,8 +10715,8 @@ def _autoplay_with_fallback(links, handle, engine, matched_item=None,
             extra_info=_extra_tag,
             meta=meta
         )
-        _prog.create('[COLOR gold][B]Multi Bridge[/B][/COLOR]  •  [COLOR white]AUTOPLAY[/COLOR]', 'Iniciando reproducción...')
-        _prog.set_stream_info(server=server, quality=cand_qual or '1080p', language=lang_raw or 'Latino', channel='', status='Iniciando reproducción...')
+        _prog.create('[COLOR gold][B]Multi Bridge[/B][/COLOR]  •  [COLOR white]AUTOPLAY[/COLOR]', 'Buscando enlace funcional...')
+        _prog.set_stream_info(server='', quality='', language='', channel='', status='Buscando enlace funcional...')
         _prog.update(10)
 
         _res_done  = [None]
@@ -10786,7 +10786,8 @@ def _autoplay_with_fallback(links, handle, engine, matched_item=None,
         _qual_colored = ('  •  [COLOR springgreen]%s[/COLOR]' % _qual_show) if (_qual_show and _qual_show != 'N/A') else ''
         _label_play = '[B][COLOR gold]%s[/COLOR][/B]  •  %s%s' % (server, lang_colored, _qual_colored)
 
-        # ── Step 2: Start playback ─────────────────────────────────────────
+        # ── Step 2: Start playback (solo mostrar servidor cuando ya pasó verificación) ─
+        _prog.set_stream_info(server=server, quality=_qual_show or '1080p', language=lang_raw or 'Latino', channel='', status='Iniciando reproducción...')
         _prog.update(90, '[%d/%d] Iniciando %s...' % (idx+1, total_att, _label_play))
         try:
             _prog.close()
@@ -11075,30 +11076,8 @@ def _ensure_playback_headers_on_item(listitem, server_name="", page_url=""):
         safe_path = base_url + '|' + '&'.join(pipe_parts)
         listitem.setPath(safe_path)
 
-        # En HLS (.m3u8 sin DRM) de servidores con segmentos TS disfrazados (Vidhide/Filelions/Streamwish/etc.),
-        # inputstream.adaptive suele malinterpretarlos como 'Type: live' y colgar CloseFile() al detener.
-        # Limpiar inputstream para que Kodi use FFmpeg HLS nativo (interrupción limpia e instantánea).
-        _is_disguised_hls = (
-            ('.m3u8' in bu_lower) and ('.mpd' not in bu_lower) and
-            any(x in srv_lower or x in bu_lower for x in (
-                'vidhide', 'callistanise', 'tiktokcdn', 'filelions', 'streamwish',
-                'strwish', 'swish', 'luluvdo', 'earnvids', 'movearnpre', 'ryderjet'
-            ))
-        )
-        _has_drm = False
-        try:
-            _has_drm = bool(listitem.getProperty('inputstream.adaptive.license_type'))
-        except Exception:
-            _has_drm = False
-
-        if _is_disguised_hls and not _has_drm:
-            try:
-                listitem.setProperty('inputstream', '')
-                listitem.setProperty('inputstreamaddon', '')
-                listitem.setProperty('inputstream.adaptive.manifest_type', '')
-            except Exception:
-                pass
-        elif is_hls_dash:
+        # Si es stream HLS/DASH, inyectar también a inputstream.adaptive (solo cabeceras HTTP reales)
+        if is_hls_dash:
             # Solo cabeceras HTTP reales (excluir opciones Curl de Kodi como verifypeer/connection-timeout)
             _curl_opts = {'verifypeer', 'connection-timeout', 'seekable', 'nokeepalive', 'redirect-limit'}
             ia_hdr_str = '&'.join([
@@ -11118,6 +11097,21 @@ def _ensure_playback_headers_on_item(listitem, server_name="", page_url=""):
             return listitem.getPath()
         except Exception:
             return ""
+
+
+def _play_via_playlist(player, media_url, listitem):
+    """Inicia reproducción vía PLAYLIST_VIDEO limpia para evitar 'Error trying to retrieve an item that's out of range' en Kodi 22."""
+    try:
+        _close_busy_dialogs()
+    except Exception:
+        pass
+    try:
+        _pl = xbmc.PlayList(xbmc.PLAYLIST_VIDEO)
+        _pl.clear()
+        _pl.add(media_url, listitem)
+        player.play(_pl)
+    except Exception:
+        player.play(media_url, listitem)
 
 
 def _stop_player_cleanly(player=None):
@@ -12011,14 +12005,14 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                 if p_dialog_c:
                     try:
                         p_dialog_c.set_stream_info(
-                            server=srv_name,
-                            quality=cand_qual or '1080p',
-                            language=lang_raw or 'Latino',
+                            server='',
+                            quality='',
+                            language='',
                             channel='',
-                            status='Iniciando reproducción...'
+                            status='Buscando enlace funcional...'
                         )
                     except Exception: pass
-                    try: p_dialog_c.update(60)
+                    try: p_dialog_c.update(60, 'Buscando enlace funcional...')
                     except Exception: pass
 
                 _res_box = [False, None]
@@ -12144,7 +12138,7 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                     handle_absorbed = True
                     try: xbmc.executebuiltin('Dialog.Close(okdialog,true)')
                     except Exception: pass
-                    player.play(fast_url, li)
+                    _play_via_playlist(player, fast_url, li)
 
                 watchdog_timeout = _get_int_setting('autoplay_resolve_timeout', 12)
                 if watchdog_timeout < 10: watchdog_timeout = 10
@@ -12216,8 +12210,8 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                 xbmc.log("Multi Bridge Fast Autoplay: candidato en caché [%s] falló al arrancar -> limpiando y probando siguiente servidor diferente..." % srv_name, xbmc.LOGWARNING)
                 if p_dialog_c:
                     try:
-                        p_dialog_c.set_stream_info(server=srv_name, status='Enlace fallido · Probando siguiente...')
-                        p_dialog_c.update(100, 'Enlace fallido · Probando siguiente...')
+                        p_dialog_c.set_stream_info(server='', quality='', language='', status='Buscando enlace funcional...')
+                        p_dialog_c.update(60, 'Buscando enlace funcional...')
                     except Exception:
                         pass
                 if srv_key:
@@ -12406,15 +12400,15 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
                 cand_qual = _format_quality(cand)
                 try:
                     p_dialog.set_stream_info(
-                        server=srv_name,
-                        quality=cand_qual or '1080p',
-                        language=lang_raw or 'Latino',
+                        server='',
+                        quality='',
+                        language='',
                         channel='',
-                        status='Iniciando reproducción...'
+                        status='Buscando enlace funcional...'
                     )
                 except Exception:
                     pass
-                p_dialog.update(min(pct, 90), 'Iniciando reproducción...')
+                p_dialog.update(min(pct, 90), 'Buscando enlace funcional...')
 
                 _res_box = [False, None]
                 def _do_res(c=cand):
@@ -12719,7 +12713,7 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
     player = xbmc.Player()
     play_dispatch_ts = time.time()
     if not _resolve_plugin_handle(handle, fast_li):
-        player.play(fast_url, fast_li)
+        _play_via_playlist(player, fast_url, fast_li)
 
     search_params = (is_series, target_title, target_year, p_season, p_episode, all_names, alt_terms, p_tmdb, p_imdb)
     # Lanzar el recolector en segundo plano para completar los demás canales suavemente
@@ -12807,9 +12801,8 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
         xbmc.log("Multi Bridge Fast Autoplay Watchdog: enlace [%s] no inició (timeout/servidor caído). Intento %d de %d -> siguiente servidor diferente..." % (
             _get_link_server_name(active_link), current_attempt, max_watchdog_attempts), xbmc.LOGWARNING)
         try:
-            _failed_srv_lbl = _get_link_server_name(active_link)
-            p_dialog.set_stream_info(server=_failed_srv_lbl, status='Enlace fallido · Buscando alternativa...')
-            p_dialog.update(100, 'Enlace fallido · Buscando alternativa...')
+            p_dialog.set_stream_info(server='', quality='', language='', status='Buscando enlace funcional...')
+            p_dialog.update(75, 'Buscando enlace funcional...')
         except Exception:
             pass
         try:
@@ -12946,7 +12939,7 @@ def _fast_autoplay_search_and_play(engine, handle, cached_links=None, cached_ite
             _abort_autoplay_playback(player, p_dialog, play_dispatch_ts=play_dispatch_ts)
             return False
         play_dispatch_ts = time.time()
-        player.play(next_resolved_url, next_resolved_li)
+        _play_via_playlist(player, next_resolved_url, next_resolved_li)
 
     # Si se agotaron los intentos sin exito, abrir lista de enlaces para el usuario y gestionar fallback
     if not player.isPlayingVideo():
