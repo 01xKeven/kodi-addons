@@ -11108,16 +11108,25 @@ def _stop_player_cleanly(player=None):
         pass
     try:
         if player.isPlaying() or xbmc.getCondVisibility("Player.HasMedia"):
-            player.stop()
+            xbmc.executebuiltin("PlayerControl(Stop)")
     except Exception:
-        pass
+        try:
+            player.stop()
+        except Exception:
+            pass
     mon = xbmc.Monitor()
-    for _ in range(40):  # máx 8.0s sin saturar GUI lock mientras CVideoPlayer::CloseFile() cierra
+    for _i in range(40):  # máx 8.0s sin saturar GUI lock mientras CVideoPlayer::CloseFile() cierra
         try:
             if not player.isPlaying() and not xbmc.getCondVisibility("Player.HasMedia"):
                 break
         except Exception:
             break
+        if _i == 10:  # si tras 2.0s sigue abierto, reforzar con player.stop()
+            try:
+                if player.isPlaying() or xbmc.getCondVisibility("Player.HasMedia"):
+                    player.stop()
+            except Exception:
+                pass
         if mon.waitForAbort(0.2):
             break
     xbmc.sleep(200)
@@ -11392,8 +11401,8 @@ def _wait_for_playback_progress(player=None, mon=None, timeout=12.0, seek_to_tim
     is_manual_switch = (server_name == "ManualSwitch")
     if auto_dismiss_modal is None:
         auto_dismiss_modal = (not is_manual_switch)
-    effective_timeout = max(10.0, min(float(timeout or 14.0), 45.0 if is_manual_switch else 22.0))
-    max_loading_timeout = 45.0 if is_manual_switch else 26.0
+    effective_timeout = max(12.0, min(float(timeout or 16.0), 45.0 if is_manual_switch else 26.0))
+    max_loading_timeout = 45.0 if is_manual_switch else 36.0
     had_loading = False
     idle_count = 0
 
@@ -11432,8 +11441,10 @@ def _wait_for_playback_progress(player=None, mon=None, timeout=12.0, seek_to_tim
                 t_chk_start = t_first_playing
                 initial_t = -1.0
                 _has_seek = bool(seek_to_time and float(seek_to_time) > 10)
-                max_stall_time = 12.0 if (is_manual_switch or _has_seek) else 10.0
-                max_abs_stall_time = 24.0 if (is_manual_switch or _has_seek) else 20.0
+                # Streams HLS/DASH (inputstream.adaptive) + init DXVA + reanudación (seek) necesitan margen
+                # suficiente para que el servidor complete o haga timeout real antes de detener CVideoPlayer.
+                max_stall_time = 22.0 if (is_manual_switch or _has_seek) else 18.0
+                max_abs_stall_time = 40.0 if (is_manual_switch or _has_seek) else 32.0
                 cur_t = -1.0
 
                 while (time.time() - t_chk_start) < max_stall_time and (time.time() - t_first_playing) < max_abs_stall_time:
@@ -11471,9 +11482,15 @@ def _wait_for_playback_progress(player=None, mon=None, timeout=12.0, seek_to_tim
                                 pass
                         return True
 
-                    # Si Kodi está buffereando/cacheando activamente, extender margen hasta max_abs_stall_time (nunca infinito)
+                    # Si Kodi está buffereando/cacheando/buscando punto de reanudación, extender margen hasta max_abs_stall_time
                     try:
-                        if xbmc.getCondVisibility("Player.Buffering") or xbmc.getCondVisibility("Player.Caching"):
+                        if (
+                            xbmc.getCondVisibility("Player.Buffering") or
+                            xbmc.getCondVisibility("Player.Caching") or
+                            xbmc.getCondVisibility("Player.Seeking") or
+                            xbmc.getCondVisibility("Window.IsVisible(busydialog)") or
+                            xbmc.getCondVisibility("Window.IsVisible(busydialognocancel)")
+                        ):
                             t_chk_start = time.time()
                     except Exception:
                         pass
@@ -11493,9 +11510,13 @@ def _wait_for_playback_progress(player=None, mon=None, timeout=12.0, seek_to_tim
                     is_loading = True
                 elif (
                     xbmc.getCondVisibility("Player.Buffering") or
+                    xbmc.getCondVisibility("Player.Caching") or
+                    xbmc.getCondVisibility("Player.Seeking") or
                     xbmc.getCondVisibility("Player.HasMedia") or
                     xbmc.getCondVisibility("Player.HasVideo") or
-                    xbmc.getCondVisibility("Player.HasAudio")
+                    xbmc.getCondVisibility("Player.HasAudio") or
+                    xbmc.getCondVisibility("Window.IsVisible(busydialog)") or
+                    xbmc.getCondVisibility("Window.IsVisible(busydialognocancel)")
                 ):
                     is_loading = True
             except Exception:
