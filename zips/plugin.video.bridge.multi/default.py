@@ -2996,6 +2996,11 @@ def _prepare_playable_link(link, engine='alfa'):
 
     # 2. Si el canal tiene metodo play(), ejecutarlo para resolver wrappers/protectores (igual que Balandro/Alfa nativo)
     ch_name = _safe_str(getattr(item, 'channel', '') or '').strip()
+    if getattr(item, 'video_urls', None):
+        ch_name = ''  # ya trae streams resueltos: no hace falta ejecutar canal.play()
+    _play_exc = False
+    _play_url_before = _safe_str(getattr(item, 'url', '') or '')
+    _play_empty_list = False
     if ch_name:
         if engine == 'balandro':
             try:
@@ -3004,6 +3009,8 @@ def _prepare_playable_link(link, engine='alfa'):
                 if hasattr(ch_mod, 'play'):
                     with silenced_dialogs():
                         p_res = ch_mod.play(item)
+                        if isinstance(p_res, list) and len(p_res) == 0:
+                            _play_empty_list = True
                         if p_res:
                             if isinstance(p_res, list) and len(p_res) > 0:
                                 if isinstance(p_res[0], list):
@@ -3015,6 +3022,7 @@ def _prepare_playable_link(link, engine='alfa'):
                             elif isinstance(p_res, str) and p_res.startswith('http'):
                                 item.url = p_res
             except Exception as e:
+                _play_exc = True
                 xbmc.log(f"Multi Bridge: balandro canal {ch_name}.play error: {e}", xbmc.LOGINFO)
         else:  # alfa
             try:
@@ -3034,6 +3042,7 @@ def _prepare_playable_link(link, engine='alfa'):
                             elif isinstance(p_res, str) and p_res.startswith('http'):
                                 item.url = p_res
             except Exception as e:
+                _play_exc = True
                 xbmc.log(f"Multi Bridge: alfa canal {ch_name}.play error: {e}", xbmc.LOGINFO)
 
     # 3. Comprobacion secundaria de data_url si url sigue vacia
@@ -3042,6 +3051,15 @@ def _prepare_playable_link(link, engine='alfa'):
             item.url = base64.b64decode(item.data_url).decode('utf-8')
         except Exception:
             pass
+
+    # Solo si canal.play() devolvio lista vacia explicita (ya intento resolver
+    # este embed y no saco stream): evitar la segunda resolucion por servertools.
+    try:
+        if _play_empty_list and not _play_exc and not getattr(item, 'video_urls', None):
+            if _play_url_before and _safe_str(getattr(item, 'url', '') or '') == _play_url_before:
+                item._mb_skip_servertools = True
+    except Exception:
+        pass
 
     return item
 
@@ -4975,7 +4993,7 @@ def _check_stream_url_playable(stream_url, server_name='', timeout=3.0):
                 # Si sub_url es otro playlist m3u8 (variante), obtener el primer segmento real
                 if xbmc.Monitor().abortRequested() or _BG_TASK_ABORT_EVENT.is_set():
                     return False, None
-                if '.m3u8' in sub_url.lower() or not any(ext in sub_url.lower() for ext in ('.ts', '.m4s', '.mp4')):
+                if '.m3u8' in sub_url.lower():
                     r_var = None
                     try:
                         r_var = requests.get(sub_url, headers=headers, timeout=req_to, verify=False)
@@ -5015,7 +5033,7 @@ def _check_stream_url_playable(stream_url, server_name='', timeout=3.0):
                 r_seg = None
                 try:
                     su_low = sub_url.lower()
-                    _is_img_ext = bool(re.search(r'\.(?:image|png|jpe?g|webp|gif|bmp)(?:$|[?&])', su_low))
+                    _is_img_ext = bool(re.search(r'\.(?:image|png|jpe?g|webp|gif|bmp|woff2?|css|js)(?:$|[?&])', su_low))
                     if 'tiktokcdn' in su_low or _is_img_ext:
                         xbmc.log("Multi Bridge: segmento HLS disfrazado/inestable (%s) -> descartando para evitar freeze/crash en VideoPlayer" % sub_url, xbmc.LOGINFO)
                         return False, None
@@ -5036,19 +5054,18 @@ def _check_stream_url_playable(stream_url, server_name='', timeout=3.0):
                     if b'<!doctype' in seg_low or b'<html' in seg_low:
                         xbmc.log("Multi Bridge: segmento HLS devolvió HTML inválido: %s" % sub_url, xbmc.LOGINFO)
                         return False, None
+                    _chunk_media_ok = False
                     if not detected_res:
                         w_s, h_s = _parse_ts_sps(seg_chunk)
                         if not h_s:
                             w_s, h_s = _parse_mp4_resolution(seg_chunk)
                         if h_s or w_s:
                             detected_res = _classify_resolution(w_s, h_s)
+                            _chunk_media_ok = True
                     _is_disguised_hls = not any(ext in su_low for ext in ('.ts', '.m4s', '.mp4', '.aac'))
-                    if _is_disguised_hls:
+                    if _is_disguised_hls and not _chunk_media_ok:
                         if not _probe_kodi_curl_readable(sub_url, headers=headers, timeout=3.5):
                             xbmc.log("Multi Bridge: segmento HLS rechazado por Kodi Curl (SSL/TLS o conexión): %s -> descartando para evitar crash en Kodi" % sub_url, xbmc.LOGINFO)
-                            return False, None
-                        if sub_url_2 and not _probe_kodi_curl_readable(sub_url_2, headers=headers, timeout=3.5):
-                            xbmc.log("Multi Bridge: segundo segmento HLS rechazado por Kodi Curl: %s -> descartando para evitar crash en Kodi" % sub_url_2, xbmc.LOGINFO)
                             return False, None
                 except Exception as e_seg:
                     xbmc.log("Multi Bridge: segmento HLS inaccesible/timeout (%s: %s) -> descartando para evitar cuelgue en Kodi" % (sub_url, e_seg), xbmc.LOGINFO)
@@ -5484,6 +5501,21 @@ def _filter_and_sort_links(links):
         safe_links = sorted(safe_links, key=lambda it: 1 if getattr(it, 'bridge_weak', False) else 0)
     except: pass
 
+    # Dedup final por URL canonica: conserva la mejor posicionada (tras los sorts)
+    _seen_canon = set()
+    _deduped = []
+    for _it in safe_links:
+        try:
+            _ck = _canonical_link_key(_it)
+        except Exception:
+            _ck = None
+        if _ck:
+            if _ck in _seen_canon:
+                continue
+            _seen_canon.add(_ck)
+        _deduped.append(_it)
+    safe_links = _deduped
+
     return safe_links
 
 # ---------------------------------------------------------
@@ -5520,6 +5552,39 @@ def _link_cache_key(lnk):
     except Exception:
         return '%s|%s|%s|%s' % (getattr(lnk, 'server', ''), getattr(lnk, 'url', ''),
                                 getattr(lnk, 'title', ''), getattr(lnk, 'language', ''))
+
+def _canonical_link_key(lnk):
+    """Clave canonica de dedup: mismo video aunque la URL varie en www, /e/ vs /d/,
+    embed-/player-, .html o query. Solo identidad interna; no modifica la URL a resolver."""
+    try:
+        _u = _safe_str(getattr(lnk, 'url', '') or '').split('|')[0].strip()
+        if not _u:
+            return _link_cache_key(lnk)
+        if _u.lower().startswith('magnet:'):
+            return 'magnet|' + _u.lower()
+        _p = urllib.parse.urlsplit(_u)
+        _host = (_p.netloc or '').lower()
+        if _host.startswith('www.'):
+            _host = _host[4:]
+        _segs = [s for s in (_p.path or '').split('/') if s]
+        if not _segs:
+            return 'canon|' + _host + '|'
+        if len(_segs) >= 2 and _segs[0].lower() in ('e', 'd', 'embed', 'player', 'iframe', 'preview', 'v', 'watch', 'file', 'video'):
+            _core = _segs[-1]
+        elif len(_segs) > 2:
+            _core = '/'.join(_segs)
+        else:
+            _core = _segs[-1]
+        if _core.lower() in ('watch', 'video', 'embed', 'player', 'iframe', 'download', 'file', ''):
+            _core = _core + '?' + (_p.query or '') + (('#' + _p.fragment) if _p.fragment else '')
+        _core = re.sub(r'\.(?:html?|php)$', '', _core, flags=re.IGNORECASE)
+        _core = re.sub(r'^(?:embed-|iframe-|player-|preview-)', '', _core, flags=re.IGNORECASE)
+        return 'canon|' + _host + '|' + _core.lower()
+    except Exception:
+        try:
+            return _link_cache_key(lnk)
+        except Exception:
+            return str(getattr(lnk, 'url', '') or '')
 
 _PIPELINE_VERIFIED_SEARCH = False
 
@@ -5601,6 +5666,9 @@ def _resolve_single_link_for_verification(lnk, engine='alfa', servertools=None):
         if raw_srv and raw_srv not in servers_to_try and raw_srv not in ('directo', 'none', ''): servers_to_try.append(raw_srv)
         if 'various' not in servers_to_try: servers_to_try.append('various')
 
+        if getattr(prep, '_mb_skip_servertools', False) and not getattr(prep, 'video_urls', None):
+            return None
+
         if getattr(prep, 'video_urls', None):
             video_urls = prep.video_urls
             puedes = True
@@ -5621,7 +5689,7 @@ def _resolve_single_link_for_verification(lnk, engine='alfa', servertools=None):
         if puedes and video_urls:
             valid_streams = _extract_valid_streams(video_urls)
             if valid_streams:
-                for stream_entry in valid_streams:
+                for stream_entry in valid_streams[:2]:
                     st_url = stream_entry[1] if isinstance(stream_entry, (list, tuple)) and len(stream_entry) > 1 else (stream_entry if isinstance(stream_entry, str) else '')
                     if not st_url:
                         continue
@@ -5658,8 +5726,8 @@ def _resolve_single_link_for_verification(lnk, engine='alfa', servertools=None):
 class _PipelineLinkVerifier:
     def __init__(self, engine='alfa'):
         self.engine = engine
-        mods = _get_alfa_modules() if engine == 'alfa' else _get_balandro_modules()
-        self.servertools = mods.get('servertools') if mods else None
+        self.servertools = None
+        self._srv_ready = threading.Event()
         
         self.max_workers = min(20, max(2, _get_int_setting('verify_threads_max', 16)))
         self.verify_timeout = _get_int_setting('verify_timeout', 10)
@@ -5687,12 +5755,22 @@ class _PipelineLinkVerifier:
         self.verified_torrents = []
         self.verified_captchas = []
         self.verified_direct = []
+        self._verified_canon = set()
+        self.failed_direct = []
         self.active_workers = 0
         self.threads = []
 
+    def _load_servertools_bg(self):
+        try:
+            mods = _get_alfa_modules() if self.engine == 'alfa' else _get_balandro_modules()
+            self.servertools = mods.get('servertools') if mods else None
+        except Exception:
+            self.servertools = None
+        finally:
+            self._srv_ready.set()
+
     def start(self):
-        if not self.servertools:
-            return
+        threading.Thread(target=self._load_servertools_bg, daemon=True, name="PipelineVerifier-loader").start()
         try:
             xbmc.log("Multi Bridge: Pipeline verifier iniciado con %d hilos de verificación" % self.max_workers, xbmc.LOGINFO)
         except Exception: pass
@@ -5719,9 +5797,10 @@ class _PipelineLinkVerifier:
 
             with self.lock:
                 ckey = _link_cache_key(lnk)
-                if ckey in self.seen_keys:
+                ukey = _canonical_link_key(lnk)
+                if ukey in self.seen_keys:
                     continue
-                self.seen_keys.add(ckey)
+                self.seen_keys.add(ukey)
 
                 # Torrents y Captchas se envían directamente sin verificar como funcionales
                 # y NUNCA cuentan para la meta de enlaces directos funcionales
@@ -5742,13 +5821,17 @@ class _PipelineLinkVerifier:
                     self.seq_counter += 1
                     # Prioridad jerárquica: (idioma_key, is_unfav, srv_key, -q_score)
                     prio = _get_hierarchical_sort_key(lnk, b_prefs=self.b_prefs, sort_q=self.sort_q)
-                    self.queue.put((prio, self.seq_counter, ckey, lnk))
+                    self.queue.put((prio, self.seq_counter, ukey, lnk))
 
     def _worker_loop(self):
         orig_to = socket.getdefaulttimeout()
         try:
             socket.setdefaulttimeout(self.verify_timeout)
         except: pass
+        try:
+            self._srv_ready.wait(timeout=30)
+        except Exception:
+            pass
         while not self.global_stop.is_set() and not xbmc.Monitor().abortRequested() and not _BG_TASK_ABORT_EVENT.is_set():
             with self.lock:
                 if self.verify_max_functional > 0 and len(self.verified_direct) >= self.verify_max_functional:
@@ -5784,13 +5867,20 @@ class _PipelineLinkVerifier:
                             if _bridge_addon.getSetting('hide_captcha_links') != 'true':
                                 self.verified_captchas.append(cp)
                         else:
-                            if self.verify_max_functional <= 0 or len(self.verified_direct) < self.verify_max_functional:
+                            _vck = _canonical_link_key(cp)
+                            if _vck in self._verified_canon:
+                                pass  # duplicado tras resolucion: no cuenta para la meta
+                            elif self.verify_max_functional <= 0 or len(self.verified_direct) < self.verify_max_functional:
+                                self._verified_canon.add(_vck)
                                 try: setattr(cp, '_bridge_verified', True)
                                 except Exception: pass
                                 self.verified_direct.append(cp)
-                            if self.verify_max_functional > 0 and len(self.verified_direct) >= self.verify_max_functional:
-                                self.direct_done.set()
-                                self.global_stop.set()
+                                if self.verify_max_functional > 0 and len(self.verified_direct) >= self.verify_max_functional:
+                                    self.direct_done.set()
+                                    self.global_stop.set()
+                elif res is None:
+                    with self.lock:
+                        self.failed_direct.append(lnk)
             except Exception:
                 pass
             finally:
@@ -5806,7 +5896,7 @@ class _PipelineLinkVerifier:
             return len(self.verified_direct), len(self.verified_torrents), len(self.verified_captchas), self.active_workers, self.queue.qsize()
 
     def finish_post_search(self, target_title='', p_dialog=None):
-        """Continúa verificando enlaces prioritarios tras la búsqueda de canales hasta alcanzar meta de directos o timeout."""
+        """Continúa verificando enlaces prioritarios tras la búsqueda de canales hasta alcanzar la meta de directos o agotar la cola (sin tope de tiempo; cancelable)."""
         with self.lock:
             n_dir = len(self.verified_direct)
             if self.verify_max_functional > 0 and n_dir >= self.verify_max_functional:
@@ -5816,11 +5906,11 @@ class _PipelineLinkVerifier:
                 self.global_stop.set()
                 return
 
-        max_wait = min(35, max(15, self.verify_timeout * 2))
+        # Sin tope de tiempo: esperar hasta la meta o agotar la cola (cancelable con Back)
         start_wait = time.time()
         _dialog_cooldown = 0.0
 
-        while time.time() - start_wait < max_wait and not _BG_TASK_ABORT_EVENT.is_set():
+        while not _BG_TASK_ABORT_EVENT.is_set():
             if xbmc.Monitor().abortRequested():
                 break
             if p_dialog and p_dialog.iscanceled():
@@ -5871,6 +5961,57 @@ class _PipelineLinkVerifier:
                 except: pass
 
             time.sleep(0.08)
+
+        # Reintento unico de descartados si aun falta para la meta configurada
+        try:
+            _cancelled_retry = False
+            try:
+                _cancelled_retry = bool(p_dialog and p_dialog.iscanceled())
+            except Exception:
+                _cancelled_retry = False
+            with self.lock:
+                _n_dir_r = len(self.verified_direct)
+                _failed_r = list(self.failed_direct)
+            if (not _cancelled_retry and not xbmc.Monitor().abortRequested() and not _BG_TASK_ABORT_EVENT.is_set()
+                    and self.verify_max_functional > 0 and _n_dir_r < self.verify_max_functional and _failed_r):
+                xbmc.log("Multi Bridge: reintentando %d enlaces descartados con timeout ampliado (meta %d, actuales %d)" % (len(_failed_r), self.verify_max_functional, _n_dir_r), xbmc.LOGINFO)
+                try:
+                    socket.setdefaulttimeout(max(20, self.verify_timeout * 2))
+                except Exception:
+                    pass
+                with self.lock:
+                    self.failed_direct.clear()
+                with self.lock:
+                    for _fl in _failed_r:
+                        self.seq_counter += 1
+                        _rk = _canonical_link_key(_fl) + '|retry'
+                        _rp = _get_hierarchical_sort_key(_fl, b_prefs=self.b_prefs, sort_q=self.sort_q)
+                        self.queue.put((_rp, self.seq_counter, _rk, _fl))
+                while not _BG_TASK_ABORT_EVENT.is_set():
+                    if xbmc.Monitor().abortRequested():
+                        break
+                    if p_dialog and p_dialog.iscanceled():
+                        xbmc.log("Multi Bridge: usuario canceló reintento de verificación", xbmc.LOGINFO)
+                        break
+                    with self.lock:
+                        _n2 = len(self.verified_direct)
+                        _q2 = self.queue.qsize()
+                        _a2 = self.active_workers
+                    if _n2 >= self.verify_max_functional:
+                        xbmc.log("Multi Bridge: meta de directos funcionales alcanzada tras reintento (%d >= %d)" % (_n2, self.verify_max_functional), xbmc.LOGINFO)
+                        break
+                    if _q2 == 0 and _a2 == 0:
+                        break
+                    try:
+                        if p_dialog and hasattr(p_dialog, 'set_metrics'):
+                            p_dialog.set_metrics(n_dir=_n2, n_tor=len(self.verified_torrents) + len(self.verified_captchas), n_ver=_a2 + _q2, status_line='Reintentando enlaces descartados...')
+                        if p_dialog:
+                            p_dialog.update(97, '%s (%d/%d directos)\nReintentando enlaces descartados...\n[COLOR grey]Cancelar para abrir los enlaces disponibles ahora[/COLOR]' % (target_title, _n2, self.verify_max_functional))
+                    except Exception:
+                        pass
+                    time.sleep(0.15)
+        except Exception:
+            pass
 
         if p_dialog:
             try: p_dialog.update(100)
@@ -6147,7 +6288,11 @@ def _build_bridge_terms(target_title, alt_terms, all_names):
             if core_clean and core_clean.lower() not in seen_clean:
                 seen_clean.add(core_clean.lower())
                 terms.append(core_clean)
-    return terms[:5]
+    # Descartar fragmentos de 1 palabra muy cortos (p.ej. 'man') si hay titulos completos
+    _long_terms = [t for t in terms if len(_safe_str(t).strip()) >= 4]
+    if _long_terms:
+        terms = _long_terms
+    return terms[:4]
 
 
 _tmdb_translations_cache = {}
@@ -6458,7 +6603,7 @@ def _fetch_tmdb_cast(tmdb_id, is_series=False):
     _tmdb_cast_cache[cache_key] = cast
     return cast
 
-def _detail_year_consistent(url, target_year, channel_id='', item=None, target_imdb=None, target_tmdb=None, is_series=False, require_positive=False):
+def _detail_year_consistent_uncached(url, target_year, channel_id='', item=None, target_imdb=None, target_tmdb=None, is_series=False, require_positive=False):
     # Comprueba si el candidato coincide con el año objetivo, IMDb ID o reparto.
     # True = mantener (coherente o no concluyente). False = descartar.
     # Ante cualquier duda o fallo devuelve True: nunca quita por error.
@@ -6792,6 +6937,50 @@ def _detail_year_consistent(url, target_year, channel_id='', item=None, target_i
         return True
     except Exception:
         return not require_positive
+
+_DETAIL_CHECK_CACHE = {}
+
+def _detail_year_consistent(url, target_year, channel_id='', item=None, target_imdb=None, target_tmdb=None, is_series=False, require_positive=False):
+    """Cache por URL de la comprobacion web: la misma ficha encontrada por varios
+    terminos se descarga una sola vez por invocacion. Solo se cachean descartes
+    (False) y confirmaciones positivas (con _web_year_confirmed); los True
+    no concluyentes no se cachean."""
+    try:
+        _u = _safe_str(url or '').strip()
+        _yt = None
+        try:
+            if target_year and int(str(target_year).strip()) >= 1900:
+                _yt = int(str(target_year).strip())
+        except Exception:
+            _yt = None
+        _key = (_u, _yt, str(target_imdb or ''), str(target_tmdb or ''), bool(is_series), bool(require_positive))
+        if _u and _key in _DETAIL_CHECK_CACHE:
+            _res = _DETAIL_CHECK_CACHE[_key]
+            if _res and item is not None:
+                try:
+                    setattr(item, '_web_year_confirmed', True)
+                    if hasattr(item, 'infoLabels') and isinstance(getattr(item, 'infoLabels', None), dict):
+                        if _yt:
+                            item.infoLabels['year'] = _yt
+                        if target_imdb:
+                            item.infoLabels['imdb_id'] = str(target_imdb)
+                        if target_tmdb:
+                            item.infoLabels['tmdb_id'] = str(target_tmdb)
+                            item.infoLabels['tmdb'] = str(target_tmdb)
+                    if _yt:
+                        item.year = _yt
+                    if target_tmdb:
+                        item.tmdb_id = str(target_tmdb)
+                except Exception:
+                    pass
+            return _res
+        _res = _detail_year_consistent_uncached(url, target_year, channel_id=channel_id, item=item, target_imdb=target_imdb, target_tmdb=target_tmdb, is_series=is_series, require_positive=require_positive)
+        _confirmed = bool(item is not None and getattr(item, '_web_year_confirmed', False))
+        if _u and (_res is False or _confirmed):
+            _DETAIL_CHECK_CACHE[_key] = bool(_res)
+        return _res
+    except Exception:
+        return _detail_year_consistent_uncached(url, target_year, channel_id=channel_id, item=item, target_imdb=target_imdb, target_tmdb=target_tmdb, is_series=is_series, require_positive=require_positive)
 
 def _verify_candidate_tmdb(title_check, target_year, target_tmdb, is_series=False):
     """Confirma contra la API de TMDb que un candidato debil (match solo por
@@ -7614,6 +7803,7 @@ def _search_channel_alfa(channel_id, target_title, target_year, is_series, s_num
                     xbmc.log(traceback.format_exc(), xbmc.LOGINFO)
             elif hasattr(canal, 'findvideos'):
                 try:
+                    _fv_attempted_mv = True
                     with silenced_dialogs():
                         links = canal.findvideos(it)
                     if links and isinstance(links, list) and len(links) > 0:
@@ -7654,6 +7844,8 @@ def _search_channel_alfa(channel_id, target_title, target_year, is_series, s_num
                     xbmc.log("Multi Bridge: %s findvideos error: %s" % (channel_id, str(e)), xbmc.LOGINFO)
                     import traceback
                     xbmc.log(traceback.format_exc(), xbmc.LOGINFO)
+        if not is_series and locals().get('_fv_attempted_mv'):
+            break
         if is_series and candidates:
             break
     return None, None
@@ -8087,6 +8279,7 @@ def _search_channel_balandro(channel_id, target_title, target_year, is_series, s
 
             elif hasattr(canal, 'findvideos'):
                 try:
+                    _fv_attempted_mv = True
                     with silenced_dialogs():
                         links = canal.findvideos(it)
                     if links and isinstance(links, list) and len(links) > 0:
@@ -8120,6 +8313,8 @@ def _search_channel_balandro(channel_id, target_title, target_year, is_series, s
                             return it, valid
                 except Exception as e:
                     xbmc.log("Multi Bridge [Balandro]: %s findvideos error: %s" % (channel_id, str(e)), xbmc.LOGINFO)
+        if not is_series and locals().get('_fv_attempted_mv'):
+            break
         if is_series and candidates:
             break
     return None, None

@@ -10,15 +10,15 @@
         <setting id="pause_prompt_touch_mode" type="enum" label="Modo táctil en aviso al pausar" values="Automático (Detectar pantalla/táctil)|Siempre activado (Botones táctiles grandes)|Desactivado (Compacto original)" default="0" visible="eq(-2,0)" />
         <setting id="preload_next_episode" type="bool" label="Precargar enlaces del siguiente episodio en segundo plano" default="true" />
         <setting id="on_link_fail" type="enum" label="Al fallar la conexión con un enlace" values="Reabrir ventana con enlace marcado (Recomendado)|Desactivado (Cerrar)" default="0" />
-        <setting id="search_timeout" type="slider" label="Tiempo límite de búsqueda (segundos)" default="40" range="10,5,120" option="int" />
+        <setting id="search_timeout" type="slider" label="Tiempo límite de búsqueda (segundos)" default="60" range="10,5,120" option="int" />
         <setting id="cache_links_timeout" type="slider" label="Tiempo de reutilización de enlaces cacheados (minutos, 0 = buscar siempre)" default="60" range="0,1,60" option="int" />
         <setting id="startup_orphan_check" type="bool" label="Avisar al arrancar si hay players sin canal" default="false" />
         <setting id="notify_network_status" type="bool" label="Avisar cuando no haya internet o se restablezca la conexión" default="true" />
         
         <setting type="sep" />
         <setting type="lsep" label="[COLOR gold]Rendimiento de Hilos Concurrentes (CPU / Red):[/COLOR]" />
-        <setting id="search_threads_max" type="slider" label="Hilos de búsqueda en canales (Recomendado: 8 - 12)" default="8" range="5,1,35" option="int" />
-        <setting id="verify_threads_max" type="slider" label="Hilos de verificación de enlaces (Recomendado: 12 - 16)" default="16" range="1,1,25" option="int" />
+        <setting id="search_threads_max" type="slider" label="Hilos de búsqueda en canales (Recomendado: 8 - 12)" default="12" range="5,1,35" option="int" />
+        <setting id="verify_threads_max" type="slider" label="Hilos de verificación de enlaces (Recomendado: 8 en TV Stick / 12 - 16 en PC)" default="8" range="1,1,25" option="int" />
         <setting id="verify_timeout" type="slider" label="Tiempo límite por servidor en verificación (segundos) (Recomendado: 8 - 12)" default="10" range="3,1,30" option="int" />
         <setting id="verify_max_functional" type="slider" label="Detener verificación al alcanzar (enlaces funcionales, 0 = sin límite)" default="12" range="0,1,50" option="int" />
         <setting id="autoplay_resolve_timeout" type="slider" label="Tiempo límite por servidor en autoplay (segundos) (Recomendado: 10 - 15)" default="12" range="5,5,60" option="int" />
