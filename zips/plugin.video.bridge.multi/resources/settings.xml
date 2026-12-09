@@ -20,7 +20,7 @@
         <setting id="search_threads_max" type="slider" label="Hilos de búsqueda en canales (Recomendado: 8 - 12)" default="12" range="5,1,35" option="int" />
         <setting id="verify_threads_max" type="slider" label="Hilos de verificación de enlaces (Recomendado: 8 en TV Stick / 12 - 16 en PC)" default="8" range="1,1,25" option="int" />
         <setting id="verify_timeout" type="slider" label="Tiempo límite por servidor en verificación (segundos) (Recomendado: 8 - 12)" default="10" range="3,1,30" option="int" />
-        <setting id="verify_max_functional" type="slider" label="Detener verificación al alcanzar (enlaces funcionales, 0 = sin límite)" default="12" range="0,1,50" option="int" />
+        <setting id="verify_max_functional" type="slider" label="Detener verificación al alcanzar (enlaces funcionales, 0 = sin límite)" default="6" range="0,1,50" option="int" />
         <setting id="autoplay_resolve_timeout" type="slider" label="Tiempo límite por servidor en autoplay (segundos) (Recomendado: 10 - 15)" default="12" range="5,5,60" option="int" />
         <setting type="sep" />
         <setting type="lsep" label="[COLOR deepskyblue]Sincronización Nube (GitHub):[/COLOR]" />
