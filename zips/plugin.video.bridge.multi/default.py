@@ -761,6 +761,46 @@ def _is_cam_quality(link_or_dict):
         pass
     return False
 
+def _link_has_quality_label(it, _strict=False):
+    """True si el canal/servidor declara calidad en la etiqueta original del enlace
+    (infoLabels quality, quality_num, other o titulo). No usa .quality a secas porque
+    la verificacion lo sobrescribe con la resolucion detectada (un CAM sin etiqueta
+    pasaria a mostrar 1080p). Esa parte se captura en feed() en _mb_q_label."""
+    try:
+        if isinstance(it, dict):
+            qn = it.get('quality_num')
+            info = it.get('infoLabels') or {}
+            iq = _safe_str(info.get('quality', '') or '') if isinstance(info, dict) else ''
+            o = _safe_str(it.get('other', '') or '')
+            t = _safe_str(it.get('title', '') or '')
+        else:
+            qn = getattr(it, 'quality_num', None)
+            info = getattr(it, 'infoLabels', None)
+            iq = _safe_str(info.get('quality', '') or '') if isinstance(info, dict) else ''
+            o = _safe_str(getattr(it, 'other', '') or '')
+            t = _safe_str(getattr(it, 'title', '') or '')
+        try:
+            if qn is not None and int(qn) > 0:
+                return True
+        except Exception:
+            pass
+        for txt in ((o, t) if _strict else (iq, o, t)):
+            if txt and (_detect_resolution_from_text(txt) or _is_cam_quality({'quality': txt})):
+                return True
+        return False
+    except Exception:
+        return False
+
+def _link_q_label_rank(it):
+    """0 = el canal muestra etiqueta de calidad (prioritario), 1 = no muestra ninguna."""
+    try:
+        v = it.get('_mb_q_label') if isinstance(it, dict) else getattr(it, '_mb_q_label', None)
+        if v is not None:
+            return 0 if v else 1
+    except Exception:
+        pass
+    return 0 if _link_has_quality_label(it, _strict=True) else 1
+
 def _update_link_real_quality_in_cache(link_idx=None, real_res='', link_obj=None, media_key=''):
     """Actualiza la resolucion real verificada de un enlace en el objeto link,
     en la cache en RAM y en el archivo JSON en disco, de manera sincronizada y atomica."""
@@ -5643,6 +5683,11 @@ def _resolve_single_link_for_verification(lnk, engine='alfa', servertools=None):
     try:
         prep = _prepare_playable_link(test_item, engine=engine)
         if not prep: return None
+        try:
+            if not hasattr(prep, '_mb_q_label') and hasattr(lnk, '_mb_q_label'):
+                prep._mb_q_label = lnk._mb_q_label
+        except Exception:
+            pass
         if _is_torrent_link(prep):
             return prep
 
@@ -5801,6 +5846,10 @@ class _PipelineLinkVerifier:
                 if ukey in self.seen_keys:
                     continue
                 self.seen_keys.add(ukey)
+                try:
+                    lnk._mb_q_label = _link_has_quality_label(lnk) or bool(_safe_str(getattr(lnk, 'quality', '') or '').strip())
+                except Exception:
+                    pass
 
                 # Torrents y Captchas se envían directamente sin verificar como funcionales
                 # y NUNCA cuentan para la meta de enlaces directos funcionales
@@ -5819,8 +5868,14 @@ class _PipelineLinkVerifier:
                         continue
 
                     self.seq_counter += 1
+                    try:
+                        lnk._mb_q_label = _link_has_quality_label(lnk) or bool(_safe_str(getattr(lnk, 'quality', '') or '').strip())
+                    except Exception:
+                        pass
                     # Prioridad jerárquica: (idioma_key, is_unfav, srv_key, -q_score)
                     prio = _get_hierarchical_sort_key(lnk, b_prefs=self.b_prefs, sort_q=self.sort_q)
+                    # Interno: verificar primero los que mencionan calidad; la lista mantiene su orden normal
+                    prio = (_link_q_label_rank(lnk),) + tuple(prio)
                     self.queue.put((prio, self.seq_counter, ukey, lnk))
 
     def _worker_loop(self):
@@ -6067,6 +6122,10 @@ def _verify_links_headless(links, engine='alfa', p_dialog=None, force=False):
                 verified_results[idx] = lnk
                 captcha_indices.add(idx)
         else:
+            try:
+                lnk._mb_q_label = _link_has_quality_label(lnk) or bool(_safe_str(getattr(lnk, 'quality', '') or '').strip())
+            except Exception:
+                pass
             direct_items_to_test.append((idx, lnk))
 
     if not direct_items_to_test:
@@ -6167,6 +6226,12 @@ def _verify_links_headless(links, engine='alfa', p_dialog=None, force=False):
                 if orig_idx not in finished_indices:
                     finished_indices.add(orig_idx)
                 checked_count[0] += 1
+
+    # Interno: verificar primero los que mencionan calidad (la lista mantiene su orden normal)
+    try:
+        direct_items_to_test = sorted(direct_items_to_test, key=lambda _pr: _link_q_label_rank(_pr[1]))
+    except Exception:
+        pass
 
     threads = []
     for orig_idx, lnk in direct_items_to_test:
