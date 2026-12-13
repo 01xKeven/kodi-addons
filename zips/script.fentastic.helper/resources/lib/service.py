@@ -1,4 +1,4 @@
-import xbmc, xbmcgui
+import os, time, xbmc, xbmcgui
 from threading import Thread, Lock
 from modules.MDbList import MDbListAPI
 import json
@@ -129,6 +129,37 @@ class RatingsService(xbmc.Monitor):
             with self._inflight_lock:
                 self._inflight.discard(imdb_id)
 
+
+def _cleanup_embuary_cache_later():
+    # A los 3 minutos del arranque de Kodi: si embuary_tmdb_cache.db supera 15 MB, borrarlo.
+    # La siguiente conexión sqlite lo recrea vacío (CREATE TABLE IF NOT EXISTS en embuary_info).
+    mon = xbmc.Monitor()
+    if mon.waitForAbort(180):
+        return
+    try:
+        import xbmcvfs
+
+        profile = xbmcvfs.translatePath("special://profile/addon_data/script.fentastic.helper/")
+        db_path = os.path.join(profile, "embuary_tmdb_cache.db")
+        size = os.path.getsize(db_path) if os.path.exists(db_path) else 0
+        if size > 15 * 1024 * 1024:
+            for _i in range(5):
+                try:
+                    os.remove(db_path)
+                    for _suffix in ("-wal", "-shm"):
+                        try:
+                            os.remove(db_path + _suffix)
+                        except Exception:
+                            pass
+                    logger("###FENtastic: embuary_tmdb_cache.db limpiado (%.1f MB > 15 MB)" % (size / 1048576.0), 1)
+                    break
+                except Exception:
+                    time.sleep(1)
+    except Exception as e:
+        logger("###FENtastic: error limpiando embuary_tmdb_cache.db: " + str(e), 2)
+
+
+Thread(target=_cleanup_embuary_cache_later, daemon=True).start()
 
 logger("###FENtastic: Ratings Service Started", 1)
 RatingsService().listitem_monitor()
