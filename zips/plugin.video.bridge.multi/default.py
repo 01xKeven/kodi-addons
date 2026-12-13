@@ -2061,9 +2061,22 @@ def start_playback_monitor(media_key, title_str="", seek_to_time=0, current_link
 
         if not video_started or not p.isPlayingVideo() or _get_global_monitor_token() != my_token:
             xbmc.log("Multi Bridge: monitor de reproducción cancelado (tiempo agotado o superado)", xbmc.LOGINFO)
+            if _get_global_monitor_token() == my_token:
+                try:
+                    xbmcgui.Window(10000).clearProperty('BridgeMulti.HotSwitching')
+                except Exception:
+                    pass
             return
 
         xbmc.log("Multi Bridge: monitor de reproducción ACTIVO (vídeo detectado en reproducción: %s)" % (title_str or media_key), xbmc.LOGINFO)
+
+        # La marca de cambio en caliente ya cumplió su función (TMDbHelper ya recibió
+        # onAVStarted y restauró la sesión): limpiarla para que la parada normal del
+        # usuario sí envíe el scrobble/stop a Trakt en vez de tratarse como otro cambio.
+        try:
+            xbmcgui.Window(10000).clearProperty('BridgeMulti.HotSwitching')
+        except Exception:
+            pass
 
         # Asegurar el cierre inmediato del spinner de carga y barras OSD/SeekBar tras cambio en caliente
         # para que los subtítulos aparezcan abajo desde el primer instante
@@ -17331,6 +17344,10 @@ def _play_preloaded_episode(preloaded):
             _stop_player_cleanly(player)
 
     xbmc.log("Multi Bridge Instant Play: Los enlaces precargados no pudieron iniciar reproducción", xbmc.LOGWARNING)
+    try:
+        xbmcgui.Window(10000).clearProperty('BridgeMulti.HotSwitching')
+    except Exception:
+        pass
     return False
 
 def _get_next_episode_info(meta):
@@ -18951,6 +18968,10 @@ def _switch_to_link_impl(chosen_idx, links, meta, matched_item=None, engine='alf
             current_link_index=m_idx, meta=meta, old_playing_file=prev_file or None
         )
         return True
+    try:
+        xbmcgui.Window(10000).clearProperty('BridgeMulti.HotSwitching')
+    except Exception:
+        pass
     return False
 
 
