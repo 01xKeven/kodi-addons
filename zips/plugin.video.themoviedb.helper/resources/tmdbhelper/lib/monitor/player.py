@@ -213,6 +213,13 @@ class PlayerMonitor(Player, CommonMonitorFunctions):
             while not mon.abortRequested() and self._playback_seq == seq:
                 if self.isPlayingVideo():
                     self.scrobbler_update()
+                    # Si el start no pudo enviarse al arrancar (duración aún desconocida),
+                    # reintentarlo en cuanto el ticker ya la conozca.
+                    try:
+                        if self.scrobbler and not self.scrobbler.started and not self.scrobbler.stopped and self.scrobbler.total_time:
+                            self.scrobbler_start()
+                    except Exception:
+                        pass
                 if mon.waitForAbort(1):
                     break
             del mon
@@ -256,19 +263,9 @@ class PlayerMonitor(Player, CommonMonitorFunctions):
         self.reset_properties()
 
     def onPlayBackStopped(self):
-        is_next_ep = get_condvisibility("String.IsEqual(Window(Home).Property(BridgeMulti.NextEpisodeSwitching),true)")
-        if get_condvisibility("String.IsEqual(Window(Home).Property(BridgeMulti.HotSwitching),true)") and not is_next_ep:
-            if self.scrobbler:
-                self._hot_switch_state = {
-                    'content_id': self.scrobbler.content_id,
-                    'started': self.scrobbler.started,
-                    'syncing': self.scrobbler.syncing,
-                    'last_time': max(float(self._last_playback_time or 0), float(self.scrobbler.current_time or 0) if self.scrobbler.start_time else 0),
-                    'total_time': max(float(self._last_playback_total or 0), float(self.scrobbler.total_time or 0)),
-                }
-            self._playback_seq += 1
-            self.reset_properties()
-            return
+        # Stop inmediato siempre, también en cambio de servidor de Multi Bridge:
+        # Trakt cierra la sesión en ese momento y, al arrancar el nuevo enlace,
+        # get_playingitem/scrobbler_start envía el start de la nueva sesión.
         self._playback_seq += 1
         self._hot_switch_state = None
         if self.scrobbler:
