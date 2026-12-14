@@ -173,6 +173,11 @@ def routing():
 
         return open_osd_cast(params)
 
+    if mode == "osd_cast_close":
+        from modules.embuary_info import close_osd_cast
+
+        return close_osd_cast(params)
+
     if mode == "osd_prepare":
         from modules.embuary_info import prepare_osd_cast
 
@@ -182,6 +187,16 @@ def routing():
         from modules.embuary_info import prev_osd_cast_page
 
         return prev_osd_cast_page(params)
+
+    if mode == "osd_collection_page":
+        from modules.embuary_info import goto_osd_collection_page
+
+        return goto_osd_collection_page(params)
+
+    if mode == "osd_cast_page":
+        from modules.embuary_info import goto_osd_cast_page
+
+        return goto_osd_cast_page(params)
 
     if mode == "set_api_key":
         from modules.MDbList import set_api_key

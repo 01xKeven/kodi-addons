@@ -2160,6 +2160,45 @@ def _build_osd_cast_plugin_url(call_type, tmdb_id, season="", episode=""):
     return "plugin://plugin.video.themoviedb.helper/?" + urlencode(q)
 
 
+def _build_osd_collection_plugin_url(collection_id):
+    if not collection_id:
+        return ""
+    q = {
+        "info": "collection",
+        "tmdb_type": "collection",
+        "tmdb_id": str(collection_id),
+        "reload": str(int(datetime.datetime.now().timestamp())),
+    }
+    return "plugin://plugin.video.themoviedb.helper/?" + urlencode(q)
+
+
+def _resolve_osd_collection(tmdb_id):
+    # Devuelve (collection_id, nombre) solo si la película pertenece a una colección con más de una parte.
+    if not tmdb_id:
+        return None, ""
+    cache_key = "osd_collection_v1_%s" % tmdb_id
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        return cached.get("id") or None, cached.get("name") or ""
+    cid = None
+    cname = ""
+    try:
+        details = _tmdb_query("movie", tmdb_id, language_override="es-MX") or {}
+        col = details.get("belongs_to_collection") or {}
+        if col.get("id"):
+            col_data = _tmdb_query("collection", col["id"], language_override="es-MX") or {}
+            if len(col_data.get("parts") or []) > 1:
+                cid = col["id"]
+                cname = col_data.get("name") or col.get("name") or ""
+    except Exception:
+        pass
+    try:
+        _cache_set(cache_key, {"id": cid, "name": cname})
+    except Exception:
+        pass
+    return cid, cname
+
+
 def prepare_osd_cast(params=None):
     home = xbmcgui.Window(10000)
     info = _get_player_media_info()
@@ -2168,14 +2207,33 @@ def prepare_osd_cast(params=None):
     if call_type == "tv" and info.get("season") and info.get("episode"):
         title = "%s · %sx%02d" % (title, int(info["season"]), int(info["episode"]))
     home.setProperty("fentastic.osd_cast_title", title)
-    cast_url = _build_osd_cast_plugin_url(call_type, tmdb_id, info.get("season") or "", info.get("episode") or "")
-    home.setProperty("fentastic.osd_cast_url", cast_url)
+    cast_key = "%s|%s|%s|%s" % (call_type, tmdb_id or "", info.get("season") or "", info.get("episode") or "")
+    if home.getProperty("fentastic.osd_cast_key") != cast_key or not home.getProperty("fentastic.osd_cast_url"):
+        cast_url = _build_osd_cast_plugin_url(call_type, tmdb_id, info.get("season") or "", info.get("episode") or "")
+        home.setProperty("fentastic.osd_cast_url", cast_url)
+        home.setProperty("fentastic.osd_cast_key", cast_key)
+
+    # Colección de la película (debajo del reparto en el OSD): solo películas con colección real.
+    if call_type == "movie" and tmdb_id:
+        _col_id, _col_name = _resolve_osd_collection(tmdb_id)
+    else:
+        _col_id, _col_name = None, ""
+    if _col_id:
+        home.setProperty("fentastic.osd_collection_title", _col_name)
+        col_key = str(_col_id)
+        if home.getProperty("fentastic.osd_collection_key") != col_key or not home.getProperty("fentastic.osd_collection_url"):
+            home.setProperty("fentastic.osd_collection_url", _build_osd_collection_plugin_url(_col_id))
+            home.setProperty("fentastic.osd_collection_key", col_key)
+    else:
+        home.clearProperty("fentastic.osd_collection_url")
+        home.clearProperty("fentastic.osd_collection_title")
+        home.clearProperty("fentastic.osd_collection_key")
 
     # Si el usuario bajó de inmediato mientras aún cargaba container(9050), pasar el foco al reparto apenas llegue
     if tmdb_id:
         mon = xbmc.Monitor()
         for _ in range(240):
-            if mon.abortRequested() or not xbmc.getCondVisibility("Window.IsActive(videoosd)"):
+            if mon.abortRequested() or not xbmc.getCondVisibility("Window.IsActive(videoosd)") or not home.getProperty("fentastic.osd_cast_scrolled"):
                 break
             try:
                 num = int(xbmc.getInfoLabel("Container(9050).NumItems") or 0)
@@ -2189,13 +2247,60 @@ def prepare_osd_cast(params=None):
 
 
 def open_osd_cast(params=None):
+    home = xbmcgui.Window(10000)
+    # La skin ya activa la sección al instante; si el usuario la cerró, no hacer nada.
+    if not home.getProperty("fentastic.osd_cast_scrolled"):
+        return
+    # La skin ya movió el foco a la lista; solo usarlo si venimos de otra ruta.
+    if not xbmc.getCondVisibility("Control.HasFocus(9050) | Control.HasFocus(9051) | Control.HasFocus(9052)"):
+        xbmc.executebuiltin("SetFocus(9051)")
     prepare_osd_cast(params)
-    xbmc.executebuiltin("SetProperty(fentastic.osd_cast_scrolled,true,home)")
-    try:
-        num = int(xbmc.getInfoLabel("Container(9050).NumItems") or 0)
-    except Exception:
-        num = 0
-    xbmc.executebuiltin("SetFocus(9050,0)" if num > 0 else "SetFocus(9051)")
+    if not home.getProperty("fentastic.osd_cast_scrolled"):
+        return
+    if not xbmc.getCondVisibility("Control.HasFocus(9050) | Control.HasFocus(9051) | Control.HasFocus(9052)"):
+        xbmc.executebuiltin("SetFocus(9050,0)")
+
+
+def close_osd_cast(params=None):
+    home = xbmcgui.Window(10000)
+    home.clearProperty("fentastic.osd_collection_page")
+    home.clearProperty("fentastic.osd_cast_scrolled")
+    xbmc.Monitor().waitForAbort(0.08)
+    xbmc.executebuiltin("SetFocus(602)")
+
+
+def goto_osd_collection_page(params=None):
+    home = xbmcgui.Window(10000)
+    if not home.getProperty("fentastic.osd_collection_page"):
+        return
+    mon = xbmc.Monitor()
+    focused = False
+    for _ in range(200):
+        if mon.abortRequested() or not xbmc.getCondVisibility("Window.IsActive(videoosd)"):
+            break
+        if not home.getProperty("fentastic.osd_collection_page") or not home.getProperty("fentastic.osd_cast_scrolled"):
+            return
+        try:
+            num = int(xbmc.getInfoLabel("Container(9052).NumItems") or 0)
+        except Exception:
+            num = 0
+        if num > 0:
+            xbmc.executebuiltin("SetFocus(9052)")
+            focused = True
+            break
+        mon.waitForAbort(0.05)
+    if focused or (home.getProperty("fentastic.osd_collection_page") and home.getProperty("fentastic.osd_cast_scrolled")):
+        xbmc.executebuiltin("SetFocus(9052)")
+
+
+def goto_osd_cast_page(params=None):
+    home = xbmcgui.Window(10000)
+    if not home.getProperty("fentastic.osd_cast_scrolled"):
+        return
+    xbmc.Monitor().waitForAbort(0.08)
+    if not home.getProperty("fentastic.osd_cast_scrolled") or home.getProperty("fentastic.osd_collection_page"):
+        return
+    xbmc.executebuiltin("SetFocus(9050)")
 
 
 def prev_osd_cast_page(params=None):
