@@ -3,12 +3,12 @@
 	<onload condition="!Player.PauseEnabled">SetFocus(603)</onload>
 	<onload>ClearProperty(fentastic.osd_cast_scrolled,home)</onload>
 	<onload>ClearProperty(fentastic.osd_cast_has_prev,home)</onload>
-	<onload>SetProperty(fentastic.osd_cast_url,plugin://plugin.video.themoviedb.helper/?info=empty,home)</onload>
+	<onload>ClearProperty(fentastic.osd_collection_page,home)</onload>
 	<onload condition="!VideoPlayer.Content(livetv)">RunScript(script.fentastic.helper,mode=osd_prepare)</onload>
 	<onunload>ClearProperty(fentastic.osd_cast_scrolled,home)</onunload>
 	<onunload>ClearProperty(fentastic.osd_cast_has_prev,home)</onunload>
-	<onunload>ClearProperty(fentastic.osd_cast_url,home)</onunload>
 	<onunload>ClearProperty(fentastic.osd_cast_title,home)</onunload>
+	<onunload>ClearProperty(fentastic.osd_collection_page,home)</onunload>
 	<defaultcontrol always="true">602</defaultcontrol>
 	<depth>DepthOSD</depth>
 	<controls>
@@ -65,8 +65,10 @@
 					<scrolltime tween="sine">200</scrolltime>
 					<orientation>horizontal</orientation>
 					<onup>87</onup>
-					<ondown condition="!VideoPlayer.Content(LiveTV) + Integer.IsGreater(Container(9050).NumItems,0)">SetFocus(9050)</ondown>
-					<ondown condition="!VideoPlayer.Content(LiveTV) + !Integer.IsGreater(Container(9050).NumItems,0)">SetFocus(9051)</ondown>
+					<ondown condition="!VideoPlayer.Content(LiveTV)">ClearProperty(fentastic.osd_collection_page,home)</ondown>
+					<ondown condition="!VideoPlayer.Content(LiveTV)">SetProperty(fentastic.osd_cast_scrolled,true,home)</ondown>
+					<ondown condition="!VideoPlayer.Content(LiveTV)">RunScript(script.fentastic.helper,mode=osd_cast)</ondown>
+					<ondown condition="!VideoPlayer.Content(LiveTV)">SetFocus(9050,0)</ondown>
 					<onleft>70047</onleft>
 					<onright>70056</onright>
 					<control type="radiobutton" id="600">
@@ -99,8 +101,12 @@
 							<onleft>601</onleft>
 							<onright>603</onright>
 							<onup>87</onup>
-							<ondown condition="!VideoPlayer.Content(LiveTV) + Integer.IsGreater(Container(9050).NumItems,0)">SetFocus(9050)</ondown>
-							<ondown condition="!VideoPlayer.Content(LiveTV) + !Integer.IsGreater(Container(9050).NumItems,0)">SetFocus(9051)</ondown>
+							<onup>ClearProperty(fentastic.osd_collection_page,home)</onup>
+							<onup>ClearProperty(fentastic.osd_cast_scrolled,home)</onup>
+							<ondown condition="!VideoPlayer.Content(LiveTV)">ClearProperty(fentastic.osd_collection_page,home)</ondown>
+							<ondown condition="!VideoPlayer.Content(LiveTV)">SetProperty(fentastic.osd_cast_scrolled,true,home)</ondown>
+							<ondown condition="!VideoPlayer.Content(LiveTV)">RunScript(script.fentastic.helper,mode=osd_cast)</ondown>
+							<ondown condition="!VideoPlayer.Content(LiveTV)">SetFocus(9050,0)</ondown>
 							<onclick>PlayerControl(Play)</onclick>
 						</control>
 						<control type="image">
@@ -172,8 +178,10 @@
 					<scrolltime tween="sine">200</scrolltime>
 					<orientation>horizontal</orientation>
 					<onup>87</onup>
-					<ondown condition="!VideoPlayer.Content(LiveTV) + Integer.IsGreater(Container(9050).NumItems,0)">SetFocus(9050)</ondown>
-					<ondown condition="!VideoPlayer.Content(LiveTV) + !Integer.IsGreater(Container(9050).NumItems,0)">SetFocus(9051)</ondown>
+					<ondown condition="!VideoPlayer.Content(LiveTV)">ClearProperty(fentastic.osd_collection_page,home)</ondown>
+					<ondown condition="!VideoPlayer.Content(LiveTV)">SetProperty(fentastic.osd_cast_scrolled,true,home)</ondown>
+					<ondown condition="!VideoPlayer.Content(LiveTV)">RunScript(script.fentastic.helper,mode=osd_cast)</ondown>
+					<ondown condition="!VideoPlayer.Content(LiveTV)">SetFocus(9050,0)</ondown>
 					<onleft>608</onleft>
 					<onright>600</onright>
 					<!-- Audio Button -->
@@ -382,16 +390,12 @@
 
 		<!-- Reparto integrado debajo del OSD: oculto por completo hasta bajar, retratos grandes 2:3 con espacio amplio -->
 		<control type="group" id="9060">
-			<visible>!VideoPlayer.Content(LiveTV) + ![Window.IsVisible(SliderDialog) | Window.IsVisible(1110) | Window.IsVisible(osdaudiosettings) | Window.IsVisible(osdvideosettings) | Window.IsVisible(VideoBookmarks) | Window.IsVisible(playerprocessinfo) | Window.IsVisible(osdcmssettings) | Window.IsVisible(PVROSDChannels) | Window.IsVisible(pvrchannelguide) | Window.IsVisible(script-fentastic-embuary-person.xml) | Window.IsVisible(script-fentastic-embuary-video.xml) | Window.IsVisible(script-fentastic-embuary-image.xml)]</visible>
+			<visible>!VideoPlayer.Content(LiveTV) + ![Window.IsVisible(SliderDialog) | Window.IsVisible(1110) | Window.IsVisible(osdaudiosettings) | Window.IsVisible(osdvideosettings) | Window.IsVisible(VideoBookmarks) | Window.IsVisible(playerprocessinfo) | Window.IsVisible(osdcmssettings) | Window.IsVisible(PVROSDChannels) | Window.IsVisible(pvrchannelguide) | Window.IsVisible(script-fentastic-embuary-person.xml) | Window.IsVisible(script-fentastic-embuary-video.xml) | Window.IsVisible(script-fentastic-embuary-image.xml)] + !String.IsEmpty(Window(Home).Property(fentastic.osd_cast_scrolled)) + String.IsEmpty(Window(Home).Property(fentastic.osd_collection_page)) + Window.IsActive(videoosd)</visible>
 			<left>0</left>
-			<bottom>-430</bottom>
+			<bottom>0</bottom>
 			<width>100%</width>
 			<height>430</height>
-			<animation effect="slide" start="0,0" end="0,-430" time="240" tween="cubic" easing="out" condition="!String.IsEmpty(Window(Home).Property(fentastic.osd_cast_scrolled))">Conditional</animation>
-			<animation type="WindowClose" condition="!String.IsEmpty(Window(Home).Property(fentastic.osd_cast_scrolled))" reversible="False">
-				<effect type="fade" start="100" end="0" time="180"/>
-				<effect type="slide" start="0,0" end="0,430" time="240" tween="cubic" easing="out"/>
-			</animation>
+			<animation effect="fade" time="120">VisibleChange</animation>
 			<control type="group">
 				<centerleft>50%</centerleft>
 				<top>0</top>
@@ -410,6 +414,34 @@
 				<label>Reparto [COLOR accent_color]($INFO[Container(9050).NumItems])[/COLOR]</label>
 			</control>
 
+			<!-- Indicador: colección disponible (flecha pegada y alineada con el texto) -->
+			<control type="group">
+				<visible>!String.IsEmpty(Window(Home).Property(fentastic.osd_collection_url))</visible>
+				<left>0</left>
+				<top>0</top>
+				<width>1920</width>
+				<height>430</height>
+				<control type="label">
+					<right>48</right>
+					<top>8</top>
+					<width>360</width>
+					<height>30</height>
+					<font>font12</font>
+					<textcolor>accent_color</textcolor>
+					<shadowcolor>text_shadow</shadowcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<label>Colección disponible</label>
+				</control>
+				<control type="image">
+					<right>416</right>
+					<top>17</top>
+					<width>24</width>
+					<height>12</height>
+					<texture colordiffuse="accent_color">overlays/arrowdown.png</texture>
+				</control>
+			</control>
+
 			<!-- Botón Atrás integrado en la misma fila del reparto (página 2+) -->
 			<control type="group" id="9048">
 				<visible>!String.IsEmpty(Window(Home).Property(fentastic.osd_cast_has_prev))</visible>
@@ -424,11 +456,12 @@
 					<height>344</height>
 					<texturefocus/>
 					<texturenofocus/>
-					<onfocus>SetProperty(fentastic.osd_cast_scrolled,true,home)</onfocus>
 					<onright>9050</onright>
 					<ondown>noop</ondown>
 					<onleft>noop</onleft>
+					<onup>ClearProperty(fentastic.osd_collection_page,home)</onup>
 					<onup>ClearProperty(fentastic.osd_cast_scrolled,home)</onup>
+					<onup>SetFocus(602)</onup>
 					<onup condition="Player.PauseEnabled">SetFocus(602)</onup>
 					<onup condition="!Player.PauseEnabled">SetFocus(603)</onup>
 					<onclick>RunScript(script.fentastic.helper,mode=osd_cast_prev)</onclick>
@@ -513,12 +546,16 @@
 				<animation effect="slide" start="0,0" end="68,0" time="150" tween="cubic" easing="out" condition="!String.IsEmpty(Window(Home).Property(fentastic.osd_cast_has_prev))">Conditional</animation>
 				<orientation>horizontal</orientation>
 				<scrolltime tween="cubic" easing="out">200</scrolltime>
-				<onfocus>SetProperty(fentastic.osd_cast_scrolled,true,home)</onfocus>
 				<onleft condition="!String.IsEmpty(Window(Home).Property(fentastic.osd_cast_has_prev))">SetFocus(9049)</onleft>
 				<onleft condition="String.IsEmpty(Window(Home).Property(fentastic.osd_cast_has_prev))">9050</onleft>
 				<onright>9050</onright>
+				<ondown condition="!String.IsEmpty(Window(Home).Property(fentastic.osd_collection_url))">SetProperty(fentastic.osd_collection_page,true,home)</ondown>
+				<ondown condition="!String.IsEmpty(Window(Home).Property(fentastic.osd_collection_url))">RunScript(script.fentastic.helper,mode=osd_collection_page)</ondown>
+				<ondown condition="!String.IsEmpty(Window(Home).Property(fentastic.osd_collection_url))">SetFocus(9052,0)</ondown>
 				<ondown>noop</ondown>
+				<onup>ClearProperty(fentastic.osd_collection_page,home)</onup>
 				<onup>ClearProperty(fentastic.osd_cast_scrolled,home)</onup>
+				<onup>SetFocus(602)</onup>
 				<onup condition="Player.PauseEnabled">SetFocus(602)</onup>
 				<onup condition="!Player.PauseEnabled">SetFocus(603)</onup>
 				<onclick condition="!String.IsEmpty(Container(9050).ListItem.Property(tmdb_id))">RunScript(script.fentastic.helper,mode=embuary_person,tmdb_id=$INFO[Container(9050).ListItem.Property(tmdb_id)],query=$ESCINFO[Container(9050).ListItem.Label],thumb=$ESCINFO[Container(9050).ListItem.Thumb])</onclick>
@@ -693,9 +730,10 @@
 					<height>72</height>
 					<texturefocus border="21" colordiffuse="button_focus">masks/settingspanel.png</texturefocus>
 					<texturenofocus border="21" colordiffuse="button_focus2">masks/settingspanel-unfocused.png</texturenofocus>
-					<onfocus>SetProperty(fentastic.osd_cast_scrolled,true,home)</onfocus>
 					<onfocus condition="Integer.IsGreater(Container(9050).NumItems,0)">SetFocus(9050,0)</onfocus>
+					<onup>ClearProperty(fentastic.osd_collection_page,home)</onup>
 					<onup>ClearProperty(fentastic.osd_cast_scrolled,home)</onup>
+					<onup>SetFocus(602)</onup>
 					<onup condition="Player.PauseEnabled">SetFocus(602)</onup>
 					<onup condition="!Player.PauseEnabled">SetFocus(603)</onup>
 					<ondown>noop</ondown>
@@ -737,6 +775,148 @@
 					<visible>!Container(9050).IsUpdating</visible>
 				</control>
 			</control>
+			</control>
+		</control>
+
+		<!-- Colección debajo del reparto: solo si la película pertenece a una colección -->
+		<control type="group" id="9061">
+			<visible>!String.IsEmpty(Window(Home).Property(fentastic.osd_collection_url)) + !VideoPlayer.Content(LiveTV) + ![Window.IsVisible(SliderDialog) | Window.IsVisible(1110) | Window.IsVisible(osdaudiosettings) | Window.IsVisible(osdvideosettings) | Window.IsVisible(VideoBookmarks) | Window.IsVisible(playerprocessinfo) | Window.IsVisible(osdcmssettings) | Window.IsVisible(PVROSDChannels) | Window.IsVisible(pvrchannelguide) | Window.IsVisible(script-fentastic-embuary-person.xml) | Window.IsVisible(script-fentastic-embuary-video.xml) | Window.IsVisible(script-fentastic-embuary-image.xml)] + !String.IsEmpty(Window(Home).Property(fentastic.osd_cast_scrolled)) + !String.IsEmpty(Window(Home).Property(fentastic.osd_collection_page)) + Window.IsActive(videoosd)</visible>
+			<left>0</left>
+			<bottom>0</bottom>
+			<width>100%</width>
+			<height>430</height>
+			<animation effect="fade" time="120">VisibleChange</animation>
+			<control type="group">
+				<centerleft>50%</centerleft>
+				<top>0</top>
+				<width>1920</width>
+				<height>430</height>
+				<control type="label">
+					<left>48</left>
+					<top>6</top>
+					<width>1400</width>
+					<height>40</height>
+					<font>font25_title</font>
+					<textcolor>white</textcolor>
+					<shadowcolor>text_shadow</shadowcolor>
+					<label>Colección: $INFO[Window(Home).Property(fentastic.osd_collection_title)] [COLOR accent_color]($INFO[Container(9052).NumItems])[/COLOR]</label>
+				</control>
+				<control type="panel" id="9052">
+					<left>102</left>
+					<top>42</top>
+					<width>1715</width>
+					<height>388</height>
+					<orientation>horizontal</orientation>
+					<scrolltime tween="cubic" easing="out">200</scrolltime>
+					<onleft>9052</onleft>
+					<onright>9052</onright>
+					<onup>ClearProperty(fentastic.osd_collection_page,home)</onup>
+					<onup>SetFocus(9050)</onup>
+					<onup>RunScript(script.fentastic.helper,mode=osd_cast_page)</onup>
+					<preloaditems>2</preloaditems>
+					<content>$INFO[Window(Home).Property(fentastic.osd_collection_url)]</content>
+					<onclick condition="!String.IsEmpty(Container(9052).ListItem.Property(tmdb_id))">RunScript(script.fentastic.helper,mode=embuary_video,tmdb_id=$INFO[Container(9052).ListItem.Property(tmdb_id)],query=$ESCINFO[Container(9052).ListItem.Label])</onclick>
+					<onclick condition="String.IsEmpty(Container(9052).ListItem.Property(tmdb_id)) + !String.IsEmpty(Container(9052).ListItem.UniqueID(tmdb))">RunScript(script.fentastic.helper,mode=embuary_video,tmdb_id=$INFO[Container(9052).ListItem.UniqueID(tmdb)],query=$ESCINFO[Container(9052).ListItem.Label])</onclick>
+					<itemlayout height="370" width="245">
+						<control type="group">
+							<left>0</left>
+							<top>10</top>
+							<control type="image">
+								<left>20</left>
+								<top>20</top>
+								<width>214</width>
+								<height>277</height>
+								<texture diffuse="masks/poster.png">DefaultMovies.png</texture>
+								<aspectratio aligny="center">keep</aspectratio>
+							</control>
+							<control type="image">
+								<left>20</left>
+								<top>20</top>
+								<width>214</width>
+								<height>277</height>
+								<texture diffuse="masks/poster.png" background="true">$INFO[ListItem.Art(poster)]</texture>
+								<aspectratio aligny="center">keep</aspectratio>
+								<visible>!String.IsEmpty(ListItem.Art(poster))</visible>
+							</control>
+							<control type="label">
+								<left>25</left>
+								<top>283</top>
+								<width>204</width>
+								<height>67</height>
+								<align>center</align>
+								<aligny>center</aligny>
+								<font>font12</font>
+								<textcolor>white</textcolor>
+								<label>$INFO[ListItem.Label]</label>
+							</control>
+							<control type="label">
+								<left>25</left>
+								<top>310</top>
+								<width>204</width>
+								<height>67</height>
+								<align>center</align>
+								<aligny>center</aligny>
+								<font>font12</font>
+								<textcolor>grey</textcolor>
+								<label>$INFO[ListItem.Label2]</label>
+							</control>
+						</control>
+					</itemlayout>
+					<focusedlayout height="370" width="245">
+						<control type="group">
+							<left>0</left>
+							<top>10</top>
+							<control type="image">
+								<left>29</left>
+								<top>15</top>
+								<width>196</width>
+								<height>287</height>
+								<include>FocusBounce</include>
+								<texture colordiffuse="button_focus">masks/poster.png</texture>
+								<visible>Control.HasFocus(9052)</visible>
+							</control>
+							<control type="image">
+								<left>20</left>
+								<top>20</top>
+								<width>214</width>
+								<height>277</height>
+								<texture diffuse="masks/poster.png">DefaultMovies.png</texture>
+								<aspectratio aligny="center">keep</aspectratio>
+							</control>
+							<control type="image">
+								<left>20</left>
+								<top>20</top>
+								<width>214</width>
+								<height>277</height>
+								<texture diffuse="masks/poster.png" background="true">$INFO[ListItem.Art(poster)]</texture>
+								<aspectratio aligny="center">keep</aspectratio>
+								<visible>!String.IsEmpty(ListItem.Art(poster))</visible>
+							</control>
+							<control type="label">
+								<left>25</left>
+								<top>283</top>
+								<width>204</width>
+								<height>67</height>
+								<align>center</align>
+								<aligny>center</aligny>
+								<font>font12</font>
+								<textcolor>white</textcolor>
+								<label>$INFO[ListItem.Label]</label>
+							</control>
+							<control type="label">
+								<left>25</left>
+								<top>310</top>
+								<width>204</width>
+								<height>67</height>
+								<align>center</align>
+								<aligny>center</aligny>
+								<font>font12</font>
+								<textcolor>grey</textcolor>
+								<label>$INFO[ListItem.Label2]</label>
+							</control>
+						</control>
+					</focusedlayout>
+				</control>
 			</control>
 		</control>
 
