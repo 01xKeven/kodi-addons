@@ -37,6 +37,8 @@
 						<pagecontrol>29010</pagecontrol>
 						<include content="WidgetListSquare" condition="!Skin.HasSetting(HomeAddonsNoVideoAddons)">
 							<param name="content_path" value="addons://sources/video/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.29100)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.29100))"/>
 							<param name="widget_header" value="$LOCALIZE[1037]"/>
 							<param name="widget_target" value="videos"/>
 							<param name="sortby" value="lastused"/>
@@ -46,6 +48,8 @@
 						</include>
 						<include content="WidgetListSquare" condition="!Skin.HasSetting(HomeAddonsNoProgramAddons)">
 							<param name="content_path" value="addons://sources/executable/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.29300)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.29300))"/>
 							<param name="widget_header" value="$LOCALIZE[1043]"/>
 							<param name="widget_target" value="programs"/>
 							<param name="sortby" value="lastused"/>
@@ -185,12 +189,16 @@
 						<pagecontrol>7010</pagecontrol>
 						<include content="WidgetListCategory" condition="Library.HasContent(music) + !Skin.HasSetting(HomeMusicNoCategories)">
 							<param name="content_path" value="library://music/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.7900)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.7900))"/>
 							<param name="widget_header" value="$LOCALIZE[31148]"/>
 							<param name="widget_target" value="music"/>
 							<param name="list_id" value="7900"/>
 						</include>
 						<include content="WidgetListSquare" condition="Library.HasContent(music) + !Skin.HasSetting(HomeMusicNoRecentlyPlayedAlbums)">
 							<param name="content_path" value="musicdb://recentlyplayedalbums"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.7100)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.7100))"/>
 							<param name="widget_header" value="$LOCALIZE[517]"/>
 							<param name="widget_target" value="music"/>
 							<param name="list_id" value="7100"/>
@@ -200,6 +208,8 @@
 						</include>
 						<include content="WidgetListSquare" condition="Library.HasContent(music) + !Skin.HasSetting(HomeMusicNoRecentlyAddedAlbums)">
 							<param name="content_path" value="musicdb://recentlyaddedalbums/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.7200)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.7200))"/>
 							<param name="widget_header" value="$LOCALIZE[359]"/>
 							<param name="widget_target" value="music"/>
 							<param name="list_id" value="7200"/>
@@ -209,6 +219,8 @@
 						</include>
 						<include content="WidgetListSquare" condition="Library.HasContent(music) + !Skin.HasSetting(HomeMusicNoRandomAlbums)">
 							<param name="content_path" value="special://skin/playlists/random_albums.xsp"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.7300)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.7300))"/>
 							<param name="widget_header" value="$LOCALIZE[31012]"/>
 							<param name="widget_target" value="music"/>
 							<param name="list_id" value="7300"/>
@@ -218,6 +230,8 @@
 						</include>
 						<include content="WidgetListSquare" condition="Library.HasContent(music) + !Skin.HasSetting(HomeMusicNoRandomArtists)">
 							<param name="content_path" value="special://skin/playlists/random_artists.xsp"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.7400)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.7400))"/>
 							<param name="widget_header" value="$LOCALIZE[31013]"/>
 							<param name="widget_target" value="music"/>
 							<param name="list_id" value="7400"/>
@@ -225,6 +239,8 @@
 						</include>
 						<include content="WidgetListSquare" condition="Library.HasContent(music) + !Skin.HasSetting(HomeMusicNoUnplayedAlbums)">
 							<param name="content_path" value="special://skin/playlists/unplayed_albums.xsp"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.7500)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.7500))"/>
 							<param name="widget_header" value="$LOCALIZE[31014]"/>
 							<param name="widget_target" value="music"/>
 							<param name="list_id" value="7500"/>
@@ -234,6 +250,8 @@
 						</include>
 						<include content="WidgetListSquare" condition="Library.HasContent(music) + !Skin.HasSetting(HomeMusicNoMostPlayedAlbums)">
 							<param name="content_path" value="special://skin/playlists/mostplayed_albums.xsp"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.7600)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.7600))"/>
 							<param name="widget_header" value="$LOCALIZE[31011]"/>
 							<param name="widget_target" value="music"/>
 							<param name="list_id" value="7600"/>
@@ -266,6 +284,8 @@
 						<pagecontrol>8010</pagecontrol>
 						<include content="WidgetListCategory" condition="!Skin.HasSetting(HomeAddonsNoCategories)">
 							<param name="content_path" value="addons://"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.8900)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.8900))"/>
 							<param name="widget_header" value="$LOCALIZE[31148]"/>
 							<param name="widget_target" value="addonbrowser"/>
 							<param name="list_id" value="8900"/>
@@ -273,6 +293,8 @@
 						</include>
 						<include content="WidgetListSquare" condition="!Skin.HasSetting(HomeAddonsNoVideoAddons)">
 							<param name="content_path" value="addons://sources/video/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.8100)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.8100))"/>
 							<param name="widget_header" value="$LOCALIZE[1037]"/>
 							<param name="widget_target" value="videos"/>
 							<param name="sortby" value="lastused"/>
@@ -282,6 +304,8 @@
 						</include>
 						<include content="WidgetListSquare" condition="!Skin.HasSetting(HomeAddonsNoMusicAddons)">
 							<param name="content_path" value="addons://sources/audio/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.8200)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.8200))"/>
 							<param name="widget_header" value="$LOCALIZE[1038]"/>
 							<param name="widget_target" value="music"/>
 							<param name="sortby" value="lastused"/>
@@ -291,6 +315,8 @@
 						</include>
 						<include content="WidgetListSquare" condition="!Skin.HasSetting(HomeAddonsNoGameAddons)">
 							<param name="content_path" value="addons://sources/game/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.8700)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.8700))"/>
 							<param name="widget_header" value="$LOCALIZE[35049]"/>
 							<param name="widget_target" value="games"/>
 							<param name="sortby" value="lastused"/>
@@ -301,6 +327,8 @@
 						</include>
 						<include content="WidgetListSquare" condition="!Skin.HasSetting(HomeAddonsNoProgramAddons)">
 							<param name="content_path" value="addons://sources/executable/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.8300)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.8300))"/>
 							<param name="widget_header" value="$LOCALIZE[1043]"/>
 							<param name="widget_target" value="programs"/>
 							<param name="sortby" value="lastused"/>
@@ -310,6 +338,8 @@
 						</include>
 						<include content="WidgetListSquare" condition="System.Platform.Android + !Skin.HasSetting(HomeAddonsNoAndroidApps)">
 							<param name="content_path" value="androidapp://sources/apps/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.8400)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.8400))"/>
 							<param name="widget_header" value="$LOCALIZE[20244]"/>
 							<param name="widget_target" value="programs"/>
 							<param name="sortby" value="lastused"/>
@@ -319,6 +349,8 @@
 						</include>
 						<include content="WidgetListSquare" condition="!Skin.HasSetting(HomeAddonsNoPictureAddons)">
 							<param name="content_path" value="addons://sources/image/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.8500)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.8500))"/>
 							<param name="widget_header" value="$LOCALIZE[1039]"/>
 							<param name="widget_target" value="pictures"/>
 							<param name="sortby" value="lastused"/>
@@ -349,18 +381,24 @@
 						<pagecontrol>11010</pagecontrol>
 						<include content="WidgetListCategory" condition="!Skin.HasSetting(HomeVideosNoLibrary)">
 							<param name="content_path" value="library://video/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.11900)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.11900))"/>
 							<param name="widget_header" value="$LOCALIZE[31148]"/>
 							<param name="widget_target" value="videos"/>
 							<param name="list_id" value="11900"/>
 						</include>
 						<include content="WidgetListCategory" condition="!Skin.HasSetting(HomeVideosNoSources)">
 							<param name="content_path" value="sources://video/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.11100)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.11100))"/>
 							<param name="widget_header" value="$LOCALIZE[20094]"/>
 							<param name="widget_target" value="videos"/>
 							<param name="list_id" value="11100"/>
 						</include>
 						<include content="WidgetListCategory" condition="!Skin.HasSetting(HomeVideosNoPlaylists)">
 							<param name="content_path" value="special://videoplaylists/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.11200)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.11200))"/>
 							<param name="widget_header" value="$LOCALIZE[136]"/>
 							<param name="widget_target" value="videos"/>
 							<param name="list_id" value="11200"/>
@@ -390,11 +428,15 @@
 						<pagecontrol>12010</pagecontrol>
 						<include content="WidgetListCategory" condition="System.HasPVRAddon + !Skin.HasSetting(HomeTVNoCategories)">
 							<param name="content_path" value="pvr://tv/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.12900)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.12900))"/>
 							<param name="widget_header" value="$LOCALIZE[31148]"/>
 							<param name="list_id" value="12900"/>
 						</include>
 						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeTVNoLastPlayedChannels)">
 							<param name="content_path" value="pvr://channels/tv/*?view=lastplayed"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.12200)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.12200))"/>
 							<param name="sortby" value="lastplayed"/>
 							<param name="sortorder" value="descending"/>
 							<param name="widget_header" value="$LOCALIZE[31016]"/>
@@ -403,6 +445,8 @@
 						</include>
 						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeTVNoRecordings)">
 							<param name="content_path" value="pvr://recordings/tv/active?view=flat"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.12300)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.12300))"/>
 							<param name="sortby" value="date"/>
 							<param name="sortorder" value="descending"/>
 							<param name="widget_header" value="$LOCALIZE[31015]"/>
@@ -412,6 +456,8 @@
 						</include>
 						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeTVNoTimers)">
 							<param name="content_path" value="pvr://timers/tv/timers/?view=hidedisabled"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.12400)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.12400))"/>
 							<param name="sortorder" value="ascending"/>
 							<param name="sortby" value="date"/>
 							<param name="widget_header" value="$LOCALIZE[19040]"/>
@@ -422,6 +468,8 @@
 						</include>
 						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeTVNoGuide)">
 							<param name="content_path" value="pvr://channels/tv"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.12500)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.12500))"/>
 							<param name="widget_header" value="$LOCALIZE[19173]"/>
 							<param name="widget_target" value="tvguide"/>
 							<param name="list_id" value="12500"/>
@@ -429,6 +477,8 @@
 						</include>
 						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeTVNoSearch)">
 							<param name="content_path" value="pvr://search/tv/savedsearches"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.12600)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.12600))"/>
 							<param name="sortorder" value="descending"/>
 							<param name="sortby" value="date"/>
 							<param name="widget_header" value="$LOCALIZE[19337]"/>
@@ -458,11 +508,15 @@
 						<pagecontrol>13010</pagecontrol>
 						<include content="WidgetListCategory" condition="System.HasPVRAddon + !Skin.HasSetting(HomeRadioNoCategories)">
 							<param name="content_path" value="pvr://radio/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.13900)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.13900))"/>
 							<param name="widget_header" value="$LOCALIZE[31148]"/>
 							<param name="list_id" value="13900"/>
 						</include>
 						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeRadioNoLastPlayedChannels)">
 							<param name="content_path" value="pvr://channels/radio/*?view=lastplayed"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.13200)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.13200))"/>
 							<param name="sortby" value="lastplayed"/>
 							<param name="sortorder" value="descending"/>
 							<param name="widget_header" value="$LOCALIZE[31018]"/>
@@ -471,6 +525,8 @@
 						</include>
 						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeRadioNoRecordings)">
 							<param name="content_path" value="pvr://recordings/radio/active?view=flat"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.13300)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.13300))"/>
 							<param name="sortby" value="date"/>
 							<param name="sortorder" value="descending"/>
 							<param name="widget_header" value="$LOCALIZE[31015]"/>
@@ -480,6 +536,8 @@
 						</include>
 						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeRadioNoTimers)">
 							<param name="content_path" value="pvr://timers/radio/timers/?view=hidedisabled"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.13400)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.13400))"/>
 							<param name="sortorder" value="ascending"/>
 							<param name="sortby" value="date"/>
 							<param name="widget_header" value="$LOCALIZE[19040]"/>
@@ -490,6 +548,8 @@
 						</include>
 						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeRadioNoGuide)">
 							<param name="content_path" value="pvr://channels/radio"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.13500)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.13500))"/>
 							<param name="widget_header" value="$LOCALIZE[19174]"/>
 							<param name="widget_target" value="radioguide"/>
 							<param name="list_id" value="13500"/>
@@ -497,6 +557,8 @@
 						</include>
 						<include content="WidgetListPVR" condition="System.HasPVRAddon + !Skin.HasSetting(HomeRadioNoSearch)">
 							<param name="content_path" value="pvr://search/radio/savedsearches"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.13600)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.13600))"/>
 							<param name="sortorder" value="descending"/>
 							<param name="sortby" value="date"/>
 							<param name="widget_header" value="$LOCALIZE[19337]"/>
@@ -537,7 +599,7 @@
 						<scrolltime tween="cubic" easing="out">500</scrolltime>
 						<orientation>vertical</orientation>
 						<pagecontrol>14010</pagecontrol>
-						<visible>![Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + [Integer.IsGreater(Container(14100).NumItems,0) | Container(14100).IsUpdating]</visible>
+						<visible>![Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + [Integer.IsGreater(Container(14100).NumItems,0) | Container(14100).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.14100))]</visible>
 						<itemlayout width="280" height="365">
 							<control type="group">
 								<top>130</top>
@@ -559,7 +621,7 @@
 								</include>
 							</control>
 						</focusedlayout>
-						<content>favourites://</content>
+						<content>$INFO[Window(Home).Property(fentastic.widget_path.14100)]</content>
 					</control>
 					<!-- Fullscreen favourites widget layout -->
 					<control type="panel" id="14100">
@@ -579,7 +641,7 @@
 						<scrolltime tween="cubic" easing="out">500</scrolltime>
 						<orientation>vertical</orientation>
 						<pagecontrol>14010</pagecontrol>
-						<visible>[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + [Integer.IsGreater(Container(14100).NumItems,0) | Container(14100).IsUpdating]</visible>
+						<visible>[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + [Integer.IsGreater(Container(14100).NumItems,0) | Container(14100).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.14100))]</visible>
 						<itemlayout width="275" height="365">
 							<control type="group">
 								<top>130</top>
@@ -601,7 +663,7 @@
 								</include>
 							</control>
 						</focusedlayout>
-						<content>favourites://</content>
+						<content>$INFO[Window(Home).Property(fentastic.widget_path.14100)]</content>
 					</control>
 					<include content="ImageWidget">
 						<param name="text_label" value="$LOCALIZE[31025]"/>
@@ -741,12 +803,16 @@
 						<pagecontrol>16010</pagecontrol>
 						<include content="WidgetListCategory" condition="Library.HasContent(musicvideos) + !Skin.HasSetting(HomeMusicVideosNoCategories)">
 							<param name="content_path" value="library://video/musicvideos/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.16900)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.16900))"/>
 							<param name="widget_header" value="$LOCALIZE[31148]"/>
 							<param name="widget_target" value="videos"/>
 							<param name="list_id" value="16900"/>
 						</include>
 						<include content="WidgetListEpisodes" condition="Library.HasContent(musicvideos) + !Skin.HasSetting(show_musicvideoposter) + !Skin.HasSetting(HomeMusicVideosNoRecentlyAdded)">
 							<param name="content_path" value="videodb://recentlyaddedmusicvideos/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.16300)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.16300))"/>
 							<param name="widget_header" value="$LOCALIZE[20390]"/>
 							<param name="widget_target" value="videos"/>
 							<param name="main_label" value="$INFO[ListItem.Label]"/>
@@ -757,6 +823,8 @@
 						</include>
 						<include content="WidgetListPoster" condition="Library.HasContent(musicvideos) + Skin.HasSetting(show_musicvideoposter) + !Skin.HasSetting(HomeMusicVideosNoRecentlyAdded)">
 							<param name="content_path" value="videodb://recentlyaddedmusicvideos/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.16300)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.16300))"/>
 							<param name="widget_header" value="$LOCALIZE[20390]"/>
 							<param name="widget_target" value="videos"/>
 							<param name="fallback_image" value="DefaultMusicSongs.png"/>
@@ -764,6 +832,8 @@
 						</include>
 						<include content="WidgetListEpisodes" condition="Library.HasContent(musicvideos) + !Skin.HasSetting(show_musicvideoposter)">
 							<param name="content_path" value="special://skin/playlists/unwatched_musicvideos.xsp"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.16400)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.16400))"/>
 							<param name="widget_header" value="$LOCALIZE[31151]"/>
 							<param name="widget_target" value="videos"/>
 							<param name="main_label" value="$INFO[ListItem.Label]"/>
@@ -774,6 +844,8 @@
 						</include>
 						<include content="WidgetListPoster" condition="Library.HasContent(musicvideos) + Skin.HasSetting(show_musicvideoposter)">
 							<param name="content_path" value="special://skin/playlists/unwatched_musicvideos.xsp"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.16400)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.16400))"/>
 							<param name="widget_header" value="$LOCALIZE[31151]"/>
 							<param name="widget_target" value="videos"/>
 							<param name="fallback_image" value="DefaultMusicSongs.png"/>
@@ -781,12 +853,16 @@
 						</include>
 						<include content="WidgetListSquare" condition="Library.HasContent(musicvideos) + !Skin.HasSetting(HomeMusicVideosNoRandomArtists)">
 							<param name="content_path" value="special://skin/playlists/random_musicvideo_artists.xsp"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.16200)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.16200))"/>
 							<param name="widget_header" value="$LOCALIZE[31013]"/>
 							<param name="widget_target" value="music"/>
 							<param name="list_id" value="16200"/>
 						</include>
 						<include content="WidgetListEpisodes" condition="Library.HasContent(musicvideos) + !Skin.HasSetting(show_musicvideoposter) + !Skin.HasSetting(HomeMusicVideosNoRandomVideos)">
 							<param name="content_path" value="special://skin/playlists/random_musicvideos.xsp"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.16500)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.16500))"/>
 							<param name="widget_header" value="$LOCALIZE[31152]"/>
 							<param name="widget_target" value="videos"/>
 							<param name="main_label" value="$INFO[ListItem.Label]"/>
@@ -797,6 +873,8 @@
 						</include>
 						<include content="WidgetListPoster" condition="Library.HasContent(musicvideos) + Skin.HasSetting(show_musicvideoposter) + !Skin.HasSetting(HomeMusicVideosNoRandomVideos)">
 							<param name="content_path" value="special://skin/playlists/random_musicvideos.xsp"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.16500)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.16500))"/>
 							<param name="widget_header" value="$LOCALIZE[31152]"/>
 							<param name="widget_target" value="videos"/>
 							<param name="fallback_image" value="DefaultMusicSongs.png"/>
@@ -804,6 +882,8 @@
 						</include>
 						<include content="WidgetListCategory" condition="Library.HasContent(musicvideos) + !Skin.HasSetting(HomeMusicVideosNoStudios)">
 							<param name="content_path" value="videodb://musicvideos/studios/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.16600)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.16600))"/>
 							<param name="widget_header" value="$LOCALIZE[20388]"/>
 							<param name="widget_target" value="music"/>
 							<param name="list_id" value="16600"/>
@@ -832,6 +912,8 @@
 						<include>WidgetGroupListCommon</include>
 						<include content="WidgetListCategory" condition="!Skin.HasSetting(HomeMenuNoPicturesButton)">
 							<param name="content_path" value="sources://pictures/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.4100)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.4100))"/>
 							<param name="widget_header" value="$LOCALIZE[20094]"/>
 							<param name="widget_target" value="pictures"/>
 							<param name="list_id" value="4100"/>
@@ -849,6 +931,8 @@
 						<pagecontrol>17010</pagecontrol>
 						<include content="WidgetListSquare">
 							<param name="content_path" value="addons://sources/game/"/>
+							<param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.17200)]"/>
+							<param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.17200))"/>
 							<param name="widget_header" value="$LOCALIZE[35049]"/>
 							<param name="widget_target" value="games"/>
 							<param name="sortby" value="lastused"/>

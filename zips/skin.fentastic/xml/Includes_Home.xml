@@ -74,6 +74,7 @@
 	<include name="CategoryLabel">
 		<!-- TODO Add one-click functionality for Trakt Manager, viewing of trailers etc -->
 		<param name="visible">true</param>
+		<param name="empty_ready">false</param>
 		<param name="item_treshold">0</param>
 		<param name="label_focus">$INFO[Container($PARAM[list_id]).ListItem.Title,[B] | [/B]]</param>
 		<param name="label_focus_episodes">$INFO[Container($PARAM[list_id]).ListItem.TVShowTitle,[B] | [/B]]$INFO[Container($PARAM[list_id]).ListItem.Title,[B] | [/B]]</param>
@@ -85,7 +86,7 @@
 				<onback>SetFocus(9000)</onback>
 				<height>90</height>
 				<width>2237</width>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,$PARAM[item_treshold]) | [Container($PARAM[list_id]).IsUpdating + Integer.IsEqual(Container($PARAM[list_id]).NumItems,0)]</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,$PARAM[item_treshold]) | Container($PARAM[list_id]).IsUpdating | $PARAM[empty_ready]</visible>
 				<visible>$PARAM[visible]</visible>
 				<control type="grouplist">
 					<width>2237</width>
@@ -295,6 +296,7 @@
 	</include>
 	<include name="CategoryLabelWidget">
 		<param name="visible">true</param>
+		<param name="empty_ready">false</param>
 		<param name="item_treshold">0</param>
 		<param name="label_focus">$INFO[Container($PARAM[list_id]).ListItem.Title,[B] | [/B]]</param>
 		<param name="label_focus_episodes">$INFO[Container($PARAM[list_id]).ListItem.TVShowTitle,[B] | [/B]]$INFO[Container($PARAM[list_id]).ListItem.Title,[B] | [/B]]</param>
@@ -306,7 +308,7 @@
 				<onback>SetFocus(9000)</onback>
 				<height>90</height>
 				<width>2237</width>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,$PARAM[item_treshold]) | [Container($PARAM[list_id]).IsUpdating + Integer.IsEqual(Container($PARAM[list_id]).NumItems,0)]</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,$PARAM[item_treshold]) | Container($PARAM[list_id]).IsUpdating | $PARAM[empty_ready]</visible>
 				<visible>$PARAM[visible]</visible>
 				<control type="grouplist">
 					<width>2237</width>
@@ -529,16 +531,204 @@
 			</control>
 		</definition>
 	</include>
+	<include name="EmptyWidgetPlaceholder">
+		<param name="container_top">115</param>
+		<param name="container_height">410</param>
+		<param name="card_left">68</param>
+		<param name="card_top">15</param>
+		<param name="card_width">235</param>
+		<param name="card_height">322</param>
+		<param name="mask_texture">masks/poster.png</param>
+		<param name="compact">false</param>
+		<param name="empty_ready">false</param>
+		<param name="visible">true</param>
+		<definition>
+			<control type="fixedlist" id="$PARAM[list_id]998">
+				<left>0</left>
+				<top>$PARAM[container_top]</top>
+				<width>2312</width>
+				<height>$PARAM[container_height]</height>
+				<orientation>horizontal</orientation>
+				<movement>0</movement>
+				<focusposition>0</focusposition>
+				<onleft condition="[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)">$PARAM[list_id]998</onleft>
+				<onleft condition="![[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)]">9000</onleft>
+				<onright>$PARAM[list_id]998</onright>
+				<onback condition="Skin.HasSetting(CinemaLookFeel)">SetFocus(1700)</onback>
+				<onback condition="!Skin.HasSetting(CinemaLookFeel)">SetFocus(9000)</onback>
+				<onfocus>SetProperty(fentastic.widget_focus,true,home)</onfocus>
+				<onunfocus>ClearProperty(fentastic.widget_focus,home)</onunfocus>
+				<visible>$PARAM[empty_ready] + !Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) + !Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>$PARAM[visible]</visible>
+				<animation effect="fade" start="0" end="100" time="150">Visible</animation>
+				<itemlayout width="560" height="470">
+					<control type="group">
+						<left>$PARAM[card_left]</left>
+						<top>$PARAM[card_top]</top>
+						<width>$PARAM[card_width]</width>
+						<height>$PARAM[card_height]</height>
+						<control type="image">
+							<left>-2</left>
+							<right>-2</right>
+							<top>-2</top>
+							<bottom>-2</bottom>
+							<texture colordiffuse="FF3A3F4B">$PARAM[mask_texture]</texture>
+							<bordersize>19</bordersize>
+						</control>
+						<control type="image">
+							<left>0</left>
+							<right>0</right>
+							<top>0</top>
+							<bottom>0</bottom>
+							<texture colordiffuse="EE21252C">$PARAM[mask_texture]</texture>
+							<bordersize>20</bordersize>
+						</control>
+						<control type="group">
+							<visible>!$PARAM[compact]</visible>
+							<control type="image">
+								<centerleft>50%</centerleft>
+								<centertop>43%</centertop>
+								<width>42</width>
+								<height>42</height>
+								<aspectratio>keep</aspectratio>
+								<texture colordiffuse="99A6AFBD">icons/infodialogs/info.png</texture>
+							</control>
+							<control type="label">
+								<left>24</left>
+								<right>24</right>
+								<centertop>62%</centertop>
+								<height>38</height>
+								<align>center</align>
+								<aligny>center</aligny>
+								<font>font13</font>
+								<textcolor>FFDCE1E8</textcolor>
+								<shadowcolor>text_shadow</shadowcolor>
+								<label>[B]Sin datos[/B]</label>
+							</control>
+						</control>
+						<control type="group">
+							<visible>$PARAM[compact]</visible>
+							<control type="image">
+								<left>64</left>
+								<centertop>50%</centertop>
+								<width>30</width>
+								<height>30</height>
+								<aspectratio>keep</aspectratio>
+								<texture colordiffuse="99A6AFBD">icons/infodialogs/info.png</texture>
+							</control>
+							<control type="label">
+								<left>104</left>
+								<right>28</right>
+								<centertop>50%</centertop>
+								<height>40</height>
+								<align>left</align>
+								<aligny>center</aligny>
+								<font>font13</font>
+								<textcolor>FFDCE1E8</textcolor>
+								<shadowcolor>text_shadow</shadowcolor>
+								<label>[B]Sin datos[/B]</label>
+							</control>
+						</control>
+					</control>
+				</itemlayout>
+				<focusedlayout width="560" height="470">
+					<control type="group">
+						<depth>DepthContentPopout</depth>
+						<left>$PARAM[card_left]</left>
+						<top>$PARAM[card_top]</top>
+						<width>$PARAM[card_width]</width>
+						<height>$PARAM[card_height]</height>
+						<control type="image">
+							<include>FocusBounce</include>
+							<left>-4</left>
+							<right>-4</right>
+							<top>-4</top>
+							<bottom>-4</bottom>
+							<texture colordiffuse="FF7D8796">$PARAM[mask_texture]</texture>
+							<bordersize>16</bordersize>
+						</control>
+						<control type="image">
+							<include>FocusBounce</include>
+							<left>0</left>
+							<right>0</right>
+							<top>0</top>
+							<bottom>0</bottom>
+							<texture colordiffuse="F52E333E">$PARAM[mask_texture]</texture>
+							<bordersize>20</bordersize>
+						</control>
+						<control type="group">
+							<visible>!$PARAM[compact]</visible>
+							<control type="image">
+								<centerleft>50%</centerleft>
+								<centertop>43%</centertop>
+								<width>42</width>
+								<height>42</height>
+								<aspectratio>keep</aspectratio>
+								<texture colordiffuse="CCCFD6E0">icons/infodialogs/info.png</texture>
+							</control>
+							<control type="label">
+								<left>24</left>
+								<right>24</right>
+								<centertop>62%</centertop>
+								<height>38</height>
+								<align>center</align>
+								<aligny>center</aligny>
+								<font>font13</font>
+								<textcolor>FFFFFFFF</textcolor>
+								<shadowcolor>text_shadow</shadowcolor>
+								<label>[B]Sin datos[/B]</label>
+							</control>
+						</control>
+						<control type="group">
+							<visible>$PARAM[compact]</visible>
+							<control type="image">
+								<left>64</left>
+								<centertop>50%</centertop>
+								<width>30</width>
+								<height>30</height>
+								<aspectratio>keep</aspectratio>
+								<texture colordiffuse="CCCFD6E0">icons/infodialogs/info.png</texture>
+							</control>
+							<control type="label">
+								<left>104</left>
+								<right>28</right>
+								<centertop>50%</centertop>
+								<height>40</height>
+								<align>left</align>
+								<aligny>center</aligny>
+								<font>font13</font>
+								<textcolor>FFFFFFFF</textcolor>
+								<shadowcolor>text_shadow</shadowcolor>
+								<label>[B]Sin datos[/B]</label>
+							</control>
+						</control>
+					</control>
+				</focusedlayout>
+				<content>
+					<item>
+						<label>Sin datos</label>
+						<onclick>noop</onclick>
+					</item>
+				</content>
+			</control>
+		</definition>
+	</include>
 	<include name="WidgetListPoster">
 		<param name="onclick_condition">false</param>
+		<param name="visible">true</param>
+		<param name="content_url">$PARAM[content_path]</param>
+		<param name="empty_ready">false</param>
 		<definition>
 			<include content="CategoryLabel">
 				<param name="label">$PARAM[widget_header]</param>
 				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
 			</include>
 			<include content="BusyListSpinner">
 				<param name="list_id" value="$PARAM[list_id]"/>
 				<param name="posy" value="240"/>
+				<param name="visible" value="$PARAM[visible]"/>
 			</include>
 			<control type="fixedlist" id="$PARAM[list_id]">
 				<left>0</left>
@@ -546,7 +736,8 @@
 				<onright>$PARAM[list_id]</onright>
 				<orientation>horizontal</orientation>
 				<movement>5</movement>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating</visible>
+				<visible>$PARAM[visible]</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<width>2312</width>
 				<height>410</height>
 				<onclick condition="$PARAM[onclick_condition]">$PARAM[onclick_action]</onclick>
@@ -574,20 +765,38 @@
 						</include>
 					</control>
 				</focusedlayout>
-				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(WidgetItemLimit)]">$PARAM[content_path]</content>
+				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(WidgetItemLimit)]">$PARAM[content_url]</content>
 			</control>
+			<include content="EmptyWidgetPlaceholder">
+				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="container_top" value="115"/>
+				<param name="container_height" value="410"/>
+				<param name="card_left" value="68"/>
+				<param name="card_top" value="15"/>
+				<param name="card_width" value="235"/>
+				<param name="card_height" value="322"/>
+				<param name="mask_texture" value="masks/poster.png"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+			</include>
 		</definition>
 	</include>
 	<include name="WidgetListBigPoster">
 		<param name="onclick_condition">false</param>
+		<param name="visible">true</param>
+		<param name="content_url">$PARAM[content_path]</param>
+		<param name="empty_ready">false</param>
 		<definition>
 			<include content="CategoryLabel">
 				<param name="label">$PARAM[widget_header]</param>
 				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
 			</include>
 			<include content="BusyListSpinner">
 				<param name="list_id" value="$PARAM[list_id]"/>
 				<param name="posy" value="240"/>
+				<param name="visible" value="$PARAM[visible]"/>
 			</include>
 			<control type="fixedlist" id="$PARAM[list_id]">
 				<left>0</left>
@@ -595,7 +804,8 @@
 				<onright>$PARAM[list_id]</onright>
 				<orientation>horizontal</orientation>
 				<movement>4</movement>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating</visible>
+				<visible>$PARAM[visible]</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<width>2312</width>
 				<height>465</height>
 				<onclick condition="$PARAM[onclick_condition]">$PARAM[onclick_action]</onclick>
@@ -623,15 +833,32 @@
 						</include>
 					</control>
 				</focusedlayout>
-				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(WidgetItemLimit)]">$PARAM[content_path]</content>
+				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(WidgetItemLimit)]">$PARAM[content_url]</content>
 			</control>
+			<include content="EmptyWidgetPlaceholder">
+				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="container_top" value="115"/>
+				<param name="container_height" value="465"/>
+				<param name="card_left" value="68"/>
+				<param name="card_top" value="15"/>
+				<param name="card_width" value="275"/>
+				<param name="card_height" value="377"/>
+				<param name="mask_texture" value="masks/poster.png"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+			</include>
 		</definition>
 	</include>
 	<include name="WidgetListPosterStacked">
+		<param name="visible">true</param>
+		<param name="content_url">$PARAM[content_path]</param>
+		<param name="empty_ready">false</param>
 		<definition>
 			<include content="CategoryLabelWidget">
 				<param name="label">$PARAM[widget_header]</param>
 				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
 			</include>
 			<include content="BusyListSpinnerWidget">
 				<param name="list_id" value="$PARAM[list_id]"/>
@@ -644,6 +871,8 @@
 				<onright>$PARAM[list_id]</onright>
 				<orientation>horizontal</orientation>
 				<movement>5</movement>
+				<visible>$PARAM[visible]</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<include content="WidgetListCommonStacked">
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
@@ -668,15 +897,32 @@
 						</include>
 					</control>
 				</focusedlayout>
-				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" limit="$INFO[Skin.String(StackedWidgetItemLimit)]" target="$PARAM[widget_target]">$PARAM[content_path]</content>
+				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" limit="$INFO[Skin.String(StackedWidgetItemLimit)]" target="$PARAM[widget_target]">$PARAM[content_url]</content>
 			</control>
+			<include content="EmptyWidgetPlaceholder">
+				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="container_top" value="115"/>
+				<param name="container_height" value="410"/>
+				<param name="card_left" value="68"/>
+				<param name="card_top" value="15"/>
+				<param name="card_width" value="235"/>
+				<param name="card_height" value="322"/>
+				<param name="mask_texture" value="masks/poster.png"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+			</include>
 		</definition>
 	</include>
 	<include name="WidgetListBigPosterStacked">
+		<param name="visible">true</param>
+		<param name="content_url">$PARAM[content_path]</param>
+		<param name="empty_ready">false</param>
 		<definition>
 			<include content="CategoryLabelWidget">
 				<param name="label">$PARAM[widget_header]</param>
 				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
 			</include>
 			<include content="BusyListSpinnerWidget">
 				<param name="list_id" value="$PARAM[list_id]"/>
@@ -689,6 +935,8 @@
 				<onright>$PARAM[list_id]</onright>
 				<orientation>horizontal</orientation>
 				<movement>4</movement>
+				<visible>$PARAM[visible]</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<include content="WidgetListCommonStacked">
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
@@ -713,20 +961,38 @@
 						</include>
 					</control>
 				</focusedlayout>
-				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" limit="$INFO[Skin.String(StackedWidgetItemLimit)]" target="$PARAM[widget_target]">$PARAM[content_path]</content>
+				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" limit="$INFO[Skin.String(StackedWidgetItemLimit)]" target="$PARAM[widget_target]">$PARAM[content_url]</content>
 			</control>
+			<include content="EmptyWidgetPlaceholder">
+				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="container_top" value="115"/>
+				<param name="container_height" value="465"/>
+				<param name="card_left" value="68"/>
+				<param name="card_top" value="15"/>
+				<param name="card_width" value="275"/>
+				<param name="card_height" value="377"/>
+				<param name="mask_texture" value="masks/poster.png"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+			</include>
 		</definition>
 	</include>
 	<include name="WidgetListLandscape">
 		<param name="onclick_condition">false</param>
+		<param name="visible">true</param>
+		<param name="content_url">$PARAM[content_path]</param>
+		<param name="empty_ready">false</param>
 		<definition>
 			<include content="CategoryLabel">
 				<param name="label">$PARAM[widget_header]</param>
 				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
 			</include>
 			<include content="BusyListSpinner">
 				<param name="list_id" value="$PARAM[list_id]"/>
 				<param name="posy" value="185"/>
+				<param name="visible" value="$PARAM[visible]"/>
 			</include>
 			<control type="fixedlist" id="$PARAM[list_id]">
 				<left>0</left>
@@ -734,7 +1000,8 @@
 				<onright>$PARAM[list_id]</onright>
 				<orientation>horizontal</orientation>
 				<movement>3</movement>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating</visible>
+				<visible>$PARAM[visible]</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<width>2312</width>
 				<height>307</height>
 				<onclick condition="$PARAM[onclick_condition]">$PARAM[onclick_action]</onclick>
@@ -762,20 +1029,38 @@
 						</include>
 					</control>
 				</focusedlayout>
-				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(WidgetItemLimit)]">$PARAM[content_path]</content>
+				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(WidgetItemLimit)]">$PARAM[content_url]</content>
 			</control>
+			<include content="EmptyWidgetPlaceholder">
+				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="container_top" value="115"/>
+				<param name="container_height" value="307"/>
+				<param name="card_left" value="68"/>
+				<param name="card_top" value="15"/>
+				<param name="card_width" value="347"/>
+				<param name="card_height" value="220"/>
+				<param name="mask_texture" value="masks/landscape.png"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+			</include>
 		</definition>
 	</include>
 	<include name="WidgetListBigLandscape">
 		<param name="onclick_condition">false</param>
+		<param name="visible">true</param>
+		<param name="content_url">$PARAM[content_path]</param>
+		<param name="empty_ready">false</param>
 		<definition>
 			<include content="CategoryLabel">
 				<param name="label">$PARAM[widget_header]</param>
 				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
 			</include>
 			<include content="BusyListSpinner">
 				<param name="list_id" value="$PARAM[list_id]"/>
 				<param name="posy" value="185"/>
+				<param name="visible" value="$PARAM[visible]"/>
 			</include>
 			<control type="fixedlist" id="$PARAM[list_id]">
 				<left>0</left>
@@ -783,7 +1068,8 @@
 				<onright>$PARAM[list_id]</onright>
 				<orientation>horizontal</orientation>
 				<movement>2</movement>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating</visible>
+				<visible>$PARAM[visible]</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<width>2312</width>
 				<height>366</height>
 				<onclick condition="$PARAM[onclick_condition]">$PARAM[onclick_action]</onclick>
@@ -811,16 +1097,33 @@
 						</include>
 					</control>
 				</focusedlayout>
-				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(WidgetItemLimit)]">$PARAM[content_path]</content>
+				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(WidgetItemLimit)]">$PARAM[content_url]</content>
 			</control>
+			<include content="EmptyWidgetPlaceholder">
+				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="container_top" value="115"/>
+				<param name="container_height" value="366"/>
+				<param name="card_left" value="68"/>
+				<param name="card_top" value="15"/>
+				<param name="card_width" value="448"/>
+				<param name="card_height" value="275"/>
+				<param name="mask_texture" value="masks/landscape.png"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+			</include>
 		</definition>
 	</include>
 	<include name="WidgetListLandscapeStacked">
 		<param name="onclick_condition">false</param>
+		<param name="visible">true</param>
+		<param name="content_url">$PARAM[content_path]</param>
+		<param name="empty_ready">false</param>
 		<definition>
 			<include content="CategoryLabelWidget">
 				<param name="label">$PARAM[widget_header]</param>
 				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
 			</include>
 			<include content="BusyListSpinnerWidget">
 				<param name="list_id" value="$PARAM[list_id]"/>
@@ -833,6 +1136,8 @@
 				<movement>3</movement>
 				<width>2312</width>
 				<height>307</height>
+				<visible>$PARAM[visible]</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<include content="WidgetListCommonStacked">
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
@@ -858,16 +1163,33 @@
 						</include>
 					</control>
 				</focusedlayout>
-				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(StackedWidgetItemLimit)]">$PARAM[content_path]</content>
+				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(StackedWidgetItemLimit)]">$PARAM[content_url]</content>
 			</control>
+			<include content="EmptyWidgetPlaceholder">
+				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="container_top" value="115"/>
+				<param name="container_height" value="307"/>
+				<param name="card_left" value="68"/>
+				<param name="card_top" value="15"/>
+				<param name="card_width" value="347"/>
+				<param name="card_height" value="220"/>
+				<param name="mask_texture" value="masks/landscape.png"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+			</include>
 		</definition>
 	</include>
 	<include name="WidgetListBigLandscapeStacked">
 		<param name="onclick_condition">false</param>
+		<param name="visible">true</param>
+		<param name="content_url">$PARAM[content_path]</param>
+		<param name="empty_ready">false</param>
 		<definition>
 			<include content="CategoryLabelWidget">
 				<param name="label">$PARAM[widget_header]</param>
 				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
 			</include>
 			<include content="BusyListSpinnerWidget">
 				<param name="list_id" value="$PARAM[list_id]"/>
@@ -880,6 +1202,8 @@
 				<movement>2</movement>
 				<width>2312</width>
 				<height>366</height>
+				<visible>$PARAM[visible]</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<include content="WidgetListCommonStacked">
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
@@ -905,8 +1229,20 @@
 						</include>
 					</control>
 				</focusedlayout>
-				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(StackedWidgetItemLimit)]">$PARAM[content_path]</content>
+				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(StackedWidgetItemLimit)]">$PARAM[content_url]</content>
 			</control>
+			<include content="EmptyWidgetPlaceholder">
+				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="container_top" value="115"/>
+				<param name="container_height" value="366"/>
+				<param name="card_left" value="68"/>
+				<param name="card_top" value="15"/>
+				<param name="card_width" value="448"/>
+				<param name="card_height" value="275"/>
+				<param name="mask_texture" value="masks/landscape.png"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+			</include>
 		</definition>
 	</include>
 	<include name="WidgetListEpisodes">
@@ -917,18 +1253,22 @@
 		<param name="sortby"/>
 		<param name="visible">True</param>
 		<param name="sortorder">ascending</param>
+		<param name="content_url">$PARAM[content_path]</param>
+		<param name="empty_ready">false</param>
 		<definition>
 			<include content="CategoryLabel">
 				<param name="label">$PARAM[widget_header]</param>
 				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
 			</include>
 			<include content="BusyListSpinner">
 				<param name="list_id" value="$PARAM[list_id]"/>
 				<param name="posy" value="210"/>
+				<param name="visible" value="$PARAM[visible]"/>
 			</include>
 			<!-- Widget Height Spacing -->
 			<control type="fixedlist" id="$PARAM[list_id]">
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating</visible>
 				<left>0</left>
 				<top>101</top>
 				<width>2312</width>
@@ -940,7 +1280,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="337" height="550">
 					<control type="group">
 						<left>70</left>
@@ -970,8 +1310,20 @@
 						</include>
 					</control>
 				</focusedlayout>
-				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(WidgetItemLimit)]">$PARAM[content_path]</content>
+				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(WidgetItemLimit)]">$PARAM[content_url]</content>
 			</control>
+			<include content="EmptyWidgetPlaceholder">
+				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="container_top" value="101"/>
+				<param name="container_height" value="381"/>
+				<param name="card_left" value="70"/>
+				<param name="card_top" value="5"/>
+				<param name="card_width" value="347"/>
+				<param name="card_height" value="220"/>
+				<param name="mask_texture" value="masks/landscape.png"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+			</include>
 		</definition>
 	</include>
 	<include name="WidgetListBigEpisodes">
@@ -982,18 +1334,22 @@
 		<param name="sortby"/>
 		<param name="visible">True</param>
 		<param name="sortorder">ascending</param>
+		<param name="content_url">$PARAM[content_path]</param>
+		<param name="empty_ready">false</param>
 		<definition>
 			<include content="CategoryLabel">
 				<param name="label">$PARAM[widget_header]</param>
 				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
 			</include>
 			<include content="BusyListSpinner">
 				<param name="list_id" value="$PARAM[list_id]"/>
 				<param name="posy" value="210"/>
+				<param name="visible" value="$PARAM[visible]"/>
 			</include>
 			<!-- Widget Height Spacing -->
 			<control type="fixedlist" id="$PARAM[list_id]">
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating</visible>
 				<left>0</left>
 				<top>106</top>
 				<width>2312</width>
@@ -1005,7 +1361,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="448" height="550">
 					<control type="group">
 						<left>70</left>
@@ -1035,8 +1391,20 @@
 						</include>
 					</control>
 				</focusedlayout>
-				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(WidgetItemLimit)]">$PARAM[content_path]</content>
+				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(WidgetItemLimit)]">$PARAM[content_url]</content>
 			</control>
+			<include content="EmptyWidgetPlaceholder">
+				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="container_top" value="106"/>
+				<param name="container_height" value="441"/>
+				<param name="card_left" value="70"/>
+				<param name="card_top" value="5"/>
+				<param name="card_width" value="448"/>
+				<param name="card_height" value="275"/>
+				<param name="mask_texture" value="masks/landscape.png"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+			</include>
 		</definition>
 	</include>
 	<include name="WidgetListEpisodesStacked">
@@ -1047,10 +1415,14 @@
 		<param name="sortby"/>
 		<param name="visible">True</param>
 		<param name="sortorder">ascending</param>
+		<param name="content_url">$PARAM[content_path]</param>
+		<param name="empty_ready">false</param>
 		<definition>
 			<include content="CategoryLabelWidget">
 				<param name="label">$PARAM[widget_header]</param>
 				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
 			</include>
 			<include content="BusyListSpinnerWidget">
 				<param name="list_id" value="$PARAM[list_id]"/>
@@ -1068,6 +1440,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="337" height="550">
 					<control type="group">
 						<left>70</left>
@@ -1097,8 +1470,20 @@
 						</include>
 					</control>
 				</focusedlayout>
-				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(StackedWidgetItemLimit)]">$PARAM[content_path]</content>
+				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(StackedWidgetItemLimit)]">$PARAM[content_url]</content>
 			</control>
+			<include content="EmptyWidgetPlaceholder">
+				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="container_top" value="101"/>
+				<param name="container_height" value="381"/>
+				<param name="card_left" value="70"/>
+				<param name="card_top" value="5"/>
+				<param name="card_width" value="347"/>
+				<param name="card_height" value="220"/>
+				<param name="mask_texture" value="masks/landscape.png"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+			</include>
 		</definition>
 	</include>
 	<include name="WidgetListBigEpisodesStacked">
@@ -1109,10 +1494,14 @@
 		<param name="sortby"/>
 		<param name="visible">True</param>
 		<param name="sortorder">ascending</param>
+		<param name="content_url">$PARAM[content_path]</param>
+		<param name="empty_ready">false</param>
 		<definition>
 			<include content="CategoryLabelWidget">
 				<param name="label">$PARAM[widget_header]</param>
 				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
 			</include>
 			<include content="BusyListSpinnerWidget">
 				<param name="list_id" value="$PARAM[list_id]"/>
@@ -1130,6 +1519,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="448" height="550">
 					<control type="group">
 						<left>70</left>
@@ -1159,8 +1549,20 @@
 						</include>
 					</control>
 				</focusedlayout>
-				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(StackedWidgetItemLimit)]">$PARAM[content_path]</content>
+				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(StackedWidgetItemLimit)]">$PARAM[content_url]</content>
 			</control>
+			<include content="EmptyWidgetPlaceholder">
+				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="container_top" value="106"/>
+				<param name="container_height" value="441"/>
+				<param name="card_left" value="70"/>
+				<param name="card_top" value="5"/>
+				<param name="card_width" value="448"/>
+				<param name="card_height" value="275"/>
+				<param name="mask_texture" value="masks/landscape.png"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+			</include>
 		</definition>
 	</include>
 	<include name="WidgetListCategory">
@@ -1169,11 +1571,14 @@
 		<param name="additional_movie_items">false</param>
 		<param name="additional_tvshow_items">false</param>
 		<param name="visible">true</param>
+		<param name="content_url">$PARAM[content_path]</param>
+		<param name="empty_ready">false</param>
 		<definition>
 			<include content="CategoryLabel">
 				<param name="label">$PARAM[widget_header]</param>
 				<param name="list_id" value="$PARAM[list_id]"/>
 				<param name="visible" value="$PARAM[visible]"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
 			</include>
 			<include content="BusyListSpinner">
 				<param name="list_id" value="$PARAM[list_id]"/>
@@ -1195,7 +1600,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="337" height="340">
 					<control type="group">
 						<left>70</left>
@@ -1304,8 +1709,21 @@
 						</control>
 					</control>
 				</focusedlayout>
-				<content target="$PARAM[widget_target]" limit="$INFO[Skin.String(CategoryWidgetItemLimit)]">$PARAM[content_path]</content>
+				<content target="$PARAM[widget_target]" limit="$INFO[Skin.String(CategoryWidgetItemLimit)]">$PARAM[content_url]</content>
 			</control>
+			<include content="EmptyWidgetPlaceholder">
+				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="container_top" value="110"/>
+				<param name="container_height" value="195"/>
+				<param name="card_left" value="70"/>
+				<param name="card_top" value="0"/>
+				<param name="card_width" value="347"/>
+				<param name="card_height" value="120"/>
+				<param name="mask_texture" value="masks/categorywidget.png"/>
+				<param name="compact" value="true"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+			</include>
 		</definition>
 	</include>
 	<include name="WidgetListCategoryStacked">
@@ -1314,11 +1732,14 @@
 		<param name="additional_movie_items">false</param>
 		<param name="additional_tvshow_items">false</param>
 		<param name="visible">true</param>
+		<param name="content_url">$PARAM[content_path]</param>
+		<param name="empty_ready">false</param>
 		<definition>
 			<include content="CategoryLabelWidget">
 				<param name="label">$PARAM[widget_header]</param>
 				<param name="list_id" value="$PARAM[list_id]"/>
 				<param name="visible" value="$PARAM[visible]"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
 			</include>
 			<include content="BusyListSpinnerWidget">
 				<param name="list_id" value="$PARAM[list_id]"/>
@@ -1335,6 +1756,7 @@
 				<onfocus>SetProperty(fentastic.category_widget_focus,true,home)</onfocus>
 				<onunfocus>ClearProperty(fentastic.category_widget_focus,home)</onunfocus>
 				<visible>$PARAM[visible]</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="337" height="340">
 					<control type="group">
 						<left>70</left>
@@ -1410,8 +1832,21 @@
 						</control>
 					</control>
 				</focusedlayout>
-				<content target="$PARAM[widget_target]" sortby="$PARAM[list_id]" limit="$INFO[Skin.String(CategoryWidgetItemLimit)]">$PARAM[content_path]</content>
+				<content target="$PARAM[widget_target]" sortby="$PARAM[list_id]" limit="$INFO[Skin.String(CategoryWidgetItemLimit)]">$PARAM[content_url]</content>
 			</control>
+			<include content="EmptyWidgetPlaceholder">
+				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="container_top" value="110"/>
+				<param name="container_height" value="195"/>
+				<param name="card_left" value="70"/>
+				<param name="card_top" value="0"/>
+				<param name="card_width" value="347"/>
+				<param name="card_height" value="120"/>
+				<param name="mask_texture" value="masks/categorywidget.png"/>
+				<param name="compact" value="true"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+			</include>
 		</definition>
 	</include>
 	<include name="ImageWidget">
@@ -1503,11 +1938,14 @@
 		<param name="sortorder">ascending</param>
 		<param name="fallback_icon">DefaultAudio.png</param>
 		<param name="onclick_condition">false</param>
+		<param name="content_url">$PARAM[content_path]</param>
+		<param name="empty_ready">false</param>
 		<definition>
 			<include content="CategoryLabel">
 				<param name="label">$PARAM[widget_header]</param>
 				<param name="list_id" value="$PARAM[list_id]"/>
 				<param name="visible" value="$PARAM[visible]"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
 			</include>
 			<include content="BusyListSpinner">
 				<param name="list_id" value="$PARAM[list_id]"/>
@@ -1528,7 +1966,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="270" height="500">
 					<control type="group">
 						<left>70</left>
@@ -1554,8 +1992,20 @@
 						</include>
 					</control>
 				</focusedlayout>
-				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(WidgetItemLimit)]">$PARAM[content_path]</content>
+				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(WidgetItemLimit)]">$PARAM[content_url]</content>
 			</control>
+			<include content="EmptyWidgetPlaceholder">
+				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="container_top" value="120"/>
+				<param name="container_height" value="415"/>
+				<param name="card_left" value="70"/>
+				<param name="card_top" value="0"/>
+				<param name="card_width" value="280"/>
+				<param name="card_height" value="280"/>
+				<param name="mask_texture" value="masks/addons.png"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+			</include>
 		</definition>
 	</include>
 	<include name="WidgetListPVR">
@@ -1564,15 +2014,21 @@
 		<param name="label">$INFO[ListItem.Label]</param>
 		<param name="label2">$INFO[ListItem.Title]</param>
 		<param name="info_update">0</param>
+		<param name="visible">true</param>
+		<param name="content_url">$PARAM[content_path]</param>
+		<param name="empty_ready">false</param>
 		<definition>
 			<include content="CategoryLabel">
 				<param name="label">$PARAM[widget_header]</param>
 				<param name="list_id" value="$PARAM[list_id]"/>
 				<param name="item_treshold" value="$PARAM[item_treshold]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
 			</include>
 			<include content="BusyListSpinner">
 				<param name="list_id" value="$PARAM[list_id]"/>
 				<param name="posy" value="200"/>
+				<param name="visible" value="$PARAM[visible]"/>
 			</include>
 			<control type="fixedlist" id="$PARAM[list_id]">
 				<left>0</left>
@@ -1584,7 +2040,8 @@
 				<include content="WidgetListCommon">
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,$PARAM[item_treshold]) | [Container($PARAM[list_id]).IsUpdating + Integer.IsEqual(Container($PARAM[list_id]).NumItems,0)]</visible>
+				<visible>$PARAM[visible]</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,$PARAM[item_treshold]) | [Container($PARAM[list_id]).IsUpdating + Integer.IsEqual(Container($PARAM[list_id]).NumItems,0)] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="267" height="500" infoupdate="$PARAM[info_update]">
 					<control type="group">
 						<left>70</left>
@@ -1739,8 +2196,20 @@
 						</control>
 					</control>
 				</focusedlayout>
-				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(CategoryWidgetItemLimit)]">$PARAM[content_path]</content>
+				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$INFO[Skin.String(CategoryWidgetItemLimit)]">$PARAM[content_url]</content>
 			</control>
+			<include content="EmptyWidgetPlaceholder">
+				<param name="list_id" value="$PARAM[list_id]"/>
+				<param name="container_top" value="120"/>
+				<param name="container_height" value="392"/>
+				<param name="card_left" value="70"/>
+				<param name="card_top" value="0"/>
+				<param name="card_width" value="279"/>
+				<param name="card_height" value="297"/>
+				<param name="mask_texture" value="masks/addons.png"/>
+				<param name="empty_ready" value="$PARAM[empty_ready]"/>
+				<param name="visible" value="$PARAM[visible]"/>
+			</include>
 		</definition>
 	</include>
 	<include name="WeatherWidget">
