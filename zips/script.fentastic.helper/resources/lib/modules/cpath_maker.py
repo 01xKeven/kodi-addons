@@ -798,6 +798,13 @@ class CPaths:
     def write_xml(self, xml_file, final_format, reload_skin=True):
         with xbmcvfs.File(xml_file, "w") as f:
             f.write(final_format)
+        try:
+            from modules import home_widgets
+
+            home_widgets.ensure_lazy_widget_xmls()
+            home_widgets.mark_manifest_dirty(window)
+        except Exception:
+            pass
         if reload_skin:
             Thread(target=self.reload_skin).start()
 
@@ -1549,19 +1556,31 @@ def remake_all_cpaths(silent=False):
 # -------------------------------------------------
 # WIDGET STARTUP
 # -------------------------------------------------
-def starting_widgets():
+def starting_widgets(menu_filter=None):
     window = xbmcgui.Window(10000)
     window.setProperty("fentastic.starting_widgets", "finished")
-    for item in (
-        "movie.widget",
-        "tvshow.widget",
-        "custom1.widget",
-        "custom2.widget",
-        "custom3.widget",
-        "custom4.widget",
-        "custom5.widget",
-        "custom6.widget",
-    ):
+    try:
+        from modules import home_widgets
+
+        home_widgets.ensure_lazy_widget_xmls()
+        home_widgets.mark_manifest_dirty(window)
+        if menu_filter is None and xbmc.getCondVisibility("Window.IsVisible(home)"):
+            menu_filter = home_widgets.get_focused_menu_id()
+    except Exception:
+        pass
+    menu_to_item = {
+        "movies": "movie.widget",
+        "tvshows": "tvshow.widget",
+        "custom1": "custom1.widget",
+        "custom2": "custom2.widget",
+        "custom3": "custom3.widget",
+        "custom4": "custom4.widget",
+        "custom5": "custom5.widget",
+        "custom6": "custom6.widget",
+    }
+    target_item = menu_to_item.get(menu_filter) if menu_filter else None
+    items_to_check = (target_item,) if target_item else ()
+    for item in items_to_check:
         try:
             active_cpaths = CPaths(item).fetch_current_cpaths()
             if not active_cpaths:

@@ -90,6 +90,13 @@ def check_for_update():
             executebuiltin("Skin.SetString(installed_version,%s)" % current_version)
             apply_saved_color(reload_skin=False)  # Restore current colour scheme
         remake_all_cpaths(silent=True)  # Remake menus/widgets
+    try:
+        from modules.home_widgets import ensure_lazy_widget_xmls
+
+        if ensure_lazy_widget_xmls():
+            executebuiltin("ReloadSkin()")
+    except Exception:
+        pass
 
 
 def set_current_profile(skin_id, current_profile):

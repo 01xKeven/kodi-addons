@@ -168,6 +168,12 @@ class RatingsService(xbmc.Monitor):
                 pass
 
 
+    def home_widgets_monitor(self):
+        from modules.home_widgets import home_widgets_monitor as _home_widgets_monitor
+
+        _home_widgets_monitor(self)
+
+
 def _cleanup_embuary_cache_later():
     # A los 3 minutos del arranque de Kodi: si embuary_tmdb_cache.db supera 15 MB, borrarlo.
     # La siguiente conexión sqlite lo recrea vacío (CREATE TABLE IF NOT EXISTS en embuary_info).
@@ -201,6 +207,7 @@ Thread(target=_cleanup_embuary_cache_later, daemon=True).start()
 
 svc = RatingsService()
 Thread(target=svc.osd_monitor, daemon=True).start()
+Thread(target=svc.home_widgets_monitor, daemon=True).start()
 
 logger("###FENtastic: Ratings Service Started", 1)
 svc.listitem_monitor()

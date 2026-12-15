@@ -65,8 +65,10 @@ def widget_monitor(list_id):
             cpath_label = xbmc.getInfoLabel("ListItem.Label")
             stack_label_control.setLabel(cpath_label)
             window.setProperty("fentastic.%s.label" % list_id, cpath_label)
+            window.setProperty("fentastic.widget_kick.%s" % stack_id, "1")
             window.setProperty("fentastic.%s.path" % list_id, cpath_path)
-            monitor.waitForAbort(0.2)
+            monitor.waitForAbort(0.35)
+            window.clearProperty("fentastic.widget_kick.%s" % stack_id)
             update_wait_time = 0
             while (xbmc.getCondVisibility("Container(%s).IsUpdating" % stack_id) and not update_wait_time > 3):
                 monitor.waitForAbort(0.10)
