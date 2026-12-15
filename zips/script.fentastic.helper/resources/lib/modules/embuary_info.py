@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
 import datetime
+import gc
 import json
 import os
 import re
 import sqlite3
 import sys
 import threading
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -20,11 +22,22 @@ ADDON_PATH = ADDON.getAddonInfo("path")
 
 CACHE_TTL_SECS = 7 * 86400
 _CACHE_LOCK = threading.Lock()
-_MEM_CACHE = {}
+_MEM_CACHE = OrderedDict()
+_MEM_CACHE_MAX = 12
+_MAX_CACHED_DIALOGS = 3
 _LOCAL_MEDIA_LOCK = threading.Lock()
 _LOCAL_MEDIA_CACHE = {"ts": 0.0, "data": None}
+_TMDBH_SETTINGS_LOCK = threading.Lock()
+_TMDBH_SETTINGS_CACHE = {"ts": 0.0, "data": None}
+_HTTP_SESSION = requests.Session()
 _INITIAL_CAROUSEL_COUNT = 16
 _PROGRESSIVE_CHUNK_SIZE = 24
+_OSD_LOCK = threading.Lock()
+_OSD_CACHE = OrderedDict()
+_OSD_CACHE_MAX = 4
+_OSD_INFLIGHT = set()
+_OSD_FIRST_CHUNK = 10
+_OSD_CHUNK_SIZE = 16
 
 ACTION_MOVE_UP = 3
 ACTION_SELECT = 7
@@ -97,7 +110,12 @@ def _safe_bool_setting(addon_obj, key, default_val=False):
         return default_val
 
 
-def _get_tmdbh_settings():
+def _get_tmdbh_settings(max_age=15.0):
+    now = datetime.datetime.now().timestamp()
+    with _TMDBH_SETTINGS_LOCK:
+        cached = _TMDBH_SETTINGS_CACHE.get("data")
+        if cached is not None and (now - float(_TMDBH_SETTINGS_CACHE.get("ts") or 0.0)) < max_age:
+            return cached
     defaults = {
         "installed": False,
         "artwork_quality": 0,
@@ -149,6 +167,9 @@ def _get_tmdbh_settings():
         int(defaults["hide_unaired_episodes"]),
         int(defaults["hide_unaired_movies"]),
     )
+    with _TMDBH_SETTINGS_LOCK:
+        _TMDBH_SETTINGS_CACHE["data"] = defaults
+        _TMDBH_SETTINGS_CACHE["ts"] = datetime.datetime.now().timestamp()
     return defaults
 
 
@@ -197,7 +218,10 @@ def _cache_get(key):
     with _CACHE_LOCK:
         mem = _MEM_CACHE.get(key)
         if mem and mem[0] > now:
+            _MEM_CACHE.move_to_end(key)
             return mem[1]
+        if key in _MEM_CACHE:
+            _MEM_CACHE.pop(key, None)
         db_path = _get_cache_db_path()
         con = None
         try:
@@ -207,6 +231,9 @@ def _cache_get(key):
             if row and row[0] > now:
                 val = json.loads(row[1])
                 _MEM_CACHE[key] = (row[0], val)
+                _MEM_CACHE.move_to_end(key)
+                while len(_MEM_CACHE) > _MEM_CACHE_MAX:
+                    _MEM_CACHE.popitem(last=False)
                 return val
         except Exception:
             pass
@@ -225,6 +252,9 @@ def _cache_set(key, val, ttl=CACHE_TTL_SECS):
     exp = int(datetime.datetime.now().timestamp()) + ttl
     with _CACHE_LOCK:
         _MEM_CACHE[key] = (exp, val)
+        _MEM_CACHE.move_to_end(key)
+        while len(_MEM_CACHE) > _MEM_CACHE_MAX:
+            _MEM_CACHE.popitem(last=False)
         db_path = _get_cache_db_path()
         con = None
         try:
@@ -361,10 +391,10 @@ def _extract_tmdbh_watched(row):
     return pc, wat_str, tot_str
 
 
-def _tmdb_query(action, call=None, get=None, get2=None, get3=None, params=None, use_language=True, language_override=None):
+def _tmdb_query(action, call=None, get=None, get2=None, get3=None, get4=None, get5=None, params=None, use_language=True, language_override=None):
     lang_code = language_override or "es-MX"
     parts = [str(action)]
-    for part in (call, get, get2, get3):
+    for part in (call, get, get2, get3, get4, get5):
         if part is not None and str(part) != "":
             parts.append(str(part))
 
@@ -392,7 +422,7 @@ def _tmdb_query(action, call=None, get=None, get2=None, get3=None, params=None, 
 
     for _ in range(3):
         try:
-            r = requests.get(url, timeout=6)
+            r = _HTTP_SESSION.get(url, timeout=6)
             if r.status_code >= 500:
                 xbmc.sleep(350)
                 continue
@@ -1560,70 +1590,81 @@ class PersonInfoDialog(xbmcgui.WindowXMLDialog):
 
     def _start_progressive_loader(self):
         with self._bg_lock:
-            if self._bg_complete or self._bg_active:
+            if self._bg_complete or self._bg_active or not self.bundle:
                 return
             self._bg_active = True
 
         def _worker():
             mon = xbmc.Monitor()
             b = self.bundle
+            if not b:
+                return
             cfg = b["cfg"]
+            ex = None
             try:
-                with ThreadPoolExecutor(max_workers=6) as ex:
-                    f_loc = ex.submit(_get_local_media_cached)
-                    f_th_m = ex.submit(_tmdbh_directory, "stars_in_movies", "person", self.tmdb_id)
-                    f_th_t = ex.submit(_tmdbh_directory, "stars_in_tvshows", "person", self.tmdb_id)
-                    if b.get("from_cache"):
-                        f_es = f_en = f_th_det = None
-                    else:
-                        f_es = ex.submit(_tmdb_query, "person", self.tmdb_id, params={"append_to_response": "movie_credits,tv_credits"}, language_override="es-ES")
-                        f_en = ex.submit(_tmdb_query, "person", self.tmdb_id, params={"append_to_response": "movie_credits,tv_credits"}, language_override="en-US")
-                        f_th_det = ex.submit(_tmdbh_directory, "details", "person", self.tmdb_id)
+                # 1. Transmitir lotes restantes de forma inmediata sin bloquear apertura ni scroll
+                ok = _stream_container_chunks(self, 10052, b["movies_raw"], lambda m: b["build_movie_li"](m), mon)
+                if ok:
+                    ok = _stream_container_chunks(self, 10053, b["tv_raw"], lambda t: b["build_tv_li"](t), mon)
+                if ok:
+                    ok = _stream_container_chunks(self, 10054, b["images_raw"], lambda img: _make_image_item(img, kind="profile", cfg=cfg), mon)
+                if not ok or mon.abortRequested() or not self._dialog_open:
+                    return
 
-                    # Transmitir lotes restantes inmediatamente sin bloquear la apertura ni el scroll
-                    ok = _stream_container_chunks(self, 10052, b["movies_raw"], lambda m: b["build_movie_li"](m), mon)
-                    if ok:
-                        ok = _stream_container_chunks(self, 10053, b["tv_raw"], lambda t: b["build_tv_li"](t), mon)
-                    if ok:
-                        ok = _stream_container_chunks(self, 10054, b["images_raw"], lambda img: _make_image_item(img, kind="profile", cfg=cfg), mon)
-                    if not ok:
+                # Pequeña pausa de cortesía: si el usuario saltó rápido a otra pantalla, no lanzar consultas pesadas
+                if mon.waitForAbort(0.08) or not self._dialog_open:
+                    return
+
+                ex = ThreadPoolExecutor(max_workers=4)
+                f_loc = ex.submit(_get_local_media_cached)
+                f_th_m = ex.submit(_tmdbh_directory, "stars_in_movies", "person", self.tmdb_id)
+                f_th_t = ex.submit(_tmdbh_directory, "stars_in_tvshows", "person", self.tmdb_id)
+                if b.get("from_cache"):
+                    f_es = f_en = f_th_det = None
+                else:
+                    f_es = ex.submit(_tmdb_query, "person", self.tmdb_id, params={"append_to_response": "movie_credits,tv_credits"}, language_override="es-ES")
+                    f_en = ex.submit(_tmdb_query, "person", self.tmdb_id, params={"append_to_response": "movie_credits,tv_credits"}, language_override="en-US")
+                    f_th_det = ex.submit(_tmdbh_directory, "details", "person", self.tmdb_id)
+
+                while not (f_loc.done() and f_th_m.done() and f_th_t.done() and (not f_es or f_es.done()) and (not f_en or f_en.done()) and (not f_th_det or f_th_det.done())):
+                    if mon.abortRequested() or not self._dialog_open or mon.waitForAbort(0.05):
                         return
 
-                    local_media = f_loc.result() or {"movies": {}, "shows": {}}
-                    if not b.get("from_cache"):
-                        es_data = (f_es.result() if f_es else None) or {}
-                        en_data = (f_en.result() if f_en else None) or {}
-                        th_det_list = (f_th_det.result() if f_th_det else None) or []
-                        tmdbh_det = th_det_list[0] if th_det_list else {}
-                        tmdbh_m_dir = f_th_m.result() or []
-                        tmdbh_t_dir = f_th_t.result() or []
-                        b["es_data"] = es_data
-                        b["en_data"] = en_data
-                        b["tmdbh_det"] = tmdbh_det
-                        b["tmdbh_m_dir"] = tmdbh_m_dir
-                        b["tmdbh_t_dir"] = tmdbh_t_dir
-                        b["es_m_idx"], b["es_t_idx"] = _index_credit_lists(es_data)
-                        b["en_m_idx"], b["en_t_idx"] = _index_credit_lists(en_data)
-                        b["from_cache"] = True
-                        if b.get("details"):
-                            _cache_set(
-                                b["cache_key"],
-                                {
-                                    "details": b["details"],
-                                    "es_data": es_data,
-                                    "en_data": en_data,
-                                    "tmdbh_det": tmdbh_det,
-                                    "tmdbh_m_dir": tmdbh_m_dir,
-                                    "tmdbh_t_dir": tmdbh_t_dir,
-                                },
-                            )
-                    else:
-                        tmdbh_m_dir = f_th_m.result() or b.get("tmdbh_m_dir") or []
-                        tmdbh_t_dir = f_th_t.result() or b.get("tmdbh_t_dir") or []
-                        tmdbh_det = b.get("tmdbh_det") or {}
+                local_media = f_loc.result() or {"movies": {}, "shows": {}}
+                if not b.get("from_cache"):
+                    es_data = (f_es.result() if f_es else None) or {}
+                    en_data = (f_en.result() if f_en else None) or {}
+                    th_det_list = (f_th_det.result() if f_th_det else None) or []
+                    tmdbh_det = th_det_list[0] if th_det_list else {}
+                    tmdbh_m_dir = f_th_m.result() or []
+                    tmdbh_t_dir = f_th_t.result() or []
+                    b["es_data"] = es_data
+                    b["en_data"] = en_data
+                    b["tmdbh_det"] = tmdbh_det
+                    b["tmdbh_m_dir"] = tmdbh_m_dir
+                    b["tmdbh_t_dir"] = tmdbh_t_dir
+                    b["es_m_idx"], b["es_t_idx"] = _index_credit_lists(es_data)
+                    b["en_m_idx"], b["en_t_idx"] = _index_credit_lists(en_data)
+                    b["from_cache"] = True
+                    if b.get("details"):
+                        _cache_set(
+                            b["cache_key"],
+                            {
+                                "details": b["details"],
+                                "es_data": es_data,
+                                "en_data": en_data,
+                                "tmdbh_det": tmdbh_det,
+                                "tmdbh_m_dir": tmdbh_m_dir,
+                                "tmdbh_t_dir": tmdbh_t_dir,
+                            },
+                        )
+                else:
+                    tmdbh_m_dir = f_th_m.result() or b.get("tmdbh_m_dir") or []
+                    tmdbh_t_dir = f_th_t.result() or b.get("tmdbh_t_dir") or []
+                    tmdbh_det = b.get("tmdbh_det") or {}
 
-                    b["th_m_map"] = _merge_tmdbh_art(tmdbh_m_dir)
-                    b["th_t_map"] = _merge_tmdbh_art(tmdbh_t_dir)
+                b["th_m_map"] = _merge_tmdbh_art(tmdbh_m_dir)
+                b["th_t_map"] = _merge_tmdbh_art(tmdbh_t_dir)
 
                 if mon.abortRequested() or not self._dialog_open:
                     return
@@ -1671,7 +1712,13 @@ class PersonInfoDialog(xbmcgui.WindowXMLDialog):
                     pass
 
                 self._bg_complete = True
+                self.bundle = None
             finally:
+                if ex is not None:
+                    try:
+                        ex.shutdown(wait=False)
+                    except Exception:
+                        pass
                 with self._bg_lock:
                     self._bg_active = False
 
@@ -1763,13 +1810,15 @@ class VideoInfoDialog(xbmcgui.WindowXMLDialog):
 
     def _start_progressive_loader(self):
         with self._bg_lock:
-            if self._bg_complete or self._bg_active:
+            if self._bg_complete or self._bg_active or not self.bundle:
                 return
             self._bg_active = True
 
         def _worker():
             mon = xbmc.Monitor()
             b = self.bundle
+            if not b:
+                return
             cfg = b["cfg"]
             try:
                 if self.season:
@@ -1785,7 +1834,21 @@ class VideoInfoDialog(xbmcgui.WindowXMLDialog):
     def _run_season_progressive(self, mon, b, cfg):
         s_details = b["s_details"]
         tv_details = b["tv_details"]
-        with ThreadPoolExecutor(max_workers=5) as ex:
+        ex = None
+        try:
+            ok = _stream_container_chunks(self, 10052, b["cast_raw"], lambda c: _make_credit_item(c, c.get("character") or "", cfg=cfg), mon)
+            if ok:
+                ok = _stream_container_chunks(self, 10056, b["episodes_raw"], lambda ep: b["build_ep_li"](ep), mon)
+            if ok:
+                ok = _stream_container_chunks(self, 10057, b["guests_raw"], lambda g: _make_credit_item(g, g.get("character") or "", cfg=cfg), mon)
+            if ok and b["posters_raw"]:
+                ok = _stream_container_chunks(self, 10059, b["posters_raw"], lambda i: _make_image_item(i, kind="poster", cfg=cfg), mon)
+            if not ok or mon.abortRequested() or not self._dialog_open:
+                return
+            if mon.waitForAbort(0.08) or not self._dialog_open:
+                return
+
+            ex = ThreadPoolExecutor(max_workers=4)
             f_th_sn = ex.submit(_tmdbh_directory, "seasons", "tv", self.tmdb_id)
             f_th_ep = ex.submit(_tmdbh_directory, "episodes", "tv", self.tmdb_id, season=self.season)
             if b.get("from_cache"):
@@ -1795,15 +1858,9 @@ class VideoInfoDialog(xbmcgui.WindowXMLDialog):
                 f_en = ex.submit(_tmdb_query, "tv", self.tmdb_id, get="season", get2=self.season, language_override="en-US")
                 f_img = ex.submit(_tmdb_query, "tv", self.tmdb_id, get="season", get2=self.season, get3="images")
 
-            ok = _stream_container_chunks(self, 10052, b["cast_raw"], lambda c: _make_credit_item(c, c.get("character") or "", cfg=cfg), mon)
-            if ok:
-                ok = _stream_container_chunks(self, 10056, b["episodes_raw"], lambda ep: b["build_ep_li"](ep), mon)
-            if ok:
-                ok = _stream_container_chunks(self, 10057, b["guests_raw"], lambda g: _make_credit_item(g, g.get("character") or "", cfg=cfg), mon)
-            if ok and b["posters_raw"]:
-                ok = _stream_container_chunks(self, 10059, b["posters_raw"], lambda i: _make_image_item(i, kind="poster", cfg=cfg), mon)
-            if not ok:
-                return
+            while not (f_th_sn.done() and f_th_ep.done() and (not f_es or f_es.done()) and (not f_en or f_en.done()) and (not f_img or f_img.done())):
+                if mon.abortRequested() or not self._dialog_open or mon.waitForAbort(0.05):
+                    return
 
             if not b.get("from_cache"):
                 s_es = (f_es.result() if f_es else None) or {}
@@ -1822,6 +1879,12 @@ class VideoInfoDialog(xbmcgui.WindowXMLDialog):
 
             th_seasons = f_th_sn.result() or []
             th_episodes = f_th_ep.result() or []
+        finally:
+            if ex is not None:
+                try:
+                    ex.shutdown(wait=False)
+                except Exception:
+                    pass
 
         if mon.abortRequested() or not self._dialog_open:
             return
@@ -1874,11 +1937,30 @@ class VideoInfoDialog(xbmcgui.WindowXMLDialog):
         if not _enrich_rendered_container(self, 10056, _enrich_ep, mon):
             return
         self._bg_complete = True
+        self.bundle = None
 
     def _run_video_progressive(self, mon, b, cfg):
         details = b["details_raw"]
         col_info = details.get("belongs_to_collection")
-        with ThreadPoolExecutor(max_workers=8) as ex:
+        ex = None
+        try:
+            ok = _stream_container_chunks(self, 10052, b["cast_raw"], lambda c: _make_credit_item(c, c.get("character") or "", cfg=cfg), mon)
+            if ok:
+                ok = _stream_container_chunks(self, 10053, b["sim_raw"], lambda s: b["build_sim_li"](s), mon)
+            if ok:
+                ok = _stream_container_chunks(self, 10056, b["crew_raw"], lambda pair: _make_credit_item(pair[0], pair[1], cfg=cfg), mon)
+            if ok and b["seasons_raw"]:
+                ok = _stream_container_chunks(self, 10058, b["seasons_raw"], lambda sn: _make_season_item(sn, details, cfg=cfg, plot_override=_clean_text(sn.get("overview")) or NO_TRANSLATION_PLOT), mon)
+            if ok and b["backdrops_raw"]:
+                ok = _stream_container_chunks(self, 10055, b["backdrops_raw"], lambda i: _make_image_item(i, kind="fanart", cfg=cfg), mon)
+            if ok and b["posters_raw"]:
+                ok = _stream_container_chunks(self, 10059, b["posters_raw"], lambda i: _make_image_item(i, kind="poster", cfg=cfg), mon)
+            if not ok or mon.abortRequested() or not self._dialog_open:
+                return
+            if mon.waitForAbort(0.08) or not self._dialog_open:
+                return
+
+            ex = ThreadPoolExecutor(max_workers=4)
             f_loc = ex.submit(_get_local_media_cached)
             f_th_det = ex.submit(_tmdbh_directory, "details", self.call_type, self.tmdb_id)
             f_th_sim = ex.submit(_tmdbh_directory, "similar", self.call_type, self.tmdb_id)
@@ -1891,19 +1973,18 @@ class VideoInfoDialog(xbmcgui.WindowXMLDialog):
                 f_en = ex.submit(_tmdb_query, self.call_type, self.tmdb_id, params={"append_to_response": "similar"}, language_override="en-US")
                 f_imgs = ex.submit(_tmdb_query, self.call_type, self.tmdb_id, get="images", params={"include_image_language": "es,en,null"})
 
-            ok = _stream_container_chunks(self, 10052, b["cast_raw"], lambda c: _make_credit_item(c, c.get("character") or "", cfg=cfg), mon)
-            if ok:
-                ok = _stream_container_chunks(self, 10053, b["sim_raw"], lambda s: b["build_sim_li"](s), mon)
-            if ok:
-                ok = _stream_container_chunks(self, 10056, b["crew_raw"], lambda pair: _make_credit_item(pair[0], pair[1], cfg=cfg), mon)
-            if ok and b["seasons_raw"]:
-                ok = _stream_container_chunks(self, 10058, b["seasons_raw"], lambda sn: _make_season_item(sn, details, cfg=cfg, plot_override=_clean_text(sn.get("overview")) or NO_TRANSLATION_PLOT), mon)
-            if ok and b["backdrops_raw"]:
-                ok = _stream_container_chunks(self, 10055, b["backdrops_raw"], lambda i: _make_image_item(i, kind="fanart", cfg=cfg), mon)
-            if ok and b["posters_raw"]:
-                ok = _stream_container_chunks(self, 10059, b["posters_raw"], lambda i: _make_image_item(i, kind="poster", cfg=cfg), mon)
-            if not ok:
-                return
+            while not (
+                f_loc.done()
+                and f_th_det.done()
+                and f_th_sim.done()
+                and (not f_th_sn or f_th_sn.done())
+                and (not f_col or f_col.done())
+                and (not f_es or f_es.done())
+                and (not f_en or f_en.done())
+                and (not f_imgs or f_imgs.done())
+            ):
+                if mon.abortRequested() or not self._dialog_open or mon.waitForAbort(0.05):
+                    return
 
             if not b.get("from_cache"):
                 es_data = (f_es.result() if f_es else None) or {}
@@ -1935,6 +2016,12 @@ class VideoInfoDialog(xbmcgui.WindowXMLDialog):
             local_media = f_loc.result() or {"movies": {}, "shows": {}}
             th_seasons = (f_th_sn.result() if f_th_sn else []) or []
             col_payload = f_col.result() if f_col else []
+        finally:
+            if ex is not None:
+                try:
+                    ex.shutdown(wait=False)
+                except Exception:
+                    pass
 
         if mon.abortRequested() or not self._dialog_open:
             return
@@ -1992,6 +2079,7 @@ class VideoInfoDialog(xbmcgui.WindowXMLDialog):
         if not _enrich_rendered_container(self, 10053, _enrich_sim, mon):
             return
         self._bg_complete = True
+        self.bundle = None
 
     def _fetch_collection_items(self, col_info, cfg):
         sig = cfg["cache_sig"]
@@ -2331,123 +2419,164 @@ def _resolve_person_id(query, thumb_hint=""):
     return results[idx]["id"]
 
 
+def _release_dialog_obj(d):
+    if d is None:
+        return
+    try:
+        d._dialog_open = False
+    except Exception:
+        pass
+    try:
+        d.bundle = None
+    except Exception:
+        pass
+
+
 def _run_navigator(initial_call, initial_id, initial_season=""):
     monitor = xbmc.Monitor()
     stack = []
-    cache_dialogs = {}
+    cache_dialogs = OrderedDict()
     cur_call = initial_call
     cur_id = initial_id
     cur_season = initial_season
     skin_path = _get_skin_path()
 
-    while not monitor.abortRequested():
-        req_key = "%s:%s:%s" % (cur_call, cur_id, cur_season)
-        dlg = cache_dialogs.get(req_key)
-        if not dlg:
-            is_cached = _has_cached_bundle(cur_call, cur_id, cur_season)
-            if not is_cached:
-                xbmc.executebuiltin("ActivateWindow(busydialognocancel)")
-            try:
-                if cur_call == "person":
-                    bundle = _fetch_person_progressive(cur_id)
-                    if bundle:
-                        dlg = PersonInfoDialog(
-                            "script-fentastic-embuary-person.xml",
-                            skin_path,
-                            "Default",
-                            "1080i",
-                            tmdb_id=cur_id,
-                            bundle=bundle,
-                        )
-                elif cur_call == "tv" and cur_season:
-                    bundle = _fetch_season_progressive(cur_id, cur_season)
-                    if bundle:
-                        dlg = VideoInfoDialog(
-                            "script-fentastic-embuary-video.xml",
-                            skin_path,
-                            "Default",
-                            "1080i",
-                            tmdb_id=cur_id,
-                            call_type="tv",
-                            season=cur_season,
-                            bundle=bundle,
-                        )
-                elif cur_call in ("movie", "tv"):
-                    bundle = _fetch_video_progressive(cur_call, cur_id)
-                    if bundle:
-                        dlg = VideoInfoDialog(
-                            "script-fentastic-embuary-video.xml",
-                            skin_path,
-                            "Default",
-                            "1080i",
-                            tmdb_id=cur_id,
-                            call_type=cur_call,
-                            season="",
-                            bundle=bundle,
-                        )
-            finally:
+    def _clear_dialog_cache():
+        for old in list(cache_dialogs.values()):
+            _release_dialog_obj(old)
+        cache_dialogs.clear()
+
+    try:
+        while not monitor.abortRequested():
+            req_key = "%s:%s:%s" % (cur_call, cur_id, cur_season)
+            dlg = cache_dialogs.get(req_key)
+            if dlg is not None:
+                cache_dialogs.move_to_end(req_key)
+            else:
+                is_cached = _has_cached_bundle(cur_call, cur_id, cur_season)
                 if not is_cached:
-                    xbmc.executebuiltin("Dialog.Close(busydialognocancel)")
-            if dlg:
-                cache_dialogs[req_key] = dlg
+                    xbmc.executebuiltin("ActivateWindow(busydialognocancel)")
+                try:
+                    if cur_call == "person":
+                        bundle = _fetch_person_progressive(cur_id)
+                        if bundle:
+                            dlg = PersonInfoDialog(
+                                "script-fentastic-embuary-person.xml",
+                                skin_path,
+                                "Default",
+                                "1080i",
+                                tmdb_id=cur_id,
+                                bundle=bundle,
+                            )
+                    elif cur_call == "tv" and cur_season:
+                        bundle = _fetch_season_progressive(cur_id, cur_season)
+                        if bundle:
+                            dlg = VideoInfoDialog(
+                                "script-fentastic-embuary-video.xml",
+                                skin_path,
+                                "Default",
+                                "1080i",
+                                tmdb_id=cur_id,
+                                call_type="tv",
+                                season=cur_season,
+                                bundle=bundle,
+                            )
+                    elif cur_call in ("movie", "tv"):
+                        bundle = _fetch_video_progressive(cur_call, cur_id)
+                        if bundle:
+                            dlg = VideoInfoDialog(
+                                "script-fentastic-embuary-video.xml",
+                                skin_path,
+                                "Default",
+                                "1080i",
+                                tmdb_id=cur_id,
+                                call_type=cur_call,
+                                season="",
+                                bundle=bundle,
+                            )
+                finally:
+                    if not is_cached:
+                        xbmc.executebuiltin("Dialog.Close(busydialognocancel)")
+                if dlg:
+                    cache_dialogs[req_key] = dlg
+                    cache_dialogs.move_to_end(req_key)
+                    evicted_any = False
+                    while len(cache_dialogs) > _MAX_CACHED_DIALOGS:
+                        _, old_dlg = cache_dialogs.popitem(last=False)
+                        _release_dialog_obj(old_dlg)
+                        del old_dlg
+                        evicted_any = True
+                    if evicted_any:
+                        gc.collect()
 
-        if not dlg:
-            if stack:
-                cur_call, cur_id, cur_season = stack.pop()
+            if not dlg:
+                if stack:
+                    cur_call, cur_id, cur_season = stack.pop()
+                    continue
+                xbmcgui.Dialog().notification("FENtastic Plus", "No se encontró información en TMDb Helper", xbmcgui.NOTIFICATION_INFO, 3000)
+                return False
+
+            dlg._dialog_open = True
+            dlg.action = {}
+            dlg.doModal()
+            dlg._dialog_open = False
+            act = dlg.action or {}
+            next_call = act.get("call")
+
+            if next_call == "refresh":
+                dlg = None
+                _clear_dialog_cache()
+                gc.collect()
                 continue
-            xbmcgui.Dialog().notification("FENtastic Plus", "No se encontró información en TMDb Helper", xbmcgui.NOTIFICATION_INFO, 3000)
-            return False
-
-        dlg._dialog_open = True
-        dlg.action = {}
-        dlg.doModal()
-        dlg._dialog_open = False
-        act = dlg.action or {}
-        next_call = act.get("call")
-
-        if next_call == "refresh":
-            cache_dialogs.clear()
-            continue
-        if next_call == "open_tmdbh":
-            _open_tmdbh_series(
-                tmdb_id=act.get("id") or cur_id,
-                season=act.get("season", ""),
-            )
-            return True
-        if next_call == "play_direct":
-            _launch_direct_playback(
-                play_type=act.get("play_type", "movie"),
-                tmdb_id=act.get("id") or cur_id,
-                season=act.get("season", ""),
-                episode=act.get("episode", ""),
-                local_file=act.get("file", ""),
-            )
-            return True
-        if next_call == "youtube":
-            ytid = act.get("ytid")
-            if ytid:
-                xbmc.Player().play("plugin://plugin.video.youtube/play/?video_id=%s" % ytid)
-                while (
-                    xbmc.getCondVisibility("Player.HasMedia | Window.IsVisible(busydialog) | Window.IsVisible(busydialognocancel)")
-                    and not monitor.abortRequested()
-                ):
-                    monitor.waitForAbort(1)
-            continue
-        if next_call == "back":
-            if getattr(dlg, "watched_dirty", False):
-                cache_dialogs.clear()
-            if stack:
-                cur_call, cur_id, cur_season = stack.pop()
+            if next_call == "open_tmdbh":
+                _open_tmdbh_series(
+                    tmdb_id=act.get("id") or cur_id,
+                    season=act.get("season", ""),
+                )
+                return True
+            if next_call == "play_direct":
+                _launch_direct_playback(
+                    play_type=act.get("play_type", "movie"),
+                    tmdb_id=act.get("id") or cur_id,
+                    season=act.get("season", ""),
+                    episode=act.get("episode", ""),
+                    local_file=act.get("file", ""),
+                )
+                return True
+            if next_call == "youtube":
+                ytid = act.get("ytid")
+                if ytid:
+                    xbmc.Player().play("plugin://plugin.video.youtube/play/?video_id=%s" % ytid)
+                    while (
+                        xbmc.getCondVisibility("Player.HasMedia | Window.IsVisible(busydialog) | Window.IsVisible(busydialognocancel)")
+                        and not monitor.abortRequested()
+                    ):
+                        monitor.waitForAbort(1)
+                continue
+            if next_call == "back":
+                if getattr(dlg, "watched_dirty", False):
+                    dlg = None
+                    _clear_dialog_cache()
+                    gc.collect()
+                if stack:
+                    cur_call, cur_id, cur_season = stack.pop()
+                    continue
+                return False
+            if next_call in ("person", "movie", "tv") and act.get("id"):
+                stack.append((cur_call, cur_id, cur_season))
+                cur_call = next_call
+                cur_id = act["id"]
+                cur_season = act.get("season", "")
                 continue
             return False
-        if next_call in ("person", "movie", "tv") and act.get("id"):
-            stack.append((cur_call, cur_id, cur_season))
-            cur_call = next_call
-            cur_id = act["id"]
-            cur_season = act.get("season", "")
-            continue
         return False
-    return False
+    finally:
+        try:
+            _release_dialog_obj(locals().get("dlg"))
+        except Exception:
+            pass
+        _clear_dialog_cache()
+        gc.collect()
 
 
 def open_person(params):
@@ -2625,69 +2754,522 @@ def _build_osd_collection_plugin_url(collection_id):
     return "plugin://plugin.video.themoviedb.helper/?" + urlencode(q)
 
 
-def _resolve_osd_collection(tmdb_id):
-    # Devuelve (collection_id, nombre) solo si la película pertenece a una colección con más de una parte.
+def _resolve_osd_collection(tmdb_id, details=None):
+    # Devuelve dict {id, name, parts} solo si la película pertenece a una colección con más de una parte.
     if not tmdb_id:
-        return None, ""
-    cache_key = "osd_collection_v1_%s" % tmdb_id
+        return None
+    cache_key = "osd_collection_v2_%s" % tmdb_id
     cached = _cache_get(cache_key)
     if cached is not None:
-        return cached.get("id") or None, cached.get("name") or ""
-    cid = None
-    cname = ""
+        return cached
+    res = {"id": None, "name": "", "parts": []}
     try:
-        details = _tmdb_query("movie", tmdb_id, language_override="es-MX") or {}
-        col = details.get("belongs_to_collection") or {}
+        det = details if isinstance(details, dict) else (_tmdb_query("movie", tmdb_id, language_override="es-MX") or {})
+        col = det.get("belongs_to_collection") or {}
         if col.get("id"):
             col_data = _tmdb_query("collection", col["id"], language_override="es-MX") or {}
-            if len(col_data.get("parts") or []) > 1:
-                cid = col["id"]
-                cname = col_data.get("name") or col.get("name") or ""
+            raw_parts = [p for p in (col_data.get("parts") or []) if p and p.get("id")]
+            if len(raw_parts) > 1:
+                raw_parts.sort(key=lambda p: (str(p.get("release_date") or "9999-99-99"), str(p.get("title") or p.get("original_title") or "")))
+                compact_parts = []
+                for p in raw_parts:
+                    compact_parts.append(
+                        {
+                            "id": p.get("id"),
+                            "title": p.get("title") or p.get("original_title") or "",
+                            "original_title": p.get("original_title") or "",
+                            "poster_path": p.get("poster_path") or "",
+                            "release_date": p.get("release_date") or "",
+                        }
+                    )
+                res = {
+                    "id": col["id"],
+                    "name": col_data.get("name") or col.get("name") or "",
+                    "parts": compact_parts,
+                }
     except Exception:
         pass
     try:
-        _cache_set(cache_key, {"id": cid, "name": cname})
+        _cache_set(cache_key, res)
     except Exception:
         pass
-    return cid, cname
+    return res
+
+
+def _osd_mem_get(cast_key):
+    with _OSD_LOCK:
+        entry = _OSD_CACHE.get(cast_key)
+        if entry is not None:
+            _OSD_CACHE.move_to_end(cast_key)
+        return entry
+
+
+def _osd_mem_set(cast_key, entry):
+    with _OSD_LOCK:
+        _OSD_CACHE[cast_key] = entry
+        _OSD_CACHE.move_to_end(cast_key)
+        while len(_OSD_CACHE) > _OSD_CACHE_MAX:
+            _OSD_CACHE.popitem(last=False)
+
+
+def _compact_cast_rows(raw_cast, max_items=160):
+    rows = []
+    seen = set()
+    for p in (raw_cast or []):
+        if not isinstance(p, dict):
+            continue
+        pid = p.get("id") or ""
+        name = (p.get("name") or "").strip()
+        if not name:
+            continue
+        dedupe_key = str(pid) if pid else name.lower()
+        if dedupe_key in seen:
+            continue
+        seen.add(dedupe_key)
+        role = (p.get("character") or p.get("role") or "").strip()
+        if not role:
+            roles_list = p.get("roles") or []
+            if roles_list and isinstance(roles_list[0], dict):
+                role = (roles_list[0].get("character") or "").strip()
+        rows.append(
+            {
+                "id": pid,
+                "name": name,
+                "character": role,
+                "profile_path": p.get("profile_path") or "",
+                "thumb": p.get("thumb") or "",
+            }
+        )
+        if len(rows) >= max_items:
+            break
+    return rows
+
+
+def _make_osd_cast_listitem(row, cfg=None):
+    cfg = cfg or _get_tmdbh_settings()
+    thumb = row.get("thumb") or _tmdbh_image_url(row.get("profile_path"), "profile", cfg)
+    li = xbmcgui.ListItem(label=row.get("name") or "")
+    role = row.get("character") or ""
+    li.setLabel2(role)
+    li.setProperty("role", role)
+    pid = str(row.get("id") or "")
+    li.setProperty("id", pid)
+    li.setProperty("tmdb_id", pid)
+    li.setProperty("call", "person")
+    li.setArt({"icon": "DefaultActor.png", "thumb": thumb, "poster": thumb})
+    return li
+
+
+def _make_osd_collection_listitem(part, cfg=None):
+    cfg = cfg or _get_tmdbh_settings()
+    poster = _tmdbh_image_url(part.get("poster_path"), "poster", cfg)
+    title = part.get("title") or part.get("original_title") or ""
+    year = _date_year(part.get("release_date"))
+    li = xbmcgui.ListItem(label=title)
+    li.setLabel2(year)
+    pid = str(part.get("id") or "")
+    li.setProperty("id", pid)
+    li.setProperty("tmdb_id", pid)
+    li.setProperty("call", "movie")
+    li.setArt({"icon": "DefaultMovies.png", "poster": poster, "thumb": poster})
+    return li
+
+
+def _fetch_osd_cast_and_details(call_type, tmdb_id, season="", episode="", info=None):
+    cast_key = "%s|%s|%s|%s" % (call_type, tmdb_id or "", season or "", episode or "")
+    disk_key = "osd_cast_v2_%s" % cast_key
+    cached_cast = _cache_get(disk_key) if tmdb_id else None
+    movie_details = None
+
+    if cached_cast is not None:
+        return cached_cast, None
+
+    raw_cast = []
+    try:
+        if tmdb_id:
+            if call_type == "movie":
+                det = _tmdb_query("movie", tmdb_id, params={"append_to_response": "credits"}, language_override="es-MX") or {}
+                movie_details = det
+                raw_cast = ((det.get("credits") or {}).get("cast") or [])
+                if not raw_cast:
+                    cr = _tmdb_query("movie", tmdb_id, "credits", language_override="es-MX") or {}
+                    raw_cast = cr.get("cast") or []
+            else:
+                if season and episode:
+                    ep_cr = _tmdb_query(
+                        "tv",
+                        tmdb_id,
+                        "season",
+                        season,
+                        get3="episode",
+                        get4=episode,
+                        get5="credits",
+                        language_override="es-MX",
+                    ) or {}
+                    raw_cast.extend(ep_cr.get("cast") or [])
+                    raw_cast.extend(ep_cr.get("guest_stars") or [])
+                tv_cr = _tmdb_query("tv", tmdb_id, "credits", language_override="es-MX") or {}
+                raw_cast.extend(tv_cr.get("cast") or [])
+    except Exception:
+        pass
+
+    if not raw_cast and info and info.get("kodi_cast"):
+        for kc in info["kodi_cast"]:
+            if not isinstance(kc, dict) or not kc.get("name"):
+                continue
+            raw_cast.append(
+                {
+                    "id": "",
+                    "name": kc.get("name") or "",
+                    "character": kc.get("role") or "",
+                    "thumb": kc.get("thumbnail") or "",
+                }
+            )
+
+    rows = _compact_cast_rows(raw_cast)
+    if tmdb_id and rows:
+        try:
+            _cache_set(disk_key, rows)
+        except Exception:
+            pass
+    return rows, movie_details
+
+
+def _build_osd_cast_key(info, call_type, tmdb_id):
+    ident = str(tmdb_id or info.get("imdb_id") or info.get("display_title") or "").strip().lower()
+    return "%s|%s|%s|%s" % (call_type, ident, info.get("season") or "", info.get("episode") or "")
+
+
+def clear_osd_state():
+    home = xbmcgui.Window(10000)
+    for prop in (
+        "fentastic.osd_cast_key",
+        "fentastic.osd_cast_title",
+        "fentastic.osd_cast_status",
+        "fentastic.osd_cast_scrolled",
+        "fentastic.osd_cast_has_prev",
+        "fentastic.osd_cast_url",
+        "fentastic.osd_cast_json",
+        "fentastic.osd_collection_key",
+        "fentastic.osd_collection_title",
+        "fentastic.osd_collection_status",
+        "fentastic.osd_collection_available",
+        "fentastic.osd_collection_page",
+        "fentastic.osd_collection_url",
+        "fentastic.osd_collection_json",
+    ):
+        home.clearProperty(prop)
+
+
+def _serialize_osd_cast_rows(rows, cfg=None):
+    cfg = cfg or _get_tmdbh_settings()
+    out = []
+    for row in (rows or []):
+        if not isinstance(row, dict):
+            continue
+        thumb = row.get("thumb") or _tmdbh_image_url(row.get("profile_path"), "profile", cfg)
+        out.append(
+            {
+                "id": row.get("id") or "",
+                "name": row.get("name") or "",
+                "character": row.get("character") or "",
+                "thumb": thumb,
+            }
+        )
+    return json.dumps(out, ensure_ascii=False, separators=(",", ":"))
+
+
+def _serialize_osd_collection_parts(parts, cfg=None):
+    cfg = cfg or _get_tmdbh_settings()
+    out = []
+    for part in (parts or []):
+        if not isinstance(part, dict):
+            continue
+        poster = _tmdbh_image_url(part.get("poster_path"), "poster", cfg)
+        out.append(
+            {
+                "id": part.get("id") or "",
+                "title": part.get("title") or part.get("original_title") or "",
+                "year": _date_year(part.get("release_date")),
+                "poster": poster,
+            }
+        )
+    return json.dumps(out, ensure_ascii=False, separators=(",", ":"))
+
+
+def _build_local_osd_url(mode, cast_key):
+    return "plugin://script.fentastic.helper/?" + urlencode({"mode": mode, "key": str(cast_key or "")})
+
+
+def _publish_osd_cast(entry_cast_rows, cast_key, cfg=None):
+    home = xbmcgui.Window(10000)
+    if entry_cast_rows:
+        cast_json = _serialize_osd_cast_rows(entry_cast_rows, cfg)
+        home.setProperty("fentastic.osd_cast_json", cast_json)
+        home.setProperty("fentastic.osd_cast_status", "ready")
+        url = _build_local_osd_url("osd_cast", cast_key)
+        if home.getProperty("fentastic.osd_cast_url") != url:
+            home.setProperty("fentastic.osd_cast_url", url)
+    else:
+        home.clearProperty("fentastic.osd_cast_json")
+        home.setProperty("fentastic.osd_cast_status", "empty")
+        empty_url = _build_local_osd_url("osd_empty", cast_key)
+        if home.getProperty("fentastic.osd_cast_url") != empty_url:
+            home.setProperty("fentastic.osd_cast_url", empty_url)
+
+
+def _publish_osd_collection(col_data, cast_key, cfg=None):
+    home = xbmcgui.Window(10000)
+    if col_data and col_data.get("id") and col_data.get("parts"):
+        home.setProperty("fentastic.osd_collection_title", col_data.get("name") or "")
+        home.setProperty("fentastic.osd_collection_key", str(col_data["id"]))
+        home.setProperty("fentastic.osd_collection_available", "true")
+        col_json = _serialize_osd_collection_parts(col_data["parts"], cfg)
+        home.setProperty("fentastic.osd_collection_json", col_json)
+        home.setProperty("fentastic.osd_collection_status", "ready")
+        url = _build_local_osd_url("osd_collection", cast_key)
+        if home.getProperty("fentastic.osd_collection_url") != url:
+            home.setProperty("fentastic.osd_collection_url", url)
+    else:
+        home.clearProperty("fentastic.osd_collection_title")
+        home.clearProperty("fentastic.osd_collection_key")
+        home.clearProperty("fentastic.osd_collection_available")
+        home.clearProperty("fentastic.osd_collection_json")
+        home.clearProperty("fentastic.osd_collection_url")
+        home.setProperty("fentastic.osd_collection_status", "none")
+        if home.getProperty("fentastic.osd_collection_page"):
+            home.clearProperty("fentastic.osd_collection_page")
+            if xbmc.getCondVisibility("Window.IsActive(videoosd)"):
+                xbmc.executebuiltin("SetFocus(9050)")
+
+
+def _sync_osd_focus_when_open():
+    if not xbmc.getCondVisibility("Window.IsActive(videoosd)"):
+        return
+    if xbmc.getCondVisibility("Control.HasFocus(9051)"):
+        try:
+            if int(xbmc.getInfoLabel("Container(9050).NumItems") or 0) > 0:
+                xbmc.executebuiltin("SetFocus(9050,0)")
+        except Exception:
+            pass
+    if xbmc.getCondVisibility("Control.HasFocus(9053)"):
+        try:
+            if int(xbmc.getInfoLabel("Container(9052).NumItems") or 0) > 0:
+                xbmc.executebuiltin("SetFocus(9052,0)")
+        except Exception:
+            pass
+
+
+def _ensure_osd_entry(info, call_type, tmdb_id, mon=None, stream_if_open=False):
+    cast_key = _build_osd_cast_key(info, call_type, tmdb_id)
+    home = xbmcgui.Window(10000)
+
+    cached_entry = _osd_mem_get(cast_key)
+    if cached_entry is not None:
+        return cast_key, cached_entry
+
+    title = info.get("display_title") or ""
+    if call_type == "tv" and info.get("season") and info.get("episode"):
+        try:
+            title = "%s · %sx%02d" % (title, int(info["season"]), int(info["episode"]))
+        except Exception:
+            pass
+    if title:
+        home.setProperty("fentastic.osd_cast_title", title)
+
+    if home.getProperty("fentastic.osd_cast_key") != cast_key:
+        home.setProperty("fentastic.osd_cast_key", cast_key)
+        home.setProperty("fentastic.osd_cast_status", "loading")
+        home.clearProperty("fentastic.osd_cast_json")
+        home.clearProperty("fentastic.osd_cast_url")
+        home.clearProperty("fentastic.osd_collection_available")
+        home.clearProperty("fentastic.osd_collection_title")
+        home.clearProperty("fentastic.osd_collection_key")
+        home.clearProperty("fentastic.osd_collection_json")
+        home.clearProperty("fentastic.osd_collection_url")
+        home.setProperty("fentastic.osd_collection_status", "loading" if call_type == "movie" else "none")
+    elif not home.getProperty("fentastic.osd_cast_status"):
+        home.setProperty("fentastic.osd_cast_status", "loading")
+
+    cfg = _get_tmdbh_settings()
+    cast_rows, movie_details = _fetch_osd_cast_and_details(
+        call_type,
+        tmdb_id,
+        info.get("season") or "",
+        info.get("episode") or "",
+        info=info,
+    )
+    # Publicar reparto al instante sin esperar la descarga de colección
+    _publish_osd_cast(cast_rows, cast_key, cfg)
+
+    if call_type == "movie" and isinstance(movie_details, dict):
+        bcol = movie_details.get("belongs_to_collection") or {}
+        if bcol.get("id"):
+            home.setProperty("fentastic.osd_collection_available", "true")
+            if bcol.get("name"):
+                home.setProperty("fentastic.osd_collection_title", bcol["name"])
+
+    col_data = None
+    if call_type == "movie" and tmdb_id:
+        col_data = _resolve_osd_collection(tmdb_id, details=movie_details)
+    _publish_osd_collection(col_data, cast_key, cfg)
+
+    entry = {
+        "cast_key": cast_key,
+        "title": title,
+        "cast": cast_rows or [],
+        "col_id": (col_data or {}).get("id"),
+        "col_name": (col_data or {}).get("name") or "",
+        "col_parts": (col_data or {}).get("parts") or [],
+        "cast_json": home.getProperty("fentastic.osd_cast_json") or "",
+        "col_json": home.getProperty("fentastic.osd_collection_json") or "",
+    }
+    _osd_mem_set(cast_key, entry)
+    _sync_osd_focus_when_open()
+    return cast_key, entry
+
+
+def _sync_home_props_from_entry(entry):
+    home = xbmcgui.Window(10000)
+    cast_key = entry["cast_key"]
+    if entry.get("title") and home.getProperty("fentastic.osd_cast_title") != entry["title"]:
+        home.setProperty("fentastic.osd_cast_title", entry["title"])
+    if home.getProperty("fentastic.osd_cast_key") != cast_key:
+        home.setProperty("fentastic.osd_cast_key", cast_key)
+
+    if entry.get("cast"):
+        if home.getProperty("fentastic.osd_cast_status") != "ready":
+            home.setProperty("fentastic.osd_cast_status", "ready")
+        cast_json = entry.get("cast_json") or _serialize_osd_cast_rows(entry["cast"])
+        entry["cast_json"] = cast_json
+        if home.getProperty("fentastic.osd_cast_json") != cast_json:
+            home.setProperty("fentastic.osd_cast_json", cast_json)
+        url = _build_local_osd_url("osd_cast", cast_key)
+        if home.getProperty("fentastic.osd_cast_url") != url:
+            home.setProperty("fentastic.osd_cast_url", url)
+    else:
+        if home.getProperty("fentastic.osd_cast_status") != "empty":
+            home.setProperty("fentastic.osd_cast_status", "empty")
+        empty_url = _build_local_osd_url("osd_empty", cast_key)
+        if home.getProperty("fentastic.osd_cast_url") != empty_url:
+            home.setProperty("fentastic.osd_cast_url", empty_url)
+
+    if entry.get("col_id") and entry.get("col_parts"):
+        if home.getProperty("fentastic.osd_collection_title") != (entry.get("col_name") or ""):
+            home.setProperty("fentastic.osd_collection_title", entry.get("col_name") or "")
+        if home.getProperty("fentastic.osd_collection_key") != str(entry["col_id"]):
+            home.setProperty("fentastic.osd_collection_key", str(entry["col_id"]))
+        if home.getProperty("fentastic.osd_collection_available") != "true":
+            home.setProperty("fentastic.osd_collection_available", "true")
+        if home.getProperty("fentastic.osd_collection_status") != "ready":
+            home.setProperty("fentastic.osd_collection_status", "ready")
+        col_json = entry.get("col_json") or _serialize_osd_collection_parts(entry["col_parts"])
+        entry["col_json"] = col_json
+        if home.getProperty("fentastic.osd_collection_json") != col_json:
+            home.setProperty("fentastic.osd_collection_json", col_json)
+        col_url = _build_local_osd_url("osd_collection", cast_key)
+        if home.getProperty("fentastic.osd_collection_url") != col_url:
+            home.setProperty("fentastic.osd_collection_url", col_url)
+    else:
+        home.clearProperty("fentastic.osd_collection_title")
+        home.clearProperty("fentastic.osd_collection_key")
+        home.clearProperty("fentastic.osd_collection_available")
+        home.clearProperty("fentastic.osd_collection_json")
+        home.clearProperty("fentastic.osd_collection_url")
+        if home.getProperty("fentastic.osd_collection_status") != "none":
+            home.setProperty("fentastic.osd_collection_status", "none")
+
+
+def osd_service_tick(mon):
+    if xbmc.getCondVisibility("VideoPlayer.Content(LiveTV)"):
+        return
+    info = _get_player_media_info()
+    if not (info.get("tmdb_id") or info.get("imdb_id") or info.get("display_title")):
+        return
+    quick_key = _build_osd_cast_key(info, info.get("call_type") or "movie", info.get("tmdb_id") or "")
+    entry = _osd_mem_get(quick_key)
+    if entry is None:
+        home = xbmcgui.Window(10000)
+        call_type = info.get("call_type") or "movie"
+        if home.getProperty("fentastic.osd_cast_key") != quick_key:
+            home.setProperty("fentastic.osd_cast_key", quick_key)
+            home.setProperty("fentastic.osd_cast_status", "loading")
+            home.clearProperty("fentastic.osd_cast_json")
+            home.clearProperty("fentastic.osd_cast_url")
+            home.clearProperty("fentastic.osd_collection_available")
+            home.clearProperty("fentastic.osd_collection_title")
+            home.clearProperty("fentastic.osd_collection_key")
+            home.clearProperty("fentastic.osd_collection_json")
+            home.clearProperty("fentastic.osd_collection_url")
+            home.setProperty("fentastic.osd_collection_status", "loading" if call_type == "movie" else "none")
+
+        with _OSD_LOCK:
+            if quick_key in _OSD_INFLIGHT:
+                return
+            _OSD_INFLIGHT.add(quick_key)
+
+        def _bg_prepare():
+            try:
+                ct, tid = _resolve_tmdb_id_for_player(info)
+                resolved_key, res_entry = _ensure_osd_entry(info, ct, tid, mon=mon)
+                if resolved_key != quick_key:
+                    _osd_mem_set(quick_key, res_entry)
+                _sync_home_props_from_entry(res_entry)
+                _sync_osd_focus_when_open()
+            finally:
+                with _OSD_LOCK:
+                    _OSD_INFLIGHT.discard(quick_key)
+
+        threading.Thread(target=_bg_prepare, daemon=True).start()
+        return
+
+    _sync_home_props_from_entry(entry)
+    _sync_osd_focus_when_open()
 
 
 def prepare_osd_cast(params=None):
+    if xbmc.getCondVisibility("VideoPlayer.Content(LiveTV)"):
+        return
     home = xbmcgui.Window(10000)
+    if home.getProperty("fentastic.osd_service_alive") == "true":
+        entry = _osd_mem_get(home.getProperty("fentastic.osd_cast_key") or "")
+        if entry:
+            _sync_home_props_from_entry(entry)
+            _sync_osd_focus_when_open()
+            return
+
     info = _get_player_media_info()
+    if not (info.get("tmdb_id") or info.get("imdb_id") or info.get("display_title")):
+        return
     call_type, tmdb_id = _resolve_tmdb_id_for_player(info)
-    title = info.get("display_title") or ""
-    if call_type == "tv" and info.get("season") and info.get("episode"):
-        title = "%s · %sx%02d" % (title, int(info["season"]), int(info["episode"]))
-    home.setProperty("fentastic.osd_cast_title", title)
-    cast_key = "%s|%s|%s|%s" % (call_type, tmdb_id or "", info.get("season") or "", info.get("episode") or "")
-    if home.getProperty("fentastic.osd_cast_key") != cast_key or not home.getProperty("fentastic.osd_cast_url"):
-        cast_url = _build_osd_cast_plugin_url(call_type, tmdb_id, info.get("season") or "", info.get("episode") or "")
-        home.setProperty("fentastic.osd_cast_url", cast_url)
-        home.setProperty("fentastic.osd_cast_key", cast_key)
+    _cast_key, entry = _ensure_osd_entry(info, call_type, tmdb_id)
+    _sync_home_props_from_entry(entry)
+    _sync_osd_focus_when_open()
 
-    # Colección de la película (debajo del reparto en el OSD): solo películas con colección real.
-    if call_type == "movie" and tmdb_id:
-        _col_id, _col_name = _resolve_osd_collection(tmdb_id)
-    else:
-        _col_id, _col_name = None, ""
-    if _col_id:
-        home.setProperty("fentastic.osd_collection_title", _col_name)
-        col_key = str(_col_id)
-        if home.getProperty("fentastic.osd_collection_key") != col_key or not home.getProperty("fentastic.osd_collection_url"):
-            home.setProperty("fentastic.osd_collection_url", _build_osd_collection_plugin_url(_col_id))
-            home.setProperty("fentastic.osd_collection_key", col_key)
-    else:
-        home.clearProperty("fentastic.osd_collection_url")
-        home.clearProperty("fentastic.osd_collection_title")
-        home.clearProperty("fentastic.osd_collection_key")
 
-    # Si el usuario bajó de inmediato mientras aún cargaba container(9050), pasar el foco al reparto apenas llegue
-    if tmdb_id:
+def open_osd_cast(params=None):
+    home = xbmcgui.Window(10000)
+    if not home.getProperty("fentastic.osd_cast_scrolled"):
+        return
+    try:
+        cur_num = int(xbmc.getInfoLabel("Container(9050).NumItems") or 0)
+    except Exception:
+        cur_num = 0
+    if cur_num > 0:
+        if not xbmc.getCondVisibility("Control.HasFocus(9050) | Control.HasFocus(9052)"):
+            xbmc.executebuiltin("SetFocus(9050,0)")
+        return
+
+    if not xbmc.getCondVisibility("Control.HasFocus(9050) | Control.HasFocus(9051) | Control.HasFocus(9052) | Control.HasFocus(9053)"):
+        xbmc.executebuiltin("SetFocus(9051)")
+
+    if home.getProperty("fentastic.osd_service_alive") != "true":
+        prepare_osd_cast(params)
+    else:
         mon = xbmc.Monitor()
-        for _ in range(240):
+        for _ in range(120):
             if mon.abortRequested() or not xbmc.getCondVisibility("Window.IsActive(videoosd)") or not home.getProperty("fentastic.osd_cast_scrolled"):
-                break
+                return
             try:
                 num = int(xbmc.getInfoLabel("Container(9050).NumItems") or 0)
             except Exception:
@@ -2696,22 +3278,9 @@ def prepare_osd_cast(params=None):
                 if xbmc.getCondVisibility("Control.HasFocus(9051)"):
                     xbmc.executebuiltin("SetFocus(9050,0)")
                 break
+            if home.getProperty("fentastic.osd_cast_status") in ("empty", "none"):
+                break
             mon.waitForAbort(0.05)
-
-
-def open_osd_cast(params=None):
-    home = xbmcgui.Window(10000)
-    # La skin ya activa la sección al instante; si el usuario la cerró, no hacer nada.
-    if not home.getProperty("fentastic.osd_cast_scrolled"):
-        return
-    # La skin ya movió el foco a la lista; solo usarlo si venimos de otra ruta.
-    if not xbmc.getCondVisibility("Control.HasFocus(9050) | Control.HasFocus(9051) | Control.HasFocus(9052)"):
-        xbmc.executebuiltin("SetFocus(9051)")
-    prepare_osd_cast(params)
-    if not home.getProperty("fentastic.osd_cast_scrolled"):
-        return
-    if not xbmc.getCondVisibility("Control.HasFocus(9050) | Control.HasFocus(9051) | Control.HasFocus(9052)"):
-        xbmc.executebuiltin("SetFocus(9050,0)")
 
 
 def close_osd_cast(params=None):
@@ -2726,12 +3295,24 @@ def goto_osd_collection_page(params=None):
     home = xbmcgui.Window(10000)
     if not home.getProperty("fentastic.osd_collection_page"):
         return
+    try:
+        cur_num = int(xbmc.getInfoLabel("Container(9052).NumItems") or 0)
+    except Exception:
+        cur_num = 0
+    if cur_num > 0:
+        xbmc.executebuiltin("SetFocus(9052)")
+        return
+    if not xbmc.getCondVisibility("Control.HasFocus(9052) | Control.HasFocus(9053)"):
+        xbmc.executebuiltin("SetFocus(9053)")
     mon = xbmc.Monitor()
-    focused = False
-    for _ in range(200):
+    for _ in range(160):
         if mon.abortRequested() or not xbmc.getCondVisibility("Window.IsActive(videoosd)"):
             break
         if not home.getProperty("fentastic.osd_collection_page") or not home.getProperty("fentastic.osd_cast_scrolled"):
+            return
+        if home.getProperty("fentastic.osd_collection_status") == "none":
+            home.clearProperty("fentastic.osd_collection_page")
+            xbmc.executebuiltin("SetFocus(9050)")
             return
         try:
             num = int(xbmc.getInfoLabel("Container(9052).NumItems") or 0)
@@ -2739,11 +3320,10 @@ def goto_osd_collection_page(params=None):
             num = 0
         if num > 0:
             xbmc.executebuiltin("SetFocus(9052)")
-            focused = True
-            break
+            return
+        if home.getProperty("fentastic.osd_collection_status") == "empty":
+            return
         mon.waitForAbort(0.05)
-    if focused or (home.getProperty("fentastic.osd_collection_page") and home.getProperty("fentastic.osd_cast_scrolled")):
-        xbmc.executebuiltin("SetFocus(9052)")
 
 
 def goto_osd_cast_page(params=None):
@@ -2758,27 +3338,5 @@ def goto_osd_cast_page(params=None):
 
 def prev_osd_cast_page(params=None):
     home = xbmcgui.Window(10000)
-    cur_url = (home.getProperty("fentastic.osd_cast_url") or "").strip()
-    if not cur_url:
-        home.clearProperty("fentastic.osd_cast_has_prev")
-        xbmc.executebuiltin("SetFocus(9050,0)")
-        return
-
-    sp = urlsplit(cur_url)
-    q = dict(parse_qsl(sp.query, keep_blank_values=True))
-    try:
-        page_num = int(q.get("page") or 1)
-    except Exception:
-        page_num = 1
-
-    prev_page = max(1, page_num - 1)
-    if prev_page <= 1:
-        q.pop("page", None)
-        home.clearProperty("fentastic.osd_cast_has_prev")
-    else:
-        q["page"] = str(prev_page)
-        home.setProperty("fentastic.osd_cast_has_prev", "true")
-
-    new_url = urlunsplit((sp.scheme, sp.netloc, sp.path, urlencode(q), sp.fragment))
-    home.setProperty("fentastic.osd_cast_url", new_url)
+    home.clearProperty("fentastic.osd_cast_has_prev")
     xbmc.executebuiltin("SetFocus(9050,0)")

@@ -129,6 +129,44 @@ class RatingsService(xbmc.Monitor):
             with self._inflight_lock:
                 self._inflight.discard(imdb_id)
 
+    def osd_monitor(self):
+        home = self.window(10000)
+        home.setProperty("fentastic.osd_service_alive", "true")
+        had_video = False
+        _osd_tick = None
+        _osd_clear = None
+        try:
+            while not self.abortRequested():
+                if home.getProperty("pause_services") == "true" or xbmc.getSkinDir() != "skin.fentastic":
+                    self.waitForAbort(2)
+                    continue
+                if not xbmc.Player().isPlayingVideo() or self.get_visibility("VideoPlayer.Content(LiveTV)"):
+                    if had_video:
+                        try:
+                            if _osd_clear is None:
+                                from modules.embuary_info import clear_osd_state as _osd_clear
+                            _osd_clear()
+                        except Exception:
+                            pass
+                        had_video = False
+                    self.waitForAbort(0.4)
+                    continue
+                had_video = True
+                try:
+                    if _osd_tick is None:
+                        from modules.embuary_info import osd_service_tick as _osd_tick
+                        from modules.embuary_info import clear_osd_state as _osd_clear
+                    _osd_tick(self)
+                except Exception as e:
+                    logger("###FENtastic: osd_monitor error: " + str(e), 2)
+                delay = 0.04 if self.get_visibility("Window.IsActive(videoosd)") else 0.25
+                self.waitForAbort(delay)
+        finally:
+            try:
+                home.clearProperty("fentastic.osd_service_alive")
+            except Exception:
+                pass
+
 
 def _cleanup_embuary_cache_later():
     # A los 3 minutos del arranque de Kodi: si embuary_tmdb_cache.db supera 15 MB, borrarlo.
@@ -161,6 +199,9 @@ def _cleanup_embuary_cache_later():
 
 Thread(target=_cleanup_embuary_cache_later, daemon=True).start()
 
+svc = RatingsService()
+Thread(target=svc.osd_monitor, daemon=True).start()
+
 logger("###FENtastic: Ratings Service Started", 1)
-RatingsService().listitem_monitor()
+svc.listitem_monitor()
 logger("###FENtastic: RatingsService Finished", 1)

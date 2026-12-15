@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="script.fentastic.helper" name="FENtastic Plus Helper" version="100.6.42" provider-name="Tikipeter, Ivar Brandt, Zaxxon709, 01xKeven">
+<addon id="script.fentastic.helper" name="FENtastic Plus Helper" version="100.6.44" provider-name="Tikipeter, Ivar Brandt, Zaxxon709, 01xKeven">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
         <import addon="script.module.requests" version="2.19.1"/>
     </requires>
     <extension point="xbmc.python.library" library="resources/lib/default.py"/>
+    <extension point="xbmc.python.pluginsource" library="resources/lib/osd_plugin.py"/>
     <extension point="xbmc.service" library="resources/lib/service.py" start="startup" />
     <extension point="xbmc.addon.metadata">
         <news />
