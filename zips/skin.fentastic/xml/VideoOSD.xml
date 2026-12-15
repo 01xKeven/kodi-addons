@@ -4,10 +4,9 @@
 	<onload>ClearProperty(fentastic.osd_cast_scrolled,home)</onload>
 	<onload>ClearProperty(fentastic.osd_cast_has_prev,home)</onload>
 	<onload>ClearProperty(fentastic.osd_collection_page,home)</onload>
-	<onload condition="!VideoPlayer.Content(livetv)">RunScript(script.fentastic.helper,mode=osd_prepare)</onload>
+	<onload condition="!VideoPlayer.Content(livetv) + String.IsEmpty(Window(Home).Property(fentastic.osd_service_alive))">RunScript(script.fentastic.helper,mode=osd_prepare)</onload>
 	<onunload>ClearProperty(fentastic.osd_cast_scrolled,home)</onunload>
 	<onunload>ClearProperty(fentastic.osd_cast_has_prev,home)</onunload>
-	<onunload>ClearProperty(fentastic.osd_cast_title,home)</onunload>
 	<onunload>ClearProperty(fentastic.osd_collection_page,home)</onunload>
 	<defaultcontrol always="true">602</defaultcontrol>
 	<depth>DepthOSD</depth>
@@ -67,8 +66,9 @@
 					<onup>87</onup>
 					<ondown condition="!VideoPlayer.Content(LiveTV)">ClearProperty(fentastic.osd_collection_page,home)</ondown>
 					<ondown condition="!VideoPlayer.Content(LiveTV)">SetProperty(fentastic.osd_cast_scrolled,true,home)</ondown>
-					<ondown condition="!VideoPlayer.Content(LiveTV)">RunScript(script.fentastic.helper,mode=osd_cast)</ondown>
-					<ondown condition="!VideoPlayer.Content(LiveTV)">SetFocus(9050,0)</ondown>
+					<ondown condition="!VideoPlayer.Content(LiveTV) + !Integer.IsGreater(Container(9050).NumItems,0)">RunScript(script.fentastic.helper,mode=osd_cast)</ondown>
+					<ondown condition="!VideoPlayer.Content(LiveTV) + Integer.IsGreater(Container(9050).NumItems,0)">SetFocus(9050,0)</ondown>
+					<ondown condition="!VideoPlayer.Content(LiveTV) + !Integer.IsGreater(Container(9050).NumItems,0)">SetFocus(9051)</ondown>
 					<onleft>70047</onleft>
 					<onright>70056</onright>
 					<control type="radiobutton" id="600">
@@ -180,8 +180,9 @@
 					<onup>87</onup>
 					<ondown condition="!VideoPlayer.Content(LiveTV)">ClearProperty(fentastic.osd_collection_page,home)</ondown>
 					<ondown condition="!VideoPlayer.Content(LiveTV)">SetProperty(fentastic.osd_cast_scrolled,true,home)</ondown>
-					<ondown condition="!VideoPlayer.Content(LiveTV)">RunScript(script.fentastic.helper,mode=osd_cast)</ondown>
-					<ondown condition="!VideoPlayer.Content(LiveTV)">SetFocus(9050,0)</ondown>
+					<ondown condition="!VideoPlayer.Content(LiveTV) + !Integer.IsGreater(Container(9050).NumItems,0)">RunScript(script.fentastic.helper,mode=osd_cast)</ondown>
+					<ondown condition="!VideoPlayer.Content(LiveTV) + Integer.IsGreater(Container(9050).NumItems,0)">SetFocus(9050,0)</ondown>
+					<ondown condition="!VideoPlayer.Content(LiveTV) + !Integer.IsGreater(Container(9050).NumItems,0)">SetFocus(9051)</ondown>
 					<onleft>608</onleft>
 					<onright>600</onright>
 					<!-- Audio Button -->
@@ -414,9 +415,9 @@
 				<label>Reparto [COLOR accent_color]($INFO[Container(9050).NumItems])[/COLOR]</label>
 			</control>
 
-			<!-- Indicador: colección disponible (flecha pegada y alineada con el texto) -->
+			<!-- Indicador: colección disponible o cargando colección -->
 			<control type="group">
-				<visible>!String.IsEmpty(Window(Home).Property(fentastic.osd_collection_url))</visible>
+				<visible>!String.IsEmpty(Window(Home).Property(fentastic.osd_collection_available))</visible>
 				<left>0</left>
 				<top>0</top>
 				<width>1920</width>
@@ -439,6 +440,25 @@
 					<width>24</width>
 					<height>12</height>
 					<texture colordiffuse="accent_color">overlays/arrowdown.png</texture>
+				</control>
+			</control>
+			<control type="group">
+				<visible>String.IsEmpty(Window(Home).Property(fentastic.osd_collection_available)) + String.IsEqual(Window(Home).Property(fentastic.osd_collection_status),loading)</visible>
+				<left>0</left>
+				<top>0</top>
+				<width>1920</width>
+				<height>430</height>
+				<control type="label">
+					<right>48</right>
+					<top>8</top>
+					<width>360</width>
+					<height>30</height>
+					<font>font12</font>
+					<textcolor>grey</textcolor>
+					<shadowcolor>text_shadow</shadowcolor>
+					<align>right</align>
+					<aligny>center</aligny>
+					<label>Cargando colección...</label>
 				</control>
 			</control>
 
@@ -549,9 +569,10 @@
 				<onleft condition="!String.IsEmpty(Window(Home).Property(fentastic.osd_cast_has_prev))">SetFocus(9049)</onleft>
 				<onleft condition="String.IsEmpty(Window(Home).Property(fentastic.osd_cast_has_prev))">9050</onleft>
 				<onright>9050</onright>
-				<ondown condition="!String.IsEmpty(Window(Home).Property(fentastic.osd_collection_url))">SetProperty(fentastic.osd_collection_page,true,home)</ondown>
-				<ondown condition="!String.IsEmpty(Window(Home).Property(fentastic.osd_collection_url))">RunScript(script.fentastic.helper,mode=osd_collection_page)</ondown>
-				<ondown condition="!String.IsEmpty(Window(Home).Property(fentastic.osd_collection_url))">SetFocus(9052,0)</ondown>
+				<ondown condition="!String.IsEmpty(Window(Home).Property(fentastic.osd_collection_available)) | String.IsEqual(Window(Home).Property(fentastic.osd_collection_status),loading)">SetProperty(fentastic.osd_collection_page,true,home)</ondown>
+				<ondown condition="[!String.IsEmpty(Window(Home).Property(fentastic.osd_collection_available)) | String.IsEqual(Window(Home).Property(fentastic.osd_collection_status),loading)] + !Integer.IsGreater(Container(9052).NumItems,0)">RunScript(script.fentastic.helper,mode=osd_collection_page)</ondown>
+				<ondown condition="[!String.IsEmpty(Window(Home).Property(fentastic.osd_collection_available)) | String.IsEqual(Window(Home).Property(fentastic.osd_collection_status),loading)] + Integer.IsGreater(Container(9052).NumItems,0)">SetFocus(9052,0)</ondown>
+				<ondown condition="[!String.IsEmpty(Window(Home).Property(fentastic.osd_collection_available)) | String.IsEqual(Window(Home).Property(fentastic.osd_collection_status),loading)] + !Integer.IsGreater(Container(9052).NumItems,0)">SetFocus(9053)</ondown>
 				<ondown>noop</ondown>
 				<onup>ClearProperty(fentastic.osd_collection_page,home)</onup>
 				<onup>ClearProperty(fentastic.osd_cast_scrolled,home)</onup>
@@ -716,20 +737,36 @@
 				<param name="visible" value="Integer.IsGreater(Container(9050).NumItems,0)" />
 			</include>
 
-			<!-- Estado de carga cuando 9050 aún no terminó de llenarse -->
+			<!-- Estado de carga cuando 9050 aún no terminó de llenarse (sin parpadeo si ya cargó) -->
 			<control type="group">
 				<visible>!Integer.IsGreater(Container(9050).NumItems,0) | Control.HasFocus(9051)</visible>
 				<left>42</left>
 				<top>110</top>
 				<width>1836</width>
 				<height>220</height>
+				<control type="image">
+					<left>618</left>
+					<top>64</top>
+					<width>600</width>
+					<height>72</height>
+					<texture border="21" colordiffuse="button_focus2">masks/settingspanel-unfocused.png</texture>
+					<visible>!Control.HasFocus(9051) + [String.IsEqual(Window(Home).Property(fentastic.osd_cast_status),loading) | String.IsEqual(Window(Home).Property(fentastic.osd_cast_status),empty)]</visible>
+				</control>
+				<control type="image">
+					<left>618</left>
+					<top>64</top>
+					<width>600</width>
+					<height>72</height>
+					<texture border="21" colordiffuse="button_focus">masks/settingspanel.png</texture>
+					<visible>Control.HasFocus(9051) + [String.IsEqual(Window(Home).Property(fentastic.osd_cast_status),loading) | String.IsEqual(Window(Home).Property(fentastic.osd_cast_status),empty)]</visible>
+				</control>
 				<control type="button" id="9051">
 					<left>618</left>
 					<top>64</top>
 					<width>600</width>
 					<height>72</height>
-					<texturefocus border="21" colordiffuse="button_focus">masks/settingspanel.png</texturefocus>
-					<texturenofocus border="21" colordiffuse="button_focus2">masks/settingspanel-unfocused.png</texturenofocus>
+					<texturefocus/>
+					<texturenofocus/>
 					<onfocus condition="Integer.IsGreater(Container(9050).NumItems,0)">SetFocus(9050,0)</onfocus>
 					<onup>ClearProperty(fentastic.osd_collection_page,home)</onup>
 					<onup>ClearProperty(fentastic.osd_cast_scrolled,home)</onup>
@@ -747,8 +784,8 @@
 					<width>40</width>
 					<height>40</height>
 					<texture colordiffuse="white">dialogs/extendedprogress/loading.png</texture>
-					<animation effect="rotate" center="auto" start="360" end="0" time="1200" loop="true" condition="Container(9050).IsUpdating">Conditional</animation>
-					<visible>Container(9050).IsUpdating</visible>
+					<animation effect="rotate" center="auto" start="360" end="0" time="1200" loop="true" condition="String.IsEqual(Window(Home).Property(fentastic.osd_cast_status),loading)">Conditional</animation>
+					<visible>String.IsEqual(Window(Home).Property(fentastic.osd_cast_status),loading)</visible>
 				</control>
 				<control type="label">
 					<left>618</left>
@@ -760,7 +797,7 @@
 					<font>font13</font>
 					<textcolor>white</textcolor>
 					<label>Cargando reparto...</label>
-					<visible>Container(9050).IsUpdating</visible>
+					<visible>String.IsEqual(Window(Home).Property(fentastic.osd_cast_status),loading)</visible>
 				</control>
 				<control type="label">
 					<left>618</left>
@@ -772,15 +809,15 @@
 					<font>font13</font>
 					<textcolor>white</textcolor>
 					<label>Sin reparto disponible</label>
-					<visible>!Container(9050).IsUpdating</visible>
+					<visible>String.IsEqual(Window(Home).Property(fentastic.osd_cast_status),empty)</visible>
 				</control>
 			</control>
 			</control>
 		</control>
 
-		<!-- Colección debajo del reparto: solo si la película pertenece a una colección -->
+		<!-- Colección debajo del reparto: solo si la película pertenece a una colección (o aún está comprobando/cargando) -->
 		<control type="group" id="9061">
-			<visible>!String.IsEmpty(Window(Home).Property(fentastic.osd_collection_url)) + !VideoPlayer.Content(LiveTV) + ![Window.IsVisible(SliderDialog) | Window.IsVisible(1110) | Window.IsVisible(osdaudiosettings) | Window.IsVisible(osdvideosettings) | Window.IsVisible(VideoBookmarks) | Window.IsVisible(playerprocessinfo) | Window.IsVisible(osdcmssettings) | Window.IsVisible(PVROSDChannels) | Window.IsVisible(pvrchannelguide) | Window.IsVisible(script-fentastic-embuary-person.xml) | Window.IsVisible(script-fentastic-embuary-video.xml) | Window.IsVisible(script-fentastic-embuary-image.xml)] + !String.IsEmpty(Window(Home).Property(fentastic.osd_cast_scrolled)) + !String.IsEmpty(Window(Home).Property(fentastic.osd_collection_page)) + Window.IsActive(videoosd)</visible>
+			<visible>[!String.IsEmpty(Window(Home).Property(fentastic.osd_collection_available)) | String.IsEqual(Window(Home).Property(fentastic.osd_collection_status),loading)] + !VideoPlayer.Content(LiveTV) + ![Window.IsVisible(SliderDialog) | Window.IsVisible(1110) | Window.IsVisible(osdaudiosettings) | Window.IsVisible(osdvideosettings) | Window.IsVisible(VideoBookmarks) | Window.IsVisible(playerprocessinfo) | Window.IsVisible(osdcmssettings) | Window.IsVisible(PVROSDChannels) | Window.IsVisible(pvrchannelguide) | Window.IsVisible(script-fentastic-embuary-person.xml) | Window.IsVisible(script-fentastic-embuary-video.xml) | Window.IsVisible(script-fentastic-embuary-image.xml)] + !String.IsEmpty(Window(Home).Property(fentastic.osd_cast_scrolled)) + !String.IsEmpty(Window(Home).Property(fentastic.osd_collection_page)) + Window.IsActive(videoosd)</visible>
 			<left>0</left>
 			<bottom>0</bottom>
 			<width>100%</width>
@@ -800,6 +837,18 @@
 					<textcolor>white</textcolor>
 					<shadowcolor>text_shadow</shadowcolor>
 					<label>Colección: $INFO[Window(Home).Property(fentastic.osd_collection_title)] [COLOR accent_color]($INFO[Container(9052).NumItems])[/COLOR]</label>
+					<visible>!String.IsEmpty(Window(Home).Property(fentastic.osd_collection_title))</visible>
+				</control>
+				<control type="label">
+					<left>48</left>
+					<top>6</top>
+					<width>1400</width>
+					<height>40</height>
+					<font>font25_title</font>
+					<textcolor>white</textcolor>
+					<shadowcolor>text_shadow</shadowcolor>
+					<label>Colección</label>
+					<visible>String.IsEmpty(Window(Home).Property(fentastic.osd_collection_title))</visible>
 				</control>
 				<control type="panel" id="9052">
 					<left>102</left>
@@ -916,6 +965,79 @@
 							</control>
 						</control>
 					</focusedlayout>
+				</control>
+				<!-- Estado de carga cuando 9052 aún no terminó de llenarse (sin parpadeo si ya cargó) -->
+				<control type="group">
+					<visible>!Integer.IsGreater(Container(9052).NumItems,0) | Control.HasFocus(9053)</visible>
+					<left>42</left>
+					<top>110</top>
+					<width>1836</width>
+					<height>220</height>
+					<control type="image">
+						<left>618</left>
+						<top>64</top>
+						<width>600</width>
+						<height>72</height>
+						<texture border="21" colordiffuse="button_focus2">masks/settingspanel-unfocused.png</texture>
+						<visible>!Control.HasFocus(9053) + [String.IsEqual(Window(Home).Property(fentastic.osd_collection_status),loading) | String.IsEqual(Window(Home).Property(fentastic.osd_collection_status),empty)]</visible>
+					</control>
+					<control type="image">
+						<left>618</left>
+						<top>64</top>
+						<width>600</width>
+						<height>72</height>
+						<texture border="21" colordiffuse="button_focus">masks/settingspanel.png</texture>
+						<visible>Control.HasFocus(9053) + [String.IsEqual(Window(Home).Property(fentastic.osd_collection_status),loading) | String.IsEqual(Window(Home).Property(fentastic.osd_collection_status),empty)]</visible>
+					</control>
+					<control type="button" id="9053">
+						<left>618</left>
+						<top>64</top>
+						<width>600</width>
+						<height>72</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<onfocus condition="Integer.IsGreater(Container(9052).NumItems,0)">SetFocus(9052,0)</onfocus>
+						<onup>ClearProperty(fentastic.osd_collection_page,home)</onup>
+						<onup>SetFocus(9050)</onup>
+						<onup>RunScript(script.fentastic.helper,mode=osd_cast_page)</onup>
+						<ondown>noop</ondown>
+						<onclick>RunScript(script.fentastic.helper,mode=osd_prepare)</onclick>
+						<label/>
+						<font/>
+					</control>
+					<control type="image">
+						<left>650</left>
+						<top>80</top>
+						<width>40</width>
+						<height>40</height>
+						<texture colordiffuse="white">dialogs/extendedprogress/loading.png</texture>
+						<animation effect="rotate" center="auto" start="360" end="0" time="1200" loop="true" condition="String.IsEqual(Window(Home).Property(fentastic.osd_collection_status),loading)">Conditional</animation>
+						<visible>String.IsEqual(Window(Home).Property(fentastic.osd_collection_status),loading)</visible>
+					</control>
+					<control type="label">
+						<left>618</left>
+						<top>64</top>
+						<width>600</width>
+						<height>72</height>
+						<align>center</align>
+						<aligny>center</aligny>
+						<font>font13</font>
+						<textcolor>white</textcolor>
+						<label>Cargando colección...</label>
+						<visible>String.IsEqual(Window(Home).Property(fentastic.osd_collection_status),loading)</visible>
+					</control>
+					<control type="label">
+						<left>618</left>
+						<top>64</top>
+						<width>600</width>
+						<height>72</height>
+						<align>center</align>
+						<aligny>center</aligny>
+						<font>font13</font>
+						<textcolor>white</textcolor>
+						<label>Sin colección disponible</label>
+						<visible>String.IsEqual(Window(Home).Property(fentastic.osd_collection_status),empty)</visible>
+					</control>
 				</control>
 			</control>
 		</control>
