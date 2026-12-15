@@ -11,6 +11,7 @@ import xbmcvfs
 
 PROP_PREFIX = "fentastic.widget_path."
 PROP_KICK_PREFIX = "fentastic.widget_kick."
+PROP_EMPTY_PREFIX = "fentastic.widget_empty."
 PROP_DIRTY = "fentastic.widgets_manifest_dirty"
 PROP_ALIVE = "fentastic.home_widgets_service_alive"
 
@@ -321,6 +322,10 @@ class HomeWidgetsController:
         self.unlocked_menus = set()
         self.active_props = {}
         self.kicked = {}
+        self.pending_settle = set()
+        self.empty_widgets = set()
+        self.stacked_paths = {}
+        self.last_empty_check_ts = 0.0
         self.staged_menu = None
         self.staged_queue = []
         self.last_wave_ts = 0.0
@@ -342,11 +347,18 @@ class HomeWidgetsController:
         stacked_items = []
         for lid, cpath, is_stacked in batch:
             if self.active_props.get(lid) != cpath:
+                self.win.clearProperty(PROP_EMPTY_PREFIX + lid)
+                self.empty_widgets.discard(lid)
+                self.pending_settle.add(lid)
                 self._kick_widget(lid, now=now)
                 self.win.setProperty(PROP_PREFIX + lid, cpath)
                 self.active_props[lid] = cpath
             if is_stacked:
-                self._kick_widget(f"{lid}1", now=now)
+                stack_lid = f"{lid}1"
+                self.win.clearProperty(PROP_EMPTY_PREFIX + stack_lid)
+                self.empty_widgets.discard(stack_lid)
+                self.pending_settle.add(stack_lid)
+                self._kick_widget(stack_lid, now=now)
                 stacked_items.append((lid, cpath))
         if stacked_items and self.stacked_resolver:
             self.stacked_resolver(stacked_items, self.win)
@@ -366,6 +378,50 @@ class HomeWidgetsController:
                 self.win.clearProperty(PROP_KICK_PREFIX + lid)
                 del self.kicked[lid]
 
+    def _current_menu_widget_ids(self, menu_id):
+        ids = set()
+        for lid, _cpath, is_stacked in self.manifest.get(menu_id, ()):
+            ids.add(lid)
+            if is_stacked:
+                ids.add(f"{lid}1")
+        return ids
+
+    def _sync_stacked_paths(self, menu_id):
+        for lid, _cpath, is_stacked in self.manifest.get(menu_id, ()):
+            if not is_stacked:
+                continue
+            current_path = self.win.getProperty(f"fentastic.{lid}.path")
+            if current_path and self.stacked_paths.get(lid) != current_path:
+                self.stacked_paths[lid] = current_path
+                stack_lid = f"{lid}1"
+                self.win.clearProperty(PROP_EMPTY_PREFIX + stack_lid)
+                self.empty_widgets.discard(stack_lid)
+                self.pending_settle.add(stack_lid)
+
+    def _process_empty_state(self, now, menu_id):
+        current_ids = self._current_menu_widget_ids(menu_id)
+        for lid in list(self.pending_settle):
+            if lid in self.kicked:
+                continue
+            if lid not in current_ids:
+                continue
+            if self.get_visibility(f"Integer.IsGreater(Container({lid}).NumItems,0)"):
+                self.pending_settle.discard(lid)
+                self.win.clearProperty(PROP_EMPTY_PREFIX + lid)
+                self.empty_widgets.discard(lid)
+            elif not self.get_visibility(f"Container({lid}).IsUpdating"):
+                self.win.setProperty(PROP_EMPTY_PREFIX + lid, "1")
+                self.empty_widgets.add(lid)
+                self.pending_settle.discard(lid)
+        if self.empty_widgets and (now - self.last_empty_check_ts) >= 1.0:
+            self.last_empty_check_ts = now
+            for lid in list(self.empty_widgets):
+                if lid not in current_ids:
+                    continue
+                if self.get_visibility(f"Integer.IsGreater(Container({lid}).NumItems,0)"):
+                    self.win.clearProperty(PROP_EMPTY_PREFIX + lid)
+                    self.empty_widgets.discard(lid)
+
     def refresh_manifest(self, force=False):
         new_sig = get_manifest_mtime_sig(self.skin_xml_dir)
         if force or new_sig != self.mtime_sig:
@@ -379,24 +435,47 @@ class HomeWidgetsController:
 
     def _reconcile_unlocked_properties(self, now=None):
         desired = {}
+        desired_stacked = set()
         for mid in self.unlocked_menus:
             for item in self.manifest.get(mid, ()):
                 desired[item[0]] = (item[1], item[2])
+                if item[2]:
+                    desired_stacked.add(f"{item[0]}1")
         for lid in list(self.active_props.keys()):
             if lid not in desired:
                 self.win.clearProperty(PROP_PREFIX + lid)
                 self.win.clearProperty(PROP_KICK_PREFIX + lid)
+                self.win.clearProperty(PROP_EMPTY_PREFIX + lid)
                 self.kicked.pop(lid, None)
+                self.pending_settle.discard(lid)
+                self.empty_widgets.discard(lid)
+                self.stacked_paths.pop(lid, None)
+                stack_lid = f"{lid}1"
+                if stack_lid not in desired_stacked:
+                    self.win.clearProperty(PROP_KICK_PREFIX + stack_lid)
+                    self.win.clearProperty(PROP_EMPTY_PREFIX + stack_lid)
+                    self.kicked.pop(stack_lid, None)
+                    self.pending_settle.discard(stack_lid)
+                    self.empty_widgets.discard(stack_lid)
                 del self.active_props[lid]
         stacked_to_resolve = []
         for lid, (cpath, is_stacked) in desired.items():
             if self.active_props.get(lid) != cpath:
+                self.win.clearProperty(PROP_EMPTY_PREFIX + lid)
+                self.empty_widgets.discard(lid)
+                self.pending_settle.add(lid)
                 self._kick_widget(lid, now=now)
                 self.win.setProperty(PROP_PREFIX + lid, cpath)
                 self.active_props[lid] = cpath
                 if is_stacked:
+                    stack_lid = f"{lid}1"
                     self.win.clearProperty(f"fentastic.{lid}.path")
                     self.win.clearProperty(f"fentastic.{lid}.label")
+                    self.win.clearProperty(PROP_EMPTY_PREFIX + stack_lid)
+                    self.empty_widgets.discard(stack_lid)
+                    self.pending_settle.add(stack_lid)
+                    self.stacked_paths.pop(lid, None)
+                    self._kick_widget(stack_lid, now=now)
                     stacked_to_resolve.append((lid, cpath))
         if stacked_to_resolve and self.stacked_resolver:
             self.stacked_resolver(stacked_to_resolve, self.win)
@@ -453,6 +532,8 @@ class HomeWidgetsController:
         if not menu_id:
             return False
 
+        self._sync_stacked_paths(menu_id)
+
         if (
             self.staged_queue
             and self.staged_menu == menu_id
@@ -465,13 +546,13 @@ class HomeWidgetsController:
             if not self.staged_queue:
                 self.staged_menu = None
 
+        unlocked_now = False
         if not self.initialized:
             self.initialized = True
             self.pending_menu = None
             self.unlock_menu(menu_id, now=ts)
-            return True
-
-        if menu_id in self.unlocked_menus:
+            unlocked_now = True
+        elif menu_id in self.unlocked_menus:
             self.pending_menu = None
             if (
                 self.staged_menu != menu_id
@@ -481,19 +562,17 @@ class HomeWidgetsController:
                 )
             ):
                 self.unlock_menu(menu_id, now=ts)
-                return True
-            return False
-
-        if menu_id != self.pending_menu:
+                unlocked_now = True
+        elif menu_id != self.pending_menu:
             self.pending_menu = menu_id
             self.pending_since = ts
-            return False
-
-        if (ts - self.pending_since) >= self.settle_seconds:
+        elif (ts - self.pending_since) >= self.settle_seconds:
             self.pending_menu = None
             self.unlock_menu(menu_id, now=ts)
-            return True
-        return False
+            unlocked_now = True
+
+        self._process_empty_state(ts, menu_id)
+        return unlocked_now
 
 
 def _default_async_stacked_resolver(stacked_items, win):
