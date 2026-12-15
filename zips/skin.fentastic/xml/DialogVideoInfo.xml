@@ -610,7 +610,7 @@
 								<height>287</height>
 								<include>FocusBounce</include>
 								<texture colordiffuse="button_focus">masks/poster.png</texture>
-								<visible>Control.HasFocus(50)</visible>
+								<visible>Control.HasFocus(5050)</visible>
 							</control>
 							<control type="image">
 								<top>20</top>
