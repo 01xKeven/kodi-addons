@@ -315,7 +315,7 @@
 					<orientation>horizontal</orientation>
 					<itemgap>30</itemgap>
 					<control type="label" id="$PARAM[list_id]666">
-						<visible>!Container($PARAM[list_id]).IsUpdating</visible>
+						<visible>!Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))</visible>
 						<width max="2237">auto</width>
 						<label>$PARAM[label]</label>
 						<textcolor>unfocused_text</textcolor>
@@ -558,7 +558,7 @@
 				<onback condition="!Skin.HasSetting(CinemaLookFeel)">SetFocus(9000)</onback>
 				<onfocus>SetProperty(fentastic.widget_focus,true,home)</onfocus>
 				<onunfocus>ClearProperty(fentastic.widget_focus,home)</onunfocus>
-				<visible>$PARAM[empty_ready] + !Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) + !Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>$PARAM[empty_ready] + !Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) + [!String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id])) | [!Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))]]</visible>
 				<visible>$PARAM[visible]</visible>
 				<animation effect="fade" start="0" end="100" time="150">Visible</animation>
 				<itemlayout width="560" height="470">
@@ -737,7 +737,7 @@
 				<orientation>horizontal</orientation>
 				<movement>5</movement>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<width>2312</width>
 				<height>410</height>
 				<onclick condition="$PARAM[onclick_condition]">$PARAM[onclick_action]</onclick>
@@ -805,7 +805,7 @@
 				<orientation>horizontal</orientation>
 				<movement>4</movement>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<width>2312</width>
 				<height>465</height>
 				<onclick condition="$PARAM[onclick_condition]">$PARAM[onclick_action]</onclick>
@@ -872,7 +872,7 @@
 				<orientation>horizontal</orientation>
 				<movement>5</movement>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<include content="WidgetListCommonStacked">
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
@@ -936,7 +936,7 @@
 				<orientation>horizontal</orientation>
 				<movement>4</movement>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<include content="WidgetListCommonStacked">
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
@@ -1001,7 +1001,7 @@
 				<orientation>horizontal</orientation>
 				<movement>3</movement>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<width>2312</width>
 				<height>307</height>
 				<onclick condition="$PARAM[onclick_condition]">$PARAM[onclick_action]</onclick>
@@ -1069,7 +1069,7 @@
 				<orientation>horizontal</orientation>
 				<movement>2</movement>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<width>2312</width>
 				<height>366</height>
 				<onclick condition="$PARAM[onclick_condition]">$PARAM[onclick_action]</onclick>
@@ -1137,7 +1137,7 @@
 				<width>2312</width>
 				<height>307</height>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<include content="WidgetListCommonStacked">
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
@@ -1203,7 +1203,7 @@
 				<width>2312</width>
 				<height>366</height>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<include content="WidgetListCommonStacked">
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
@@ -1280,7 +1280,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="337" height="550">
 					<control type="group">
 						<left>70</left>
@@ -1361,7 +1361,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="448" height="550">
 					<control type="group">
 						<left>70</left>
@@ -1440,7 +1440,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="337" height="550">
 					<control type="group">
 						<left>70</left>
@@ -1519,7 +1519,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="448" height="550">
 					<control type="group">
 						<left>70</left>
@@ -1600,7 +1600,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="337" height="340">
 					<control type="group">
 						<left>70</left>
@@ -1756,7 +1756,7 @@
 				<onfocus>SetProperty(fentastic.category_widget_focus,true,home)</onfocus>
 				<onunfocus>ClearProperty(fentastic.category_widget_focus,home)</onunfocus>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="337" height="340">
 					<control type="group">
 						<left>70</left>
@@ -1966,7 +1966,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | Container($PARAM[list_id]).IsUpdating | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="270" height="500">
 					<control type="group">
 						<left>70</left>
@@ -2041,7 +2041,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,$PARAM[item_treshold]) | [Container($PARAM[list_id]).IsUpdating + Integer.IsEqual(Container($PARAM[list_id]).NumItems,0)] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,$PARAM[item_treshold]) | [Container($PARAM[list_id]).IsUpdating + Integer.IsEqual(Container($PARAM[list_id]).NumItems,0) + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="267" height="500" infoupdate="$PARAM[info_update]">
 					<control type="group">
 						<left>70</left>
@@ -2643,7 +2643,7 @@
 			<control type="group" id="$PARAM[list_id]599">
 				<height>160</height>
 				<left>$PARAM[posx]</left>
-				<visible>Container($PARAM[list_id]).IsUpdating + !Integer.IsGreater(Container($PARAM[list_id]).NumItems,0)</visible>
+				<visible>Container($PARAM[list_id]).IsUpdating + !Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))</visible>
 				<visible>$PARAM[visible]</visible>
 				<control type="image">
 					<top>$PARAM[posy]</top>
@@ -2670,7 +2670,7 @@
 			<control type="group" id="$PARAM[list_id]599">
 				<height>160</height>
 				<left>55</left>
-				<visible>Container($PARAM[list_id]).IsUpdating</visible>
+				<visible>Container($PARAM[list_id]).IsUpdating + !Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))</visible>
 				<control type="image">
 					<top>$PARAM[posy]</top>
 					<width>50</width>
