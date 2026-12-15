@@ -21,6 +21,10 @@ ADDON_PATH = ADDON.getAddonInfo("path")
 CACHE_TTL_SECS = 7 * 86400
 _CACHE_LOCK = threading.Lock()
 _MEM_CACHE = {}
+_LOCAL_MEDIA_LOCK = threading.Lock()
+_LOCAL_MEDIA_CACHE = {"ts": 0.0, "data": None}
+_INITIAL_CAROUSEL_COUNT = 16
+_PROGRESSIVE_CHUNK_SIZE = 24
 
 ACTION_MOVE_UP = 3
 ACTION_SELECT = 7
@@ -295,6 +299,22 @@ def _tmdbh_directory(info, tmdb_type="", tmdb_id="", season="", **extra):
     return (res.get("result") or {}).get("files") or []
 
 
+def _index_local_list(items):
+    by_imdb = {}
+    by_ty = {}
+    for item in (items or []):
+        ext = str(item.get("imdbnumber") or "").strip()
+        if ext and ext not in by_imdb:
+            by_imdb[ext] = item
+        yr = str(item.get("year") or "").strip()
+        if yr:
+            for k in ("title", "originaltitle"):
+                val = (item.get(k) or "").strip().lower()
+                if val and (val, yr) not in by_ty:
+                    by_ty[(val, yr)] = item
+    return {"items": items or [], "by_imdb": by_imdb, "by_ty": by_ty}
+
+
 def _get_local_media():
     movies = []
     shows = []
@@ -311,7 +331,20 @@ def _get_local_media():
         shows = (r_s.get("result") or {}).get("tvshows") or []
     except Exception:
         shows = []
-    return {"movies": movies, "shows": shows}
+    return {"movies": _index_local_list(movies), "shows": _index_local_list(shows)}
+
+
+def _get_local_media_cached(max_age=30.0):
+    now = datetime.datetime.now().timestamp()
+    with _LOCAL_MEDIA_LOCK:
+        cached = _LOCAL_MEDIA_CACHE.get("data")
+        if cached is not None and (now - float(_LOCAL_MEDIA_CACHE.get("ts") or 0.0)) < max_age:
+            return cached
+    data = _get_local_media()
+    with _LOCAL_MEDIA_LOCK:
+        _LOCAL_MEDIA_CACHE["data"] = data
+        _LOCAL_MEDIA_CACHE["ts"] = datetime.datetime.now().timestamp()
+    return data
 
 
 def _extract_tmdbh_watched(row):
@@ -552,26 +585,41 @@ def _check_local_db(local_items, title, original_title, year_date, external_id="
     if not local_items:
         return local
     tmdb_year = _date_year(year_date)
-    for item in local_items:
-        matched = False
-        if external_id and str(item.get("imdbnumber") or "") == str(external_id):
-            matched = True
-        elif tmdb_year and str(item.get("year") or "") == tmdb_year:
-            t_low = (title or "").lower()
-            o_low = (original_title or "").lower()
-            if (item.get("title") or "").lower() in (t_low, o_low) or (item.get("originaltitle") or "").lower() in (t_low, o_low):
+    matched_item = None
+    if isinstance(local_items, dict):
+        ext_s = str(external_id or "").strip()
+        if ext_s:
+            matched_item = (local_items.get("by_imdb") or {}).get(ext_s)
+        if matched_item is None and tmdb_year:
+            by_ty = local_items.get("by_ty") or {}
+            for cand in ((title or "").strip().lower(), (original_title or "").strip().lower()):
+                if cand:
+                    matched_item = by_ty.get((cand, tmdb_year))
+                    if matched_item is not None:
+                        break
+    else:
+        for item in local_items:
+            matched = False
+            if external_id and str(item.get("imdbnumber") or "") == str(external_id):
                 matched = True
-        if matched:
-            local["dbid"] = item.get("movieid") or item.get("tvshowid") or -1
-            local["playcount"] = int(item.get("playcount") or 0)
-            local["file"] = item.get("file") or ""
-            ep_tot = item.get("episodes") or item.get("episode") or 0
-            ep_wat = item.get("watchedepisodes") or 0
-            if ep_tot:
-                local["episodes"] = str(ep_tot)
-                local["watchedepisodes"] = str(ep_wat)
-                local["unwatchedepisodes"] = str(max(0, int(ep_tot) - int(ep_wat)))
-            break
+            elif tmdb_year and str(item.get("year") or "") == tmdb_year:
+                t_low = (title or "").lower()
+                o_low = (original_title or "").lower()
+                if (item.get("title") or "").lower() in (t_low, o_low) or (item.get("originaltitle") or "").lower() in (t_low, o_low):
+                    matched = True
+            if matched:
+                matched_item = item
+                break
+    if matched_item is not None:
+        local["dbid"] = matched_item.get("movieid") or matched_item.get("tvshowid") or -1
+        local["playcount"] = int(matched_item.get("playcount") or 0)
+        local["file"] = matched_item.get("file") or ""
+        ep_tot = matched_item.get("episodes") or matched_item.get("episode") or 0
+        ep_wat = matched_item.get("watchedepisodes") or 0
+        if ep_tot:
+            local["episodes"] = str(ep_tot)
+            local["watchedepisodes"] = str(ep_wat)
+            local["unwatchedepisodes"] = str(max(0, int(ep_tot) - int(ep_wat)))
     return local
 
 
@@ -927,69 +975,162 @@ def _index_credit_lists(credit_obj):
     return out_m, out_t
 
 
-def _fetch_person_bundle(tmdb_id, local_media):
+def _has_cached_bundle(call_type, tmdb_id, season=""):
+    cfg = _get_tmdbh_settings()
+    sig = cfg["cache_sig"]
+    if call_type == "person":
+        return _cache_get("person_v2_%s_%s" % (tmdb_id, sig)) is not None
+    if call_type == "tv" and season:
+        return _cache_get("season_v2_%s_%s_%s" % (tmdb_id, season, sig)) is not None
+    return _cache_get("%s_v2_%s_%s" % (call_type, tmdb_id, sig)) is not None
+
+
+def _stream_container_chunks(dialog, cid, raw_list, make_fn, mon, chunk_size=_PROGRESSIVE_CHUNK_SIZE):
+    """Agrega elementos restantes a un contenedor de Kodi en lotes progresivos sin congelar la UI."""
+    if not raw_list:
+        return True
+    try:
+        ctrl = dialog.getControl(cid)
+    except Exception:
+        return True
+    pos = int(dialog._streamed_offsets.get(cid, 0) or 0)
+    total = len(raw_list)
+    while pos < total:
+        if mon.abortRequested() or not dialog._dialog_open:
+            return False
+        end = min(total, pos + chunk_size)
+        batch = [make_fn(x) for x in raw_list[pos:end]]
+        if mon.abortRequested() or not dialog._dialog_open:
+            return False
+        if batch:
+            try:
+                ctrl.addItems(batch)
+            except Exception:
+                return False
+        pos = end
+        dialog._streamed_offsets[cid] = pos
+        if pos < total and mon.waitForAbort(0.015):
+            return False
+    return True
+
+
+def _enrich_rendered_container(dialog, cid, enrich_item_fn, mon):
+    """Enriquece en segundo plano los ListItems ya visibles dentro del contenedor sin recargarlo."""
+    try:
+        ctrl = dialog.getControl(cid)
+        total = ctrl.size()
+    except Exception:
+        return True
+    for idx in range(total):
+        if mon.abortRequested() or not dialog._dialog_open:
+            return False
+        try:
+            li = ctrl.getListItem(idx)
+            if li is not None:
+                enrich_item_fn(idx, li)
+        except Exception:
+            pass
+        if idx > 0 and (idx % 40) == 0 and mon.waitForAbort(0.005):
+            return False
+    return True
+
+
+def _apply_video_enrichment_li(li, raw_item, is_tv, local_items, cfg, tmdbh_row=None, es_item=None, en_item=None):
+    """Aplica metadatos tardíos (traducción es-ES, visto, biblioteca local y arte HD) sobre un ListItem vivo."""
+    orig = raw_item.get("original_name" if is_tv else "original_title") or ""
+    date_val = raw_item.get("first_air_date" if is_tv else "release_date") or ""
+    if date_val in ("2999-01-01", "1900-01-01"):
+        date_val = ""
+    raw_title = _clean_text(raw_item.get("name" if is_tv else "title") or (es_item or {}).get("name" if is_tv else "title") or raw_item.get("original_name" if is_tv else "original_title"))
+    cur_title = li.getLabel() or raw_title
+
+    ext = raw_item.get("external_ids") or {}
+    imdb_id = raw_item.get("imdb_id") or ext.get("imdb_id") or ((tmdbh_row or {}).get("uniqueid") or {}).get("imdb") or ""
+    tvdb_id = ext.get("tvdb_id") or ((tmdbh_row or {}).get("uniqueid") or {}).get("tvdb") or ""
+    local = _check_local_db(local_items, cur_title, orig, date_val, (tvdb_id or imdb_id) if is_tv else imdb_id)
+
+    info_upd = {}
+    if cur_title != raw_title and raw_title:
+        li.setLabel(raw_title)
+        info_upd["title"] = raw_title
+    if es_item or en_item:
+        new_plot = _resolve_spanish_triplet(raw_item.get("overview"), (es_item or {}).get("overview"), (en_item or {}).get("overview"), NO_TRANSLATION_PLOT)
+        if new_plot and new_plot != NO_TRANSLATION_PLOT:
+            info_upd["plot"] = new_plot
+
+    th_pc, th_wat, th_tot = _extract_tmdbh_watched(tmdbh_row)
+    playcount = local["playcount"] or th_pc
+    if is_tv:
+        tot_str = li.getProperty("TotalEpisodes") or ""
+        tot_eps = int(raw_item.get("number_of_episodes") or local["episodes"] or th_tot or (int(tot_str) if str(tot_str).isdigit() else 0) or 0)
+        wat_str = local["watchedepisodes"] or th_wat
+        wat_num = int(wat_str) if str(wat_str).isdigit() else 0
+        if wat_num > 0 and tot_eps > 0 and wat_num >= tot_eps:
+            playcount = max(playcount, 1)
+        if tot_eps > 0:
+            li.setProperty("TotalEpisodes", str(tot_eps))
+        if wat_num > 0:
+            li.setProperty("WatchedEpisodes", str(wat_num))
+            if tot_eps > 0:
+                li.setProperty("UnWatchedEpisodes", str(max(0, tot_eps - wat_num)))
+        if tvdb_id and not li.getProperty("tvdb_id"):
+            li.setProperty("tvdb_id", str(tvdb_id))
+    else:
+        if local.get("file"):
+            li.setProperty("file", local["file"])
+
+    info_upd["playcount"] = playcount
+    if local["dbid"] > 0:
+        info_upd["dbid"] = local["dbid"]
+    if imdb_id:
+        info_upd["imdbnumber"] = imdb_id
+        li.setProperty("imdb_id", str(imdb_id))
+    li.setProperty("is_local", "true" if local["dbid"] > 0 else "")
+    li.setProperty("is_watched", "true" if playcount > 0 else "")
+
+    t_art = (tmdbh_row or {}).get("art") or {}
+    if t_art:
+        art_upd = {}
+        p_art = _normalize_tmdbh_url(t_art.get("poster") or t_art.get("thumb") or "", "poster", cfg)
+        f_art = _normalize_tmdbh_url(t_art.get("fanart") or "", "fanart", cfg)
+        c_art = _normalize_tmdbh_url(t_art.get("clearlogo") or "", "logo", cfg)
+        if p_art:
+            art_upd["thumb"] = p_art
+            art_upd["poster"] = p_art
+        if f_art:
+            art_upd["fanart"] = f_art
+        if c_art:
+            art_upd["clearlogo"] = c_art
+        if art_upd:
+            li.setArt(art_upd)
+    if info_upd:
+        li.setInfo("video", info_upd)
+
+
+def _fetch_person_progressive(tmdb_id):
     cfg = _get_tmdbh_settings()
     sig = cfg["cache_sig"]
     cache_key = "person_v2_%s_%s" % (tmdb_id, sig)
     cached = _cache_get(cache_key)
 
     if cached:
-        details, es_data, en_data, tmdbh_det = (
-            cached.get("details"),
-            cached.get("es_data"),
-            cached.get("en_data"),
-            cached.get("tmdbh_det"),
-        )
-        with ThreadPoolExecutor(max_workers=2) as ex:
-            f_th_m = ex.submit(_tmdbh_directory, "stars_in_movies", "person", tmdb_id)
-            f_th_t = ex.submit(_tmdbh_directory, "stars_in_tvshows", "person", tmdb_id)
-            tmdbh_m_dir = f_th_m.result() or cached.get("tmdbh_m_dir") or []
-            tmdbh_t_dir = f_th_t.result() or cached.get("tmdbh_t_dir") or []
+        details = cached.get("details")
+        es_data = cached.get("es_data") or {}
+        en_data = cached.get("en_data") or {}
+        tmdbh_det = cached.get("tmdbh_det") or {}
+        tmdbh_m_dir = cached.get("tmdbh_m_dir") or []
+        tmdbh_t_dir = cached.get("tmdbh_t_dir") or []
+        from_cache = True
     else:
-        with ThreadPoolExecutor(max_workers=5) as ex:
-            f_mx = ex.submit(
-                _tmdb_query,
-                "person",
-                tmdb_id,
-                params={"append_to_response": "translations,movie_credits,tv_credits,images"},
-                language_override="es-MX",
-            )
-            f_es = ex.submit(
-                _tmdb_query,
-                "person",
-                tmdb_id,
-                params={"append_to_response": "movie_credits,tv_credits"},
-                language_override="es-ES",
-            )
-            f_en = ex.submit(
-                _tmdb_query,
-                "person",
-                tmdb_id,
-                params={"append_to_response": "movie_credits,tv_credits"},
-                language_override="en-US",
-            )
-            f_th_det = ex.submit(_tmdbh_directory, "details", "person", tmdb_id)
-            f_th_m = ex.submit(_tmdbh_directory, "stars_in_movies", "person", tmdb_id)
-            f_th_t = ex.submit(_tmdbh_directory, "stars_in_tvshows", "person", tmdb_id)
-            details = f_mx.result()
-            es_data = f_es.result() or {}
-            en_data = f_en.result() or {}
-            th_det_list = f_th_det.result() or []
-            tmdbh_det = th_det_list[0] if th_det_list else {}
-            tmdbh_m_dir = f_th_m.result() or []
-            tmdbh_t_dir = f_th_t.result() or []
-        if details:
-            _cache_set(
-                cache_key,
-                {
-                    "details": details,
-                    "es_data": es_data,
-                    "en_data": en_data,
-                    "tmdbh_det": tmdbh_det,
-                    "tmdbh_m_dir": tmdbh_m_dir,
-                    "tmdbh_t_dir": tmdbh_t_dir,
-                },
-            )
+        details = _tmdb_query(
+            "person",
+            tmdb_id,
+            params={"append_to_response": "translations,movie_credits,tv_credits,images"},
+            language_override="es-MX",
+        )
+        es_data, en_data, tmdbh_det = {}, {}, {}
+        tmdbh_m_dir, tmdbh_t_dir = [], []
+        from_cache = False
 
     if not details:
         return None
@@ -999,266 +1140,160 @@ def _fetch_person_bundle(tmdb_id, local_media):
     th_m_map = _merge_tmdbh_art(tmdbh_m_dir)
     th_t_map = _merge_tmdbh_art(tmdbh_t_dir)
 
-    movies_raw = _sort_credits((details.get("movie_credits") or {}).get("cast"), "release_date")
-    shows_raw = _sort_credits((details.get("tv_credits") or {}).get("cast"), "first_air_date")
-
-    movies = []
+    movies_raw = []
     seen_m = set()
-    all_credits = []
-    local_m = 0
     hero_fanart = ""
     best_pop = -1.0
-
-    for m in movies_raw:
+    for m in _sort_credits((details.get("movie_credits") or {}).get("cast"), "release_date"):
         mid = m.get("id")
         if not mid or mid in seen_m:
             continue
         if cfg["hide_unaired_movies"] and _is_unaired(m.get("release_date")):
             continue
         seen_m.add(mid)
-        es_m = es_m_idx.get(mid) or {}
-        en_m = en_m_idx.get(mid) or {}
-        th_m = th_m_map.get(str(mid))
-        plot_str = _resolve_spanish_triplet(m.get("overview"), es_m.get("overview"), en_m.get("overview"), NO_TRANSLATION_PLOT)
-        title_str = _clean_text(m.get("title") or es_m.get("title") or m.get("original_title"))
         if m.get("backdrop_path") and float(m.get("popularity") or 0) > best_pop:
             best_pop = float(m.get("popularity") or 0)
             hero_fanart = _tmdbh_image_url(m["backdrop_path"], "fanart", cfg)
-        li, is_loc = _make_movie_item(m, local_media["movies"], cfg=cfg, tmdbh_row=th_m, plot_override=plot_str, title_override=title_str)
-        movies.append(li)
-        if is_loc:
-            local_m += 1
-        m_copy = dict(m)
-        m_copy["_type"] = "movie"
-        m_copy["_sort_date"] = m.get("release_date") or ""
-        m_copy["_spanish_plot"] = plot_str
-        m_copy["_spanish_title"] = title_str
-        m_copy["_tmdbh_row"] = th_m
-        all_credits.append(m_copy)
+        movies_raw.append(m)
 
-    tvshows = []
+    tv_raw = []
     seen_t = set()
-    local_t = 0
-    for t in shows_raw:
+    for t in _sort_credits((details.get("tv_credits") or {}).get("cast"), "first_air_date"):
         tid = t.get("id")
         if not tid or tid in seen_t:
             continue
-        if 10763 in (t.get("genre_ids") or []) or 10764 in (t.get("genre_ids") or []) or 10767 in (t.get("genre_ids") or []):
+        gids = t.get("genre_ids") or []
+        if 10763 in gids or 10764 in gids or 10767 in gids:
             continue
         seen_t.add(tid)
-        es_t = es_t_idx.get(tid) or {}
-        en_t = en_t_idx.get(tid) or {}
-        th_t = th_t_map.get(str(tid))
-        plot_str = _resolve_spanish_triplet(t.get("overview"), es_t.get("overview"), en_t.get("overview"), NO_TRANSLATION_PLOT)
-        title_str = _clean_text(t.get("name") or es_t.get("name") or t.get("original_name"))
         if t.get("backdrop_path") and float(t.get("popularity") or 0) > best_pop:
             best_pop = float(t.get("popularity") or 0)
             hero_fanart = _tmdbh_image_url(t["backdrop_path"], "fanart", cfg)
-        li, is_loc = _make_tvshow_item(t, local_media["shows"], cfg=cfg, tmdbh_row=th_t, plot_override=plot_str, title_override=title_str)
-        tvshows.append(li)
-        if is_loc:
-            local_t += 1
-        t_copy = dict(t)
-        t_copy["_type"] = "tv"
-        t_copy["_sort_date"] = t.get("first_air_date") or ""
-        t_copy["_spanish_plot"] = plot_str
-        t_copy["_spanish_title"] = title_str
-        t_copy["_tmdbh_row"] = th_t
-        all_credits.append(t_copy)
+        tv_raw.append(t)
 
-    combined = []
-    for c in sorted(all_credits, key=lambda x: str(x.get("_sort_date") or "0000-00-00"), reverse=True):
-        if c["_type"] == "movie":
-            li, _ = _make_movie_item(
-                c,
-                local_media["movies"],
-                cfg=cfg,
-                tmdbh_row=c.get("_tmdbh_row"),
-                plot_override=c.get("_spanish_plot"),
-                title_override=c.get("_spanish_title"),
-            )
-        else:
-            li, _ = _make_tvshow_item(
-                c,
-                local_media["shows"],
-                cfg=cfg,
-                tmdbh_row=c.get("_tmdbh_row"),
-                plot_override=c.get("_spanish_plot"),
-                title_override=c.get("_spanish_title"),
-            )
-        combined.append(li)
+    images_raw = list((details.get("images") or {}).get("profiles") or [])
 
-    images = [_make_image_item(img, kind="profile", cfg=cfg) for img in ((details.get("images") or {}).get("profiles") or [])]
-    person_li = [_make_person_item(details, local_m, local_t, hero_fanart=hero_fanart, cfg=cfg, tmdbh_det=tmdbh_det)]
+    def build_movie_li(m, local_movies=None, e_map=None, n_map=None, t_map=None):
+        mid = m.get("id")
+        es_m = (e_map if e_map is not None else es_m_idx).get(mid) or {}
+        en_m = (n_map if n_map is not None else en_m_idx).get(mid) or {}
+        th_m = (t_map if t_map is not None else th_m_map).get(str(mid))
+        plot_str = _resolve_spanish_triplet(m.get("overview"), es_m.get("overview"), en_m.get("overview"), NO_TRANSLATION_PLOT)
+        title_str = _clean_text(m.get("title") or es_m.get("title") or m.get("original_title"))
+        li, _ = _make_movie_item(m, local_movies, cfg=cfg, tmdbh_row=th_m, plot_override=plot_str, title_override=title_str)
+        return li
+
+    def build_tv_li(t, local_shows=None, e_map=None, n_map=None, t_map=None):
+        tid = t.get("id")
+        es_t = (e_map if e_map is not None else es_t_idx).get(tid) or {}
+        en_t = (n_map if n_map is not None else en_t_idx).get(tid) or {}
+        th_t = (t_map if t_map is not None else th_t_map).get(str(tid))
+        plot_str = _resolve_spanish_triplet(t.get("overview"), es_t.get("overview"), en_t.get("overview"), NO_TRANSLATION_PLOT)
+        title_str = _clean_text(t.get("name") or es_t.get("name") or t.get("original_name"))
+        li, _ = _make_tvshow_item(t, local_shows, cfg=cfg, tmdbh_row=th_t, plot_override=plot_str, title_override=title_str)
+        return li
+
+    init_movies = [build_movie_li(m) for m in movies_raw[:_INITIAL_CAROUSEL_COUNT]]
+    init_tvshows = [build_tv_li(t) for t in tv_raw[:_INITIAL_CAROUSEL_COUNT]]
+    init_images = [_make_image_item(img, kind="profile", cfg=cfg) for img in images_raw[:_INITIAL_CAROUSEL_COUNT]]
+    person_li = [_make_person_item(details, 0, 0, hero_fanart=hero_fanart, cfg=cfg, tmdbh_det=tmdbh_det)]
+
     return {
         "person": person_li,
-        "movies": movies,
-        "tvshows": tvshows,
-        "images": images,
-        "combined": combined,
+        "movies": init_movies,
+        "tvshows": init_tvshows,
+        "images": init_images,
+        "details": details,
+        "es_data": es_data,
+        "en_data": en_data,
+        "tmdbh_det": tmdbh_det,
+        "tmdbh_m_dir": tmdbh_m_dir,
+        "tmdbh_t_dir": tmdbh_t_dir,
+        "es_m_idx": es_m_idx,
+        "es_t_idx": es_t_idx,
+        "en_m_idx": en_m_idx,
+        "en_t_idx": en_t_idx,
+        "th_m_map": th_m_map,
+        "th_t_map": th_t_map,
+        "movies_raw": movies_raw,
+        "tv_raw": tv_raw,
+        "images_raw": images_raw,
+        "hero_fanart": hero_fanart,
+        "cfg": cfg,
+        "cache_key": cache_key,
+        "from_cache": from_cache,
+        "build_movie_li": build_movie_li,
+        "build_tv_li": build_tv_li,
     }
 
 
-def _fetch_video_bundle(call_type, tmdb_id, local_media):
+def _fetch_video_progressive(call_type, tmdb_id):
     cfg = _get_tmdbh_settings()
     sig = cfg["cache_sig"]
     cache_key = "%s_v2_%s_%s" % (call_type, tmdb_id, sig)
     cached = _cache_get(cache_key)
 
     if cached:
-        details, es_data, en_data, imgs = (
-            cached.get("details"),
-            cached.get("es_data") or {},
-            cached.get("en_data") or {},
-            cached.get("imgs"),
-        )
-        with ThreadPoolExecutor(max_workers=3) as ex:
-            f_th_det = ex.submit(_tmdbh_directory, "details", call_type, tmdb_id)
-            f_th_sim = ex.submit(_tmdbh_directory, "similar", call_type, tmdb_id)
-            f_th_sn = ex.submit(_tmdbh_directory, "seasons", "tv", tmdb_id) if call_type == "tv" else None
-            th_det_list = f_th_det.result() or []
-            th_det = th_det_list[0] if th_det_list else (cached.get("th_det") or {})
-            th_sim = f_th_sim.result() or cached.get("th_sim") or []
-            th_seasons = (f_th_sn.result() if f_th_sn else []) or []
+        details = cached.get("details")
+        es_data = cached.get("es_data") or {}
+        en_data = cached.get("en_data") or {}
+        imgs = cached.get("imgs")
+        th_det = cached.get("th_det") or {}
+        th_sim = cached.get("th_sim") or []
+        from_cache = True
     else:
-        with ThreadPoolExecutor(max_workers=6) as ex:
-            f_mx = ex.submit(
-                _tmdb_query,
-                call_type,
-                tmdb_id,
-                params={"append_to_response": "release_dates,content_ratings,external_ids,credits,videos,translations,similar"},
-                language_override="es-MX",
-            )
-            f_es = ex.submit(
-                _tmdb_query,
-                call_type,
-                tmdb_id,
-                params={"append_to_response": "similar"},
-                language_override="es-ES",
-            )
-            f_en = ex.submit(
-                _tmdb_query,
-                call_type,
-                tmdb_id,
-                params={"append_to_response": "similar"},
-                language_override="en-US",
-            )
-            f_imgs = ex.submit(
-                _tmdb_query,
-                call_type,
-                tmdb_id,
-                get="images",
-                params={"include_image_language": "es,en,null"},
-            )
-            f_th_det = ex.submit(_tmdbh_directory, "details", call_type, tmdb_id)
-            f_th_sn = ex.submit(_tmdbh_directory, "seasons", "tv", tmdb_id) if call_type == "tv" else None
-            details = f_mx.result()
-            es_data = f_es.result() or {}
-            en_data = f_en.result() or {}
-            imgs = f_imgs.result()
-            th_det_list = f_th_det.result() or []
-            th_det = th_det_list[0] if th_det_list else {}
-            th_sim = _tmdbh_directory("similar", call_type, tmdb_id)
-            th_seasons = (f_th_sn.result() if f_th_sn else []) or []
-        if details:
-            _cache_set(
-                cache_key,
-                {
-                    "details": details,
-                    "es_data": es_data,
-                    "en_data": en_data,
-                    "imgs": imgs,
-                    "th_det": th_det,
-                    "th_sim": th_sim,
-                },
-            )
+        details = _tmdb_query(
+            call_type,
+            tmdb_id,
+            params={"append_to_response": "release_dates,content_ratings,external_ids,credits,videos,translations,similar"},
+            language_override="es-MX",
+        )
+        es_data, en_data, imgs, th_det, th_sim = {}, {}, None, {}, []
+        from_cache = False
 
     if not details:
         return None
 
     if call_type == "movie":
-        det_li, _ = _make_movie_item(details, local_media["movies"], full_info=True, cfg=cfg, tmdbh_row=th_det)
+        det_li, _ = _make_movie_item(details, None, full_info=True, cfg=cfg, tmdbh_row=th_det)
     else:
-        det_li, _ = _make_tvshow_item(details, local_media["shows"], full_info=True, cfg=cfg, tmdbh_row=th_det)
+        det_li, _ = _make_tvshow_item(details, None, full_info=True, cfg=cfg, tmdbh_row=th_det)
 
     credits_obj = details.get("credits") or {}
-    cast = [_make_credit_item(c, c.get("character") or "", cfg=cfg) for c in (credits_obj.get("cast") or [])]
+    cast_raw = list(credits_obj.get("cast") or [])
 
-    crew_clean = []
+    crew_raw = []
     crew_seen = set()
     for cr in (details.get("created_by") or []):
         if cr.get("id") and cr["id"] not in crew_seen:
             crew_seen.add(cr["id"])
-            crew_clean.append(_make_credit_item(cr, "Creador", cfg=cfg))
+            crew_raw.append((cr, "Creador"))
     wanted_jobs = {"Director", "Producer", "Screenplay", "Writer", "Original Music Composer", "Executive Producer"}
     for cr in (credits_obj.get("crew") or []):
         cid = cr.get("id")
         if cid and cr.get("job") in wanted_jobs and cid not in crew_seen:
             crew_seen.add(cid)
-            crew_clean.append(_make_credit_item(cr, cr.get("job") or "", cfg=cfg))
+            crew_raw.append((cr, cr.get("job") or ""))
 
-    collection = []
-    col_info = details.get("belongs_to_collection")
-    if col_info and col_info.get("id"):
-        ck = "collection_v2_%s_%s" % (col_info["id"], sig)
-        col_cached = _cache_get(ck)
-        if col_cached:
-            col_data, col_es, col_en = col_cached.get("mx"), col_cached.get("es"), col_cached.get("en")
-        else:
-            with ThreadPoolExecutor(max_workers=3) as ex:
-                fm = ex.submit(_tmdb_query, "collection", col_info["id"], language_override="es-MX")
-                fe = ex.submit(_tmdb_query, "collection", col_info["id"], language_override="es-ES")
-                fn = ex.submit(_tmdb_query, "collection", col_info["id"], language_override="en-US")
-                col_data, col_es, col_en = fm.result(), fe.result() or {}, fn.result() or {}
-            if col_data:
-                _cache_set(ck, {"mx": col_data, "es": col_es, "en": col_en})
-        es_col_map = {p.get("id"): p for p in ((col_es or {}).get("parts") or []) if p.get("id")}
-        en_col_map = {p.get("id"): p for p in ((col_en or {}).get("parts") or []) if p.get("id")}
-        th_col_map = _merge_tmdbh_art(_tmdbh_directory("collection", "collection", col_info["id"]))
-        for p in sorted((col_data or {}).get("parts") or [], key=lambda x: str(x.get("release_date") or "")):
-            pid = p.get("id")
-            p_plot = _resolve_spanish_triplet(
-                p.get("overview"),
-                (es_col_map.get(pid) or {}).get("overview"),
-                (en_col_map.get(pid) or {}).get("overview"),
-                NO_TRANSLATION_PLOT,
-            )
-            p_title = _clean_text(p.get("title") or (es_col_map.get(pid) or {}).get("title") or p.get("original_title"))
-            cli, _ = _make_movie_item(p, local_media["movies"], cfg=cfg, tmdbh_row=th_col_map.get(str(pid)), plot_override=p_plot, title_override=p_title)
-            collection.append(cli)
-        if len(collection) <= 1:
-            collection = []
-
-    sim_res = (details.get("similar") or {}).get("results") or []
+    date_key = "release_date" if call_type == "movie" else "first_air_date"
+    sim_raw = _sort_credits((details.get("similar") or {}).get("results") or [], date_key)
     es_sim_map = {s.get("id"): s for s in ((es_data.get("similar") or {}).get("results") or []) if s.get("id")}
     en_sim_map = {s.get("id"): s for s in ((en_data.get("similar") or {}).get("results") or []) if s.get("id")}
     th_sim_map = _merge_tmdbh_art(th_sim)
 
-    similar = []
-    if call_type == "movie":
-        for s in _sort_credits(sim_res, "release_date"):
-            sid = s.get("id")
-            s_plot = _resolve_spanish_triplet(
-                s.get("overview"),
-                (es_sim_map.get(sid) or {}).get("overview"),
-                (en_sim_map.get(sid) or {}).get("overview"),
-                NO_TRANSLATION_PLOT,
-            )
-            s_title = _clean_text(s.get("title") or (es_sim_map.get(sid) or {}).get("title") or s.get("original_title"))
-            sli, _ = _make_movie_item(s, local_media["movies"], cfg=cfg, tmdbh_row=th_sim_map.get(str(sid)), plot_override=s_plot, title_override=s_title)
-            similar.append(sli)
-    else:
-        for s in _sort_credits(sim_res, "first_air_date"):
-            sid = s.get("id")
-            s_plot = _resolve_spanish_triplet(
-                s.get("overview"),
-                (es_sim_map.get(sid) or {}).get("overview"),
-                (en_sim_map.get(sid) or {}).get("overview"),
-                NO_TRANSLATION_PLOT,
-            )
-            s_title = _clean_text(s.get("name") or (es_sim_map.get(sid) or {}).get("name") or s.get("original_name"))
-            sli, _ = _make_tvshow_item(s, local_media["shows"], cfg=cfg, tmdbh_row=th_sim_map.get(str(sid)), plot_override=s_plot, title_override=s_title)
-            similar.append(sli)
+    def build_sim_li(s, local_items=None, e_map=None, n_map=None, t_map=None):
+        sid = s.get("id")
+        es_s = (e_map if e_map is not None else es_sim_map).get(sid) or {}
+        en_s = (n_map if n_map is not None else en_sim_map).get(sid) or {}
+        th_s = (t_map if t_map is not None else th_sim_map).get(str(sid))
+        s_plot = _resolve_spanish_triplet(s.get("overview"), es_s.get("overview"), en_s.get("overview"), NO_TRANSLATION_PLOT)
+        if call_type == "movie":
+            s_title = _clean_text(s.get("title") or es_s.get("title") or s.get("original_title"))
+            li, _ = _make_movie_item(s, local_items, cfg=cfg, tmdbh_row=th_s, plot_override=s_plot, title_override=s_title)
+        else:
+            s_title = _clean_text(s.get("name") or es_s.get("name") or s.get("original_name"))
+            li, _ = _make_tvshow_item(s, local_items, cfg=cfg, tmdbh_row=th_s, plot_override=s_plot, title_override=s_title)
+        return li
 
     youtube = [
         _make_yt_item(v)
@@ -1266,50 +1301,66 @@ def _fetch_video_bundle(call_type, tmdb_id, local_media):
         if v.get("site") == "YouTube" and v.get("key")
     ]
 
-    backdrops = [_make_image_item(i, kind="fanart", cfg=cfg) for i in ((imgs or {}).get("backdrops") or [])]
-    posters = [_make_image_item(i, kind="poster", cfg=cfg) for i in ((imgs or {}).get("posters") or [])]
-
-    seasons = []
+    seasons_raw = []
     if call_type == "tv":
-        th_season_map = {str(r.get("season")): r for r in (th_seasons or []) if r.get("season") is not None}
         for sn in (details.get("seasons") or []):
             if sn.get("season_number") == 0 and not cfg["seasons_specials"]:
                 continue
-            s_plot = _clean_text(sn.get("overview")) or NO_TRANSLATION_PLOT
-            sn_row = th_season_map.get(str(sn.get("season_number")))
-            seasons.append(_make_season_item(sn, details, cfg=cfg, plot_override=s_plot, tmdbh_row=sn_row))
+            seasons_raw.append(sn)
+    init_seasons = [_make_season_item(sn, details, cfg=cfg, plot_override=_clean_text(sn.get("overview")) or NO_TRANSLATION_PLOT) for sn in seasons_raw[:_INITIAL_CAROUSEL_COUNT]]
+
+    backdrops_raw = list((imgs or {}).get("backdrops") or [])
+    posters_raw = list((imgs or {}).get("posters") or [])
 
     return {
         "details": [det_li],
-        "cast": cast,
-        "similar": similar,
+        "cast": [_make_credit_item(c, c.get("character") or "", cfg=cfg) for c in cast_raw[:20]],
+        "similar": [build_sim_li(s) for s in sim_raw[:_INITIAL_CAROUSEL_COUNT]],
         "youtube": youtube,
-        "backdrops": backdrops,
-        "crew": crew_clean,
-        "collection": collection,
-        "seasons": seasons,
-        "posters": posters,
+        "backdrops": [_make_image_item(i, kind="fanart", cfg=cfg) for i in backdrops_raw[:_INITIAL_CAROUSEL_COUNT]],
+        "crew": [_make_credit_item(cr, job, cfg=cfg) for cr, job in crew_raw[:_INITIAL_CAROUSEL_COUNT]],
+        "collection": [],
+        "seasons": init_seasons,
+        "posters": [_make_image_item(i, kind="poster", cfg=cfg) for i in posters_raw[:_INITIAL_CAROUSEL_COUNT]],
+        "details_raw": details,
+        "es_data": es_data,
+        "en_data": en_data,
+        "imgs": imgs,
+        "th_det": th_det,
+        "th_sim": th_sim,
+        "cast_raw": cast_raw,
+        "crew_raw": crew_raw,
+        "sim_raw": sim_raw,
+        "seasons_raw": seasons_raw,
+        "backdrops_raw": backdrops_raw,
+        "posters_raw": posters_raw,
+        "es_sim_map": es_sim_map,
+        "en_sim_map": en_sim_map,
+        "th_sim_map": th_sim_map,
+        "cfg": cfg,
+        "cache_key": cache_key,
+        "from_cache": from_cache,
+        "build_sim_li": build_sim_li,
     }
 
 
-def _fetch_season_bundle(tmdb_id, season_num):
+def _fetch_season_progressive(tmdb_id, season_num):
     cfg = _get_tmdbh_settings()
     sig = cfg["cache_sig"]
     s_key = "season_v2_%s_%s_%s" % (tmdb_id, season_num, sig)
     cached = _cache_get(s_key)
 
     if cached:
-        s_details, s_es, s_en, tv_details, imgs = (
-            cached.get("s_details"),
-            cached.get("s_es") or {},
-            cached.get("s_en") or {},
-            cached.get("tv_details") or {},
-            cached.get("imgs"),
-        )
+        s_details = cached.get("s_details")
+        s_es = cached.get("s_es") or {}
+        s_en = cached.get("s_en") or {}
+        tv_details = cached.get("tv_details") or {}
+        imgs = cached.get("imgs")
+        from_cache = True
     else:
-        with ThreadPoolExecutor(max_workers=5) as ex:
-            fs_mx = ex.submit(
-                _tmdb_query,
+        tv_cached = _cache_get("tv_v2_%s_%s" % (tmdb_id, sig))
+        if tv_cached and tv_cached.get("details"):
+            s_details = _tmdb_query(
                 "tv",
                 tmdb_id,
                 get="season",
@@ -1317,46 +1368,29 @@ def _fetch_season_bundle(tmdb_id, season_num):
                 params={"append_to_response": "credits,translations"},
                 language_override="es-MX",
             )
-            fs_es = ex.submit(
-                _tmdb_query,
-                "tv",
-                tmdb_id,
-                get="season",
-                get2=season_num,
-                language_override="es-ES",
-            )
-            fs_en = ex.submit(
-                _tmdb_query,
-                "tv",
-                tmdb_id,
-                get="season",
-                get2=season_num,
-                language_override="en-US",
-            )
-            ftv = ex.submit(
-                _tmdb_query,
-                "tv",
-                tmdb_id,
-                params={"append_to_response": "release_dates,content_ratings,external_ids,translations"},
-                language_override="es-MX",
-            )
-            fimg = ex.submit(_tmdb_query, "tv", tmdb_id, get="season", get2=season_num, get3="images")
-            s_details = fs_mx.result()
-            s_es = fs_es.result() or {}
-            s_en = fs_en.result() or {}
-            tv_details = ftv.result() or {"id": tmdb_id, "name": ""}
-            imgs = fimg.result()
-        if s_details:
-            _cache_set(
-                s_key,
-                {
-                    "s_details": s_details,
-                    "s_es": s_es,
-                    "s_en": s_en,
-                    "tv_details": tv_details,
-                    "imgs": imgs,
-                },
-            )
+            tv_details = tv_cached.get("details") or {"id": tmdb_id, "name": ""}
+        else:
+            with ThreadPoolExecutor(max_workers=2) as ex:
+                fs_mx = ex.submit(
+                    _tmdb_query,
+                    "tv",
+                    tmdb_id,
+                    get="season",
+                    get2=season_num,
+                    params={"append_to_response": "credits,translations"},
+                    language_override="es-MX",
+                )
+                ftv = ex.submit(
+                    _tmdb_query,
+                    "tv",
+                    tmdb_id,
+                    params={"append_to_response": "release_dates,content_ratings,external_ids,translations"},
+                    language_override="es-MX",
+                )
+                s_details = fs_mx.result()
+                tv_details = ftv.result() or {"id": tmdb_id, "name": ""}
+        s_es, s_en, imgs = {}, {}, None
+        from_cache = False
 
     if not s_details:
         return None
@@ -1370,45 +1404,56 @@ def _fetch_season_bundle(tmdb_id, season_num):
     if not s_plot:
         s_plot = _pick_spanish_from_translations(tv_details, "overview", fallback_empty=NO_TRANSLATION_PLOT)
 
-    with ThreadPoolExecutor(max_workers=2) as ex:
-        f_th_sn = ex.submit(_tmdbh_directory, "seasons", "tv", tmdb_id)
-        f_th_ep = ex.submit(_tmdbh_directory, "episodes", "tv", tmdb_id, season=season_num)
-        th_seasons = f_th_sn.result() or []
-        th_episodes = f_th_ep.result() or []
-    th_sn_row = next((r for r in th_seasons if str(r.get("season")) == str(season_num)), None)
-    th_ep_map = {str(r.get("episode")): r for r in th_episodes if r.get("episode") is not None}
+    det_li = _make_season_item(s_details, tv_details, full_info=True, cfg=cfg, plot_override=s_plot)
+    cast_raw = list((s_details.get("credits") or {}).get("cast") or [])
 
-    det_li = _make_season_item(s_details, tv_details, full_info=True, cfg=cfg, plot_override=s_plot, tmdbh_row=th_sn_row)
-    cast = [_make_credit_item(c, c.get("character") or "", cfg=cfg) for c in ((s_details.get("credits") or {}).get("cast") or [])]
+    episodes_raw = [
+        ep
+        for ep in (s_details.get("episodes") or [])
+        if not (cfg["hide_unaired_episodes"] and _is_unaired(ep.get("air_date")))
+    ]
 
-    episodes = []
-    for ep in (s_details.get("episodes") or []):
-        if cfg["hide_unaired_episodes"] and _is_unaired(ep.get("air_date")):
-            continue
+    def build_ep_li(ep, e_map=None, n_map=None, t_map=None):
         eno = ep.get("episode_number")
-        ep_es = es_ep_map.get(eno) or {}
-        ep_en = en_ep_map.get(eno) or {}
+        ep_es = (e_map if e_map is not None else es_ep_map).get(eno) or {}
+        ep_en = (n_map if n_map is not None else en_ep_map).get(eno) or {}
         ep_plot = _resolve_spanish_triplet(ep.get("overview"), ep_es.get("overview"), ep_en.get("overview"), NO_TRANSLATION_PLOT)
         ep_name = _clean_text(ep.get("name") or ep_es.get("name"))
-        episodes.append(_make_episode_item(ep, tv_details, season_num, cfg=cfg, plot_override=ep_plot, name_override=ep_name, tmdbh_row=th_ep_map.get(str(eno))))
+        th_row = (t_map or {}).get(str(eno)) if t_map else None
+        return _make_episode_item(ep, tv_details, season_num, cfg=cfg, plot_override=ep_plot, name_override=ep_name, tmdbh_row=th_row)
 
-    guest_seen = {c.get("id") for c in ((s_details.get("credits") or {}).get("cast") or [])}
-    guests = []
+    guest_seen = {c.get("id") for c in cast_raw}
+    guests_raw = []
     for ep in (s_details.get("episodes") or []):
         for g in (ep.get("guest_stars") or []):
             gid = g.get("id")
             if gid and gid not in guest_seen:
                 guest_seen.add(gid)
-                guests.append(_make_credit_item(g, g.get("character") or "", cfg=cfg))
+                guests_raw.append(g)
 
-    posters = [_make_image_item(i, kind="poster", cfg=cfg) for i in ((imgs or {}).get("posters") or [])]
+    posters_raw = list((imgs or {}).get("posters") or [])
 
     return {
         "details": [det_li],
-        "cast": cast,
-        "episodes": episodes,
-        "gueststars": guests,
-        "posters": posters,
+        "cast": [_make_credit_item(c, c.get("character") or "", cfg=cfg) for c in cast_raw[:20]],
+        "episodes": [build_ep_li(ep) for ep in episodes_raw[:_INITIAL_CAROUSEL_COUNT]],
+        "gueststars": [_make_credit_item(g, g.get("character") or "", cfg=cfg) for g in guests_raw[:_INITIAL_CAROUSEL_COUNT]],
+        "posters": [_make_image_item(i, kind="poster", cfg=cfg) for i in posters_raw[:_INITIAL_CAROUSEL_COUNT]],
+        "s_details": s_details,
+        "s_es": s_es,
+        "s_en": s_en,
+        "tv_details": tv_details,
+        "imgs": imgs,
+        "cast_raw": cast_raw,
+        "episodes_raw": episodes_raw,
+        "guests_raw": guests_raw,
+        "posters_raw": posters_raw,
+        "es_ep_map": es_ep_map,
+        "en_ep_map": en_ep_map,
+        "cfg": cfg,
+        "cache_key": s_key,
+        "from_cache": from_cache,
+        "build_ep_li": build_ep_li,
     }
 
 
@@ -1499,11 +1544,141 @@ def _open_image_gallery(window_obj, control_id):
 class PersonInfoDialog(xbmcgui.WindowXMLDialog):
     def __init__(self, *args, **kwargs):
         self.first_load = True
+        self._dialog_open = False
+        self._bg_complete = False
+        self._bg_active = False
+        self._bg_enriched = False
+        self._bg_lock = threading.Lock()
+        self._streamed_offsets = {}
         self.action = {}
         self.tmdb_id = kwargs["tmdb_id"]
         self.bundle = kwargs["bundle"]
 
+    def close(self):
+        self._dialog_open = False
+        super().close()
+
+    def _start_progressive_loader(self):
+        with self._bg_lock:
+            if self._bg_complete or self._bg_active:
+                return
+            self._bg_active = True
+
+        def _worker():
+            mon = xbmc.Monitor()
+            b = self.bundle
+            cfg = b["cfg"]
+            try:
+                with ThreadPoolExecutor(max_workers=6) as ex:
+                    f_loc = ex.submit(_get_local_media_cached)
+                    f_th_m = ex.submit(_tmdbh_directory, "stars_in_movies", "person", self.tmdb_id)
+                    f_th_t = ex.submit(_tmdbh_directory, "stars_in_tvshows", "person", self.tmdb_id)
+                    if b.get("from_cache"):
+                        f_es = f_en = f_th_det = None
+                    else:
+                        f_es = ex.submit(_tmdb_query, "person", self.tmdb_id, params={"append_to_response": "movie_credits,tv_credits"}, language_override="es-ES")
+                        f_en = ex.submit(_tmdb_query, "person", self.tmdb_id, params={"append_to_response": "movie_credits,tv_credits"}, language_override="en-US")
+                        f_th_det = ex.submit(_tmdbh_directory, "details", "person", self.tmdb_id)
+
+                    # Transmitir lotes restantes inmediatamente sin bloquear la apertura ni el scroll
+                    ok = _stream_container_chunks(self, 10052, b["movies_raw"], lambda m: b["build_movie_li"](m), mon)
+                    if ok:
+                        ok = _stream_container_chunks(self, 10053, b["tv_raw"], lambda t: b["build_tv_li"](t), mon)
+                    if ok:
+                        ok = _stream_container_chunks(self, 10054, b["images_raw"], lambda img: _make_image_item(img, kind="profile", cfg=cfg), mon)
+                    if not ok:
+                        return
+
+                    local_media = f_loc.result() or {"movies": {}, "shows": {}}
+                    if not b.get("from_cache"):
+                        es_data = (f_es.result() if f_es else None) or {}
+                        en_data = (f_en.result() if f_en else None) or {}
+                        th_det_list = (f_th_det.result() if f_th_det else None) or []
+                        tmdbh_det = th_det_list[0] if th_det_list else {}
+                        tmdbh_m_dir = f_th_m.result() or []
+                        tmdbh_t_dir = f_th_t.result() or []
+                        b["es_data"] = es_data
+                        b["en_data"] = en_data
+                        b["tmdbh_det"] = tmdbh_det
+                        b["tmdbh_m_dir"] = tmdbh_m_dir
+                        b["tmdbh_t_dir"] = tmdbh_t_dir
+                        b["es_m_idx"], b["es_t_idx"] = _index_credit_lists(es_data)
+                        b["en_m_idx"], b["en_t_idx"] = _index_credit_lists(en_data)
+                        b["from_cache"] = True
+                        if b.get("details"):
+                            _cache_set(
+                                b["cache_key"],
+                                {
+                                    "details": b["details"],
+                                    "es_data": es_data,
+                                    "en_data": en_data,
+                                    "tmdbh_det": tmdbh_det,
+                                    "tmdbh_m_dir": tmdbh_m_dir,
+                                    "tmdbh_t_dir": tmdbh_t_dir,
+                                },
+                            )
+                    else:
+                        tmdbh_m_dir = f_th_m.result() or b.get("tmdbh_m_dir") or []
+                        tmdbh_t_dir = f_th_t.result() or b.get("tmdbh_t_dir") or []
+                        tmdbh_det = b.get("tmdbh_det") or {}
+
+                    b["th_m_map"] = _merge_tmdbh_art(tmdbh_m_dir)
+                    b["th_t_map"] = _merge_tmdbh_art(tmdbh_t_dir)
+
+                if mon.abortRequested() or not self._dialog_open:
+                    return
+
+                # Enriquecer en sitio biblioteca local, visto, traducciones es-ES y arte HD
+                m_raw = b["movies_raw"]
+                t_raw = b["tv_raw"]
+                es_m_idx, es_t_idx = b["es_m_idx"], b["es_t_idx"]
+                en_m_idx, en_t_idx = b["en_m_idx"], b["en_t_idx"]
+                th_m_map, th_t_map = b["th_m_map"], b["th_t_map"]
+                loc_m = local_media.get("movies") or {}
+                loc_t = local_media.get("shows") or {}
+
+                def _enrich_m(idx, li):
+                    if idx < len(m_raw):
+                        m = m_raw[idx]
+                        mid = m.get("id")
+                        _apply_video_enrichment_li(li, m, False, loc_m, cfg, tmdbh_row=th_m_map.get(str(mid)), es_item=es_m_idx.get(mid), en_item=en_m_idx.get(mid))
+
+                def _enrich_t(idx, li):
+                    if idx < len(t_raw):
+                        t = t_raw[idx]
+                        tid = t.get("id")
+                        _apply_video_enrichment_li(li, t, True, loc_t, cfg, tmdbh_row=th_t_map.get(str(tid)), es_item=es_t_idx.get(tid), en_item=en_t_idx.get(tid))
+
+                if not _enrich_rendered_container(self, 10052, _enrich_m, mon):
+                    return
+                if not _enrich_rendered_container(self, 10053, _enrich_t, mon):
+                    return
+
+                try:
+                    p_ctrl = self.getControl(10051)
+                    if p_ctrl.size() > 0:
+                        pli = p_ctrl.getListItem(0)
+                        local_m_cnt = sum(1 for idx in range(self.getControl(10052).size()) if self.getControl(10052).getListItem(idx).getProperty("is_local") == "true")
+                        local_t_cnt = sum(1 for idx in range(self.getControl(10053).size()) if self.getControl(10053).getListItem(idx).getProperty("is_local") == "true")
+                        pli.setProperty("LocalMovies", str(local_m_cnt))
+                        pli.setProperty("LocalTVShows", str(local_t_cnt))
+                        pli.setProperty("LocalMedia", str(local_m_cnt + local_t_cnt))
+                        if not (b["details"].get("profile_path")) and tmdbh_det:
+                            fb_thumb = _normalize_tmdbh_url((tmdbh_det.get("art") or {}).get("thumb") or tmdbh_det.get("thumbnail") or "", "profile", cfg)
+                            if fb_thumb:
+                                pli.setArt({"thumb": fb_thumb, "poster": fb_thumb})
+                except Exception:
+                    pass
+
+                self._bg_complete = True
+            finally:
+                with self._bg_lock:
+                    self._bg_active = False
+
+        threading.Thread(target=_worker, daemon=True).start()
+
     def onInit(self):
+        self._dialog_open = True
         xbmc.executebuiltin("ClearProperty(fentastic.embuary_nextcall,home)")
         if self.first_load:
             self.first_load = False
@@ -1516,8 +1691,10 @@ class PersonInfoDialog(xbmcgui.WindowXMLDialog):
             for cid, items in mapping:
                 try:
                     self.getControl(cid).addItems(items)
+                    self._streamed_offsets[cid] = len(items)
                 except Exception:
                     pass
+        self._start_progressive_loader()
 
     def onAction(self, action):
         aid = action.getId()
@@ -1568,13 +1745,284 @@ class VideoInfoDialog(xbmcgui.WindowXMLDialog):
     def __init__(self, *args, **kwargs):
         self.first_load = True
         self.watched_dirty = False
-        self._dialog_open = True
+        self._dialog_open = False
+        self._bg_complete = False
+        self._bg_active = False
+        self._bg_lock = threading.Lock()
+        self._streamed_offsets = {}
         self._refresh_gen = 0
         self.action = {}
         self.tmdb_id = kwargs["tmdb_id"]
         self.call_type = kwargs["call_type"]
         self.season = kwargs.get("season", "")
         self.bundle = kwargs["bundle"]
+
+    def close(self):
+        self._dialog_open = False
+        super().close()
+
+    def _start_progressive_loader(self):
+        with self._bg_lock:
+            if self._bg_complete or self._bg_active:
+                return
+            self._bg_active = True
+
+        def _worker():
+            mon = xbmc.Monitor()
+            b = self.bundle
+            cfg = b["cfg"]
+            try:
+                if self.season:
+                    self._run_season_progressive(mon, b, cfg)
+                else:
+                    self._run_video_progressive(mon, b, cfg)
+            finally:
+                with self._bg_lock:
+                    self._bg_active = False
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def _run_season_progressive(self, mon, b, cfg):
+        s_details = b["s_details"]
+        tv_details = b["tv_details"]
+        with ThreadPoolExecutor(max_workers=5) as ex:
+            f_th_sn = ex.submit(_tmdbh_directory, "seasons", "tv", self.tmdb_id)
+            f_th_ep = ex.submit(_tmdbh_directory, "episodes", "tv", self.tmdb_id, season=self.season)
+            if b.get("from_cache"):
+                f_es = f_en = f_img = None
+            else:
+                f_es = ex.submit(_tmdb_query, "tv", self.tmdb_id, get="season", get2=self.season, language_override="es-ES")
+                f_en = ex.submit(_tmdb_query, "tv", self.tmdb_id, get="season", get2=self.season, language_override="en-US")
+                f_img = ex.submit(_tmdb_query, "tv", self.tmdb_id, get="season", get2=self.season, get3="images")
+
+            ok = _stream_container_chunks(self, 10052, b["cast_raw"], lambda c: _make_credit_item(c, c.get("character") or "", cfg=cfg), mon)
+            if ok:
+                ok = _stream_container_chunks(self, 10056, b["episodes_raw"], lambda ep: b["build_ep_li"](ep), mon)
+            if ok:
+                ok = _stream_container_chunks(self, 10057, b["guests_raw"], lambda g: _make_credit_item(g, g.get("character") or "", cfg=cfg), mon)
+            if ok and b["posters_raw"]:
+                ok = _stream_container_chunks(self, 10059, b["posters_raw"], lambda i: _make_image_item(i, kind="poster", cfg=cfg), mon)
+            if not ok:
+                return
+
+            if not b.get("from_cache"):
+                s_es = (f_es.result() if f_es else None) or {}
+                s_en = (f_en.result() if f_en else None) or {}
+                imgs = f_img.result() if f_img else None
+                b["s_es"] = s_es
+                b["s_en"] = s_en
+                b["imgs"] = imgs
+                b["es_ep_map"] = {e.get("episode_number"): e for e in (s_es.get("episodes") or [])}
+                b["en_ep_map"] = {e.get("episode_number"): e for e in (s_en.get("episodes") or [])}
+                b["posters_raw"] = list((imgs or {}).get("posters") or [])
+                b["from_cache"] = True
+                _cache_set(b["cache_key"], {"s_details": s_details, "s_es": s_es, "s_en": s_en, "tv_details": tv_details, "imgs": imgs})
+                if b["posters_raw"] and not _stream_container_chunks(self, 10059, b["posters_raw"], lambda i: _make_image_item(i, kind="poster", cfg=cfg), mon):
+                    return
+
+            th_seasons = f_th_sn.result() or []
+            th_episodes = f_th_ep.result() or []
+
+        if mon.abortRequested() or not self._dialog_open:
+            return
+
+        th_sn_row = next((r for r in th_seasons if str(r.get("season")) == str(self.season)), None)
+        th_ep_map = {str(r.get("episode")): r for r in th_episodes if r.get("episode") is not None}
+        es_ep_map, en_ep_map = b["es_ep_map"], b["en_ep_map"]
+        eps_raw = b["episodes_raw"]
+
+        try:
+            det_ctrl = self.getControl(10051)
+            if det_ctrl.size() > 0:
+                dli = det_ctrl.getListItem(0)
+                if th_sn_row:
+                    tot_str = dli.getProperty("TotalEpisodes") or ""
+                    tot_num = int(tot_str) if str(tot_str).isdigit() else 0
+                    pc, wat_str, tot_row = _extract_tmdbh_watched(th_sn_row)
+                    wat_num = int(wat_str) if str(wat_str).isdigit() else 0
+                    air_ref = int(tot_row) if str(tot_row).isdigit() and int(tot_row) > 0 else tot_num
+                    if wat_num > 0 and air_ref > 0 and wat_num >= air_ref:
+                        pc = max(pc, 1)
+                    dli.setInfo("video", {"playcount": pc})
+                    dli.setProperty("WatchedEpisodes", str(wat_num) if wat_num > 0 else "")
+                    dli.setProperty("UnWatchedEpisodes", str(max(0, tot_num - wat_num)) if (tot_num > 0 and wat_num > 0) else "")
+                    dli.setProperty("is_watched", "true" if pc > 0 else "")
+                s_plot = _resolve_spanish_triplet(s_details.get("overview"), (b["s_es"] or {}).get("overview"), (b["s_en"] or {}).get("overview"), "")
+                if s_plot and s_plot != NO_TRANSLATION_PLOT:
+                    dli.setInfo("video", {"plot": s_plot})
+        except Exception:
+            pass
+
+        def _enrich_ep(idx, li):
+            if idx < len(eps_raw):
+                ep = eps_raw[idx]
+                eno = ep.get("episode_number")
+                ep_es = es_ep_map.get(eno) or {}
+                ep_en = en_ep_map.get(eno) or {}
+                upd = {}
+                ep_plot = _resolve_spanish_triplet(ep.get("overview"), ep_es.get("overview"), ep_en.get("overview"), NO_TRANSLATION_PLOT)
+                if ep_plot and ep_plot != NO_TRANSLATION_PLOT:
+                    upd["plot"] = ep_plot
+                erow = th_ep_map.get(str(eno))
+                if erow:
+                    epc, _, _ = _extract_tmdbh_watched(erow)
+                    upd["playcount"] = epc
+                    li.setProperty("is_watched", "true" if epc > 0 else "")
+                if upd:
+                    li.setInfo("video", upd)
+
+        if not _enrich_rendered_container(self, 10056, _enrich_ep, mon):
+            return
+        self._bg_complete = True
+
+    def _run_video_progressive(self, mon, b, cfg):
+        details = b["details_raw"]
+        col_info = details.get("belongs_to_collection")
+        with ThreadPoolExecutor(max_workers=8) as ex:
+            f_loc = ex.submit(_get_local_media_cached)
+            f_th_det = ex.submit(_tmdbh_directory, "details", self.call_type, self.tmdb_id)
+            f_th_sim = ex.submit(_tmdbh_directory, "similar", self.call_type, self.tmdb_id)
+            f_th_sn = ex.submit(_tmdbh_directory, "seasons", "tv", self.tmdb_id) if self.call_type == "tv" else None
+            f_col = ex.submit(self._fetch_collection_items, col_info, cfg) if (col_info and col_info.get("id")) else None
+            if b.get("from_cache"):
+                f_es = f_en = f_imgs = None
+            else:
+                f_es = ex.submit(_tmdb_query, self.call_type, self.tmdb_id, params={"append_to_response": "similar"}, language_override="es-ES")
+                f_en = ex.submit(_tmdb_query, self.call_type, self.tmdb_id, params={"append_to_response": "similar"}, language_override="en-US")
+                f_imgs = ex.submit(_tmdb_query, self.call_type, self.tmdb_id, get="images", params={"include_image_language": "es,en,null"})
+
+            ok = _stream_container_chunks(self, 10052, b["cast_raw"], lambda c: _make_credit_item(c, c.get("character") or "", cfg=cfg), mon)
+            if ok:
+                ok = _stream_container_chunks(self, 10053, b["sim_raw"], lambda s: b["build_sim_li"](s), mon)
+            if ok:
+                ok = _stream_container_chunks(self, 10056, b["crew_raw"], lambda pair: _make_credit_item(pair[0], pair[1], cfg=cfg), mon)
+            if ok and b["seasons_raw"]:
+                ok = _stream_container_chunks(self, 10058, b["seasons_raw"], lambda sn: _make_season_item(sn, details, cfg=cfg, plot_override=_clean_text(sn.get("overview")) or NO_TRANSLATION_PLOT), mon)
+            if ok and b["backdrops_raw"]:
+                ok = _stream_container_chunks(self, 10055, b["backdrops_raw"], lambda i: _make_image_item(i, kind="fanart", cfg=cfg), mon)
+            if ok and b["posters_raw"]:
+                ok = _stream_container_chunks(self, 10059, b["posters_raw"], lambda i: _make_image_item(i, kind="poster", cfg=cfg), mon)
+            if not ok:
+                return
+
+            if not b.get("from_cache"):
+                es_data = (f_es.result() if f_es else None) or {}
+                en_data = (f_en.result() if f_en else None) or {}
+                imgs = f_imgs.result() if f_imgs else None
+                th_det_list = f_th_det.result() or []
+                th_det = th_det_list[0] if th_det_list else {}
+                th_sim = f_th_sim.result() or []
+                b["es_data"] = es_data
+                b["en_data"] = en_data
+                b["imgs"] = imgs
+                b["th_det"] = th_det
+                b["th_sim"] = th_sim
+                b["es_sim_map"] = {s.get("id"): s for s in ((es_data.get("similar") or {}).get("results") or []) if s.get("id")}
+                b["en_sim_map"] = {s.get("id"): s for s in ((en_data.get("similar") or {}).get("results") or []) if s.get("id")}
+                b["backdrops_raw"] = list((imgs or {}).get("backdrops") or [])
+                b["posters_raw"] = list((imgs or {}).get("posters") or [])
+                b["from_cache"] = True
+                _cache_set(b["cache_key"], {"details": details, "es_data": es_data, "en_data": en_data, "imgs": imgs, "th_det": th_det, "th_sim": th_sim})
+                if b["backdrops_raw"] and not _stream_container_chunks(self, 10055, b["backdrops_raw"], lambda i: _make_image_item(i, kind="fanart", cfg=cfg), mon):
+                    return
+                if b["posters_raw"] and not _stream_container_chunks(self, 10059, b["posters_raw"], lambda i: _make_image_item(i, kind="poster", cfg=cfg), mon):
+                    return
+            else:
+                th_det_list = f_th_det.result() or []
+                th_det = th_det_list[0] if th_det_list else (b.get("th_det") or {})
+                th_sim = f_th_sim.result() or b.get("th_sim") or []
+
+            local_media = f_loc.result() or {"movies": {}, "shows": {}}
+            th_seasons = (f_th_sn.result() if f_th_sn else []) or []
+            col_payload = f_col.result() if f_col else []
+
+        if mon.abortRequested() or not self._dialog_open:
+            return
+
+        loc_items = local_media.get("movies" if self.call_type == "movie" else "shows") or {}
+        if col_payload:
+            b["collection_raw"] = col_payload
+            if not _stream_container_chunks(
+                self,
+                10057,
+                col_payload,
+                lambda row: _make_movie_item(row["part"], local_media.get("movies") or {}, cfg=cfg, tmdbh_row=row["th_row"], plot_override=row["plot"], title_override=row["title"])[0],
+                mon,
+            ):
+                return
+
+        try:
+            det_ctrl = self.getControl(10051)
+            if det_ctrl.size() > 0:
+                _apply_video_enrichment_li(det_ctrl.getListItem(0), details, self.call_type == "tv", loc_items, cfg, tmdbh_row=th_det)
+        except Exception:
+            pass
+
+        if self.call_type == "tv" and th_seasons:
+            th_season_map = {str(r.get("season")): r for r in th_seasons if r.get("season") is not None}
+            sns_raw = b["seasons_raw"]
+
+            def _enrich_sn(idx, li):
+                if idx < len(sns_raw):
+                    srow = th_season_map.get(str(sns_raw[idx].get("season_number")))
+                    if srow:
+                        ep_count = int(li.getProperty("TotalEpisodes") or 0)
+                        th_pc, th_wat, th_tot = _extract_tmdbh_watched(srow)
+                        wat_num = int(th_wat) if str(th_wat).isdigit() else 0
+                        air_ref = int(th_tot) if str(th_tot).isdigit() and int(th_tot) > 0 else ep_count
+                        pc = th_pc or (1 if (wat_num > 0 and air_ref > 0 and wat_num >= air_ref) else 0)
+                        li.setInfo("video", {"playcount": pc})
+                        li.setProperty("WatchedEpisodes", str(wat_num) if wat_num > 0 else "")
+                        li.setProperty("UnWatchedEpisodes", str(max(0, ep_count - wat_num)) if (ep_count > 0 and wat_num > 0) else "")
+                        li.setProperty("is_watched", "true" if pc > 0 else "")
+
+            if not _enrich_rendered_container(self, 10058, _enrich_sn, mon):
+                return
+
+        th_sim_map = _merge_tmdbh_art(th_sim)
+        es_sim_map, en_sim_map = b["es_sim_map"], b["en_sim_map"]
+        sim_raw = b["sim_raw"]
+
+        def _enrich_sim(idx, li):
+            if idx < len(sim_raw):
+                s = sim_raw[idx]
+                sid = s.get("id")
+                _apply_video_enrichment_li(li, s, self.call_type == "tv", loc_items, cfg, tmdbh_row=th_sim_map.get(str(sid)), es_item=es_sim_map.get(sid), en_item=en_sim_map.get(sid))
+
+        if not _enrich_rendered_container(self, 10053, _enrich_sim, mon):
+            return
+        self._bg_complete = True
+
+    def _fetch_collection_items(self, col_info, cfg):
+        sig = cfg["cache_sig"]
+        ck = "collection_v2_%s_%s" % (col_info["id"], sig)
+        col_cached = _cache_get(ck)
+        if col_cached:
+            col_data, col_es, col_en = col_cached.get("mx"), col_cached.get("es"), col_cached.get("en")
+        else:
+            with ThreadPoolExecutor(max_workers=3) as ex:
+                fm = ex.submit(_tmdb_query, "collection", col_info["id"], language_override="es-MX")
+                fe = ex.submit(_tmdb_query, "collection", col_info["id"], language_override="es-ES")
+                fn = ex.submit(_tmdb_query, "collection", col_info["id"], language_override="en-US")
+                col_data, col_es, col_en = fm.result(), fe.result() or {}, fn.result() or {}
+            if col_data:
+                _cache_set(ck, {"mx": col_data, "es": col_es, "en": col_en})
+        parts = sorted((col_data or {}).get("parts") or [], key=lambda x: str(x.get("release_date") or ""))
+        if len(parts) <= 1:
+            return []
+        es_col_map = {p.get("id"): p for p in ((col_es or {}).get("parts") or []) if p.get("id")}
+        en_col_map = {p.get("id"): p for p in ((col_en or {}).get("parts") or []) if p.get("id")}
+        th_col_map = _merge_tmdbh_art(_tmdbh_directory("collection", "collection", col_info["id"]))
+        out = []
+        for p in parts:
+            pid = p.get("id")
+            out.append({
+                "part": p,
+                "th_row": th_col_map.get(str(pid)),
+                "plot": _resolve_spanish_triplet(p.get("overview"), (es_col_map.get(pid) or {}).get("overview"), (en_col_map.get(pid) or {}).get("overview"), NO_TRANSLATION_PLOT),
+                "title": _clean_text(p.get("title") or (es_col_map.get(pid) or {}).get("title") or p.get("original_title")),
+            })
+        return out
 
     def _start_trakt_watch_refresh(self):
         self._refresh_gen += 1
@@ -1707,6 +2155,7 @@ class VideoInfoDialog(xbmcgui.WindowXMLDialog):
                     pass
 
     def onInit(self):
+        self._dialog_open = True
         xbmc.executebuiltin("ClearProperty(fentastic.embuary_nextcall,home)")
         if self.first_load:
             self.first_load = False
@@ -1733,8 +2182,10 @@ class VideoInfoDialog(xbmcgui.WindowXMLDialog):
             for cid, items in mapping:
                 try:
                     self.getControl(cid).addItems(items)
+                    self._streamed_offsets[cid] = len(items)
                 except Exception:
                     pass
+        self._start_progressive_loader()
 
     def onAction(self, action):
         aid = action.getId()
@@ -1882,7 +2333,6 @@ def _resolve_person_id(query, thumb_hint=""):
 
 def _run_navigator(initial_call, initial_id, initial_season=""):
     monitor = xbmc.Monitor()
-    local_media = _get_local_media()
     stack = []
     cache_dialogs = {}
     cur_call = initial_call
@@ -1894,10 +2344,12 @@ def _run_navigator(initial_call, initial_id, initial_season=""):
         req_key = "%s:%s:%s" % (cur_call, cur_id, cur_season)
         dlg = cache_dialogs.get(req_key)
         if not dlg:
-            xbmc.executebuiltin("ActivateWindow(busydialognocancel)")
+            is_cached = _has_cached_bundle(cur_call, cur_id, cur_season)
+            if not is_cached:
+                xbmc.executebuiltin("ActivateWindow(busydialognocancel)")
             try:
                 if cur_call == "person":
-                    bundle = _fetch_person_bundle(cur_id, local_media)
+                    bundle = _fetch_person_progressive(cur_id)
                     if bundle:
                         dlg = PersonInfoDialog(
                             "script-fentastic-embuary-person.xml",
@@ -1908,7 +2360,7 @@ def _run_navigator(initial_call, initial_id, initial_season=""):
                             bundle=bundle,
                         )
                 elif cur_call == "tv" and cur_season:
-                    bundle = _fetch_season_bundle(cur_id, cur_season)
+                    bundle = _fetch_season_progressive(cur_id, cur_season)
                     if bundle:
                         dlg = VideoInfoDialog(
                             "script-fentastic-embuary-video.xml",
@@ -1921,7 +2373,7 @@ def _run_navigator(initial_call, initial_id, initial_season=""):
                             bundle=bundle,
                         )
                 elif cur_call in ("movie", "tv"):
-                    bundle = _fetch_video_bundle(cur_call, cur_id, local_media)
+                    bundle = _fetch_video_progressive(cur_call, cur_id)
                     if bundle:
                         dlg = VideoInfoDialog(
                             "script-fentastic-embuary-video.xml",
@@ -1934,7 +2386,8 @@ def _run_navigator(initial_call, initial_id, initial_season=""):
                             bundle=bundle,
                         )
             finally:
-                xbmc.executebuiltin("Dialog.Close(busydialognocancel)")
+                if not is_cached:
+                    xbmc.executebuiltin("Dialog.Close(busydialognocancel)")
             if dlg:
                 cache_dialogs[req_key] = dlg
 
