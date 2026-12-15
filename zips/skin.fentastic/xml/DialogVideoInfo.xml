@@ -6,6 +6,9 @@
 	<onload>SetProperty(fentastic.info_cast_url,plugin://plugin.video.themoviedb.helper/?info=empty,home)</onload>
 	<onunload>ClearProperty(infobackground,home)</onunload>
 	<onunload>ClearProperty(fentastic.info_cast_tmdb_id,home)</onunload>
+	<onunload>ClearProperty(fentastic.actor_photo,home)</onunload>
+	<onunload>ClearProperty(fentastic.actor_name,home)</onunload>
+	<onunload>ClearProperty(fentastic.actor_role,home)</onunload>
 	<onunload>SetProperty(fentastic.info_cast_url,plugin://plugin.video.themoviedb.helper/?info=empty,home)</onunload>
 	<controls>
 		<control type="group">
@@ -334,6 +337,11 @@
 					<width>1235</width>
 					<height>370</height>
 					<onup condition="Control.HasFocus(50) + !String.IsEqual(ListItem.DBType,set)">RunScript(script.fentastic.helper,mode=embuary_person,query=$ESCINFO[Container(50).ListItem.Label],thumb=$ESCINFO[Container(50).ListItem.Thumb])</onup>
+					<onclick condition="!Container.Content(Sets) + !String.IsEqual(ListItem.DBType,set) + !String.IsEmpty(Container(50).ListItem.Thumb)">SetProperty(fentastic.actor_photo,$ESCINFO[Container(50).ListItem.Thumb],home)</onclick>
+					<onclick condition="!Container.Content(Sets) + !String.IsEqual(ListItem.DBType,set) + String.IsEmpty(Container(50).ListItem.Thumb)">SetProperty(fentastic.actor_photo,DefaultActorSolid.png,home)</onclick>
+					<onclick condition="!Container.Content(Sets) + !String.IsEqual(ListItem.DBType,set)">SetProperty(fentastic.actor_name,$ESCINFO[Container(50).ListItem.Label],home)</onclick>
+					<onclick condition="!Container.Content(Sets) + !String.IsEqual(ListItem.DBType,set)">SetProperty(fentastic.actor_role,$ESCINFO[Container(50).ListItem.Label2],home)</onclick>
+					<onclick condition="!Container.Content(Sets) + !String.IsEqual(ListItem.DBType,set)">ActivateWindow(1161)</onclick>
 					<onleft>50</onleft>
 					<onright>50</onright>
 					<ondown>140</ondown>
@@ -394,7 +402,7 @@
 								<height>287</height>
 								<include>FocusBounce</include>
 								<texture colordiffuse="button_focus">masks/poster.png</texture>
-								<visible>Control.HasFocus(5050)</visible>
+								<visible>Control.HasFocus(50)</visible>
 							</control>
 							<control type="image">
 								<top>20</top>
@@ -538,6 +546,11 @@
 					<width>1235</width>
 					<height>370</height>
 					<onup condition="Control.HasFocus(5050) + !String.IsEqual(ListItem.DBType,set) + !String.IsEmpty(Container(5050).ListItem.Property(tmdb_id))">RunScript(script.fentastic.helper,mode=embuary_person,tmdb_id=$INFO[Container(5050).ListItem.Property(tmdb_id)],query=$ESCINFO[Container(5050).ListItem.Label],thumb=$ESCINFO[Container(5050).ListItem.Thumb])</onup>
+					<onclick condition="!String.IsEmpty(Container(5050).ListItem.Thumb)">SetProperty(fentastic.actor_photo,$ESCINFO[Container(5050).ListItem.Thumb],home)</onclick>
+					<onclick condition="String.IsEmpty(Container(5050).ListItem.Thumb)">SetProperty(fentastic.actor_photo,DefaultActorSolid.png,home)</onclick>
+					<onclick>SetProperty(fentastic.actor_name,$ESCINFO[Container(5050).ListItem.Label],home)</onclick>
+					<onclick>SetProperty(fentastic.actor_role,$ESCINFO[Container(5050).ListItem.Label2],home)</onclick>
+					<onclick>ActivateWindow(1161)</onclick>
 					<onleft>5050</onleft>
 					<onright>5050</onright>
 					<ondown>140</ondown>
@@ -597,7 +610,7 @@
 								<height>287</height>
 								<include>FocusBounce</include>
 								<texture colordiffuse="button_focus">masks/poster.png</texture>
-								<visible>Control.HasFocus(5050)</visible>
+								<visible>Control.HasFocus(50)</visible>
 							</control>
 							<control type="image">
 								<top>20</top>

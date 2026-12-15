@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="dialog" id="1161">
+	<defaultcontrol always="true">3000</defaultcontrol>
+	<onunload>ClearProperty(fentastic.actor_photo,home)</onunload>
+	<onunload>ClearProperty(fentastic.actor_name,home)</onunload>
+	<onunload>ClearProperty(fentastic.actor_role,home)</onunload>
+	<controls>
+		<control type="image">
+			<include>FullScreenDimensions</include>
+			<aspectratio>stretch</aspectratio>
+			<texture colordiffuse="DD000000">colors/black.png</texture>
+			<animation effect="fade" start="0" end="100" time="220">WindowOpen</animation>
+			<animation effect="fade" start="100" end="0" time="180">WindowClose</animation>
+		</control>
+
+		<control type="group">
+			<animation type="WindowOpen">
+				<effect type="fade" start="0" end="100" time="220" />
+				<effect type="zoom" start="55" end="100" center="960,510" time="280" tween="cubic" easing="out" />
+			</animation>
+			<animation type="WindowClose">
+				<effect type="fade" start="100" end="0" time="180" />
+				<effect type="zoom" start="100" end="70" center="960,510" time="200" tween="sine" easing="in" />
+			</animation>
+
+			<control type="image">
+				<left>640</left>
+				<top>48</top>
+				<width>640</width>
+				<height>890</height>
+				<aspectratio align="center" aligny="center">keep</aspectratio>
+				<texture diffuse="masks/poster-50.png" fallback="DefaultActorSolid.png" background="true">$INFO[Window(home).Property(fentastic.actor_photo)]</texture>
+			</control>
+
+			<control type="label">
+				<left>260</left>
+				<top>950</top>
+				<width>1400</width>
+				<height>46</height>
+				<align>center</align>
+				<aligny>center</aligny>
+				<font>font32_title</font>
+				<textcolor>white</textcolor>
+				<shadowcolor>text_shadow</shadowcolor>
+				<label>$INFO[Window(home).Property(fentastic.actor_name)]</label>
+			</control>
+
+			<control type="label">
+				<left>260</left>
+				<top>996</top>
+				<width>1400</width>
+				<height>38</height>
+				<align>center</align>
+				<aligny>center</aligny>
+				<font>font13</font>
+				<textcolor>accent_color</textcolor>
+				<shadowcolor>text_shadow</shadowcolor>
+				<label>$INFO[Window(home).Property(fentastic.actor_role)]</label>
+				<visible>!String.IsEmpty(Window(home).Property(fentastic.actor_role))</visible>
+			</control>
+		</control>
+
+		<control type="button" id="3000">
+			<left>0</left>
+			<top>0</top>
+			<width>1920</width>
+			<height>1080</height>
+			<texturefocus />
+			<texturenofocus />
+			<label />
+			<font />
+			<onclick>Action(close)</onclick>
+		</control>
+	</controls>
+</window>
