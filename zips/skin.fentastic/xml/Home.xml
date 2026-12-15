@@ -3,6 +3,8 @@
 	<defaultcontrol>9000</defaultcontrol>
 	<backgroundcolor>background</backgroundcolor>
 	<onload condition="Skin.HasSetting(TrailerPlaying)">Skin.Reset(TrailerPlaying)</onload>
+	<onload condition="!Skin.HasSetting(CinemaLookFeel) + [String.IsEmpty(Window(Home).Property(fentastic.home_booted)) | Control.HasFocus(8991) | Control.HasFocus(8992) | Control.HasFocus(8993) | Control.HasFocus(8994) | Control.HasFocus(8995) | Control.HasFocus(8996) | Control.HasFocus(8997) | Control.HasFocus(8998)]">ClearProperty(fentastic.open_submenu,home)</onload>
+	<onload condition="!Skin.HasSetting(CinemaLookFeel) + [String.IsEmpty(Window(Home).Property(fentastic.home_booted)) | Control.HasFocus(8991) | Control.HasFocus(8992) | Control.HasFocus(8993) | Control.HasFocus(8994) | Control.HasFocus(8995) | Control.HasFocus(8996) | Control.HasFocus(8997) | Control.HasFocus(8998)]">SetFocus(9000)</onload>
 	<onload condition="String.IsEmpty(Window(Home).Property(fentastic.home_booted))">RunScript(script.fentastic.helper,mode=home_startup&amp;skin_id=skin.fentastic)</onload>
 	<onload condition="String.IsEmpty(Window(Home).Property(fentastic.home_booted))">SetProperty(fentastic.home_booted,true)</onload>
 	<onload condition="String.IsEmpty(Skin.String(PowerButtonMode))">Skin.SetString(PowerButtonMode,Show Shutdown Menu)</onload>
@@ -1275,14 +1277,22 @@
 						<include condition="!Skin.HasSetting(FENtasticHybrid)">FENtasticStandardMainMenuMovement</include>
 						<focusposition>0</focusposition>
 						<onfocus>ClearProperty(listposition,home)</onfocus>
-						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),movies)">8991</onleft>
-						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),tvshows)">8992</onleft>
-						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom1)">8993</onleft>
-						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom2)">8994</onleft>
-						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom3)">8995</onleft>
-						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom4)">8996</onleft>
-						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom5)">8997</onleft>
-						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom6)">8998</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),movies) + Skin.HasSetting(FENtastic.Submenu.movie)">SetProperty(fentastic.open_submenu,8991,home)</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),movies) + Skin.HasSetting(FENtastic.Submenu.movie)">SetFocus(8991)</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),tvshows) + Skin.HasSetting(FENtastic.Submenu.tvshow)">SetProperty(fentastic.open_submenu,8992,home)</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),tvshows) + Skin.HasSetting(FENtastic.Submenu.tvshow)">SetFocus(8992)</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom1) + Skin.HasSetting(FENtastic.Submenu.custom1)">SetProperty(fentastic.open_submenu,8993,home)</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom1) + Skin.HasSetting(FENtastic.Submenu.custom1)">SetFocus(8993)</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom2) + Skin.HasSetting(FENtastic.Submenu.custom2)">SetProperty(fentastic.open_submenu,8994,home)</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom2) + Skin.HasSetting(FENtastic.Submenu.custom2)">SetFocus(8994)</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom3) + Skin.HasSetting(FENtastic.Submenu.custom3)">SetProperty(fentastic.open_submenu,8995,home)</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom3) + Skin.HasSetting(FENtastic.Submenu.custom3)">SetFocus(8995)</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom4) + Skin.HasSetting(FENtastic.Submenu.custom4)">SetProperty(fentastic.open_submenu,8996,home)</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom4) + Skin.HasSetting(FENtastic.Submenu.custom4)">SetFocus(8996)</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom5) + Skin.HasSetting(FENtastic.Submenu.custom5)">SetProperty(fentastic.open_submenu,8997,home)</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom5) + Skin.HasSetting(FENtastic.Submenu.custom5)">SetFocus(8997)</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom6) + Skin.HasSetting(FENtastic.Submenu.custom6)">SetProperty(fentastic.open_submenu,8998,home)</onleft>
+						<onleft condition="String.IsEqual(Container(9000).ListItem.Property(id),custom6) + Skin.HasSetting(FENtastic.Submenu.custom6)">SetFocus(8998)</onleft>
 						<onright>SetFocus($INFO[Container(9000).ListItem.Property(menu_id)])</onright>
 						<onup condition="Skin.HasSetting(EstuaryLookFeel) + !Skin.HasSetting(HomeNoSearchButton) + !Skin.HasSetting(Enable.Favourites) + !Skin.HasSetting(Enable.AddonBrowser) + !Skin.HasSetting(Enable.MaintenanceTools)">701</onup>
 						<onup>700</onup>
@@ -1310,8 +1320,10 @@
 						<onback>9000</onback>
 						<onup>8991</onup>
 						<ondown>8991</ondown>
+						<onfocus condition="!String.IsEqual(Window(Home).Property(fentastic.open_submenu),8991)">SetFocus(9000)</onfocus>
+						<onunfocus>ClearProperty(fentastic.open_submenu,home)</onunfocus>
 						<scrolltime tween="cubic" easing="out">300</scrolltime>
-						<visible allowhiddenfocus="true">Control.HasFocus(8991)</visible>
+						<visible allowhiddenfocus="true">String.IsEqual(Window(Home).Property(fentastic.open_submenu),8991) + Control.HasFocus(8991)</visible>
 						<focusedlayout height="72">
 							<control type="image">
 								<width>422</width>
@@ -1356,8 +1368,10 @@
 						<onback>9000</onback>
 						<onup>8992</onup>
 						<ondown>8992</ondown>
+						<onfocus condition="!String.IsEqual(Window(Home).Property(fentastic.open_submenu),8992)">SetFocus(9000)</onfocus>
+						<onunfocus>ClearProperty(fentastic.open_submenu,home)</onunfocus>
 						<scrolltime tween="cubic" easing="out">300</scrolltime>
-						<visible allowhiddenfocus="true">Control.HasFocus(8992)</visible>
+						<visible allowhiddenfocus="true">String.IsEqual(Window(Home).Property(fentastic.open_submenu),8992) + Control.HasFocus(8992)</visible>
 						<focusedlayout height="72">
 							<control type="image">
 								<width>422</width>
@@ -1402,8 +1416,10 @@
 						<onback>9000</onback>
 						<onup>8993</onup>
 						<ondown>8993</ondown>
+						<onfocus condition="!String.IsEqual(Window(Home).Property(fentastic.open_submenu),8993)">SetFocus(9000)</onfocus>
+						<onunfocus>ClearProperty(fentastic.open_submenu,home)</onunfocus>
 						<scrolltime tween="cubic" easing="out">300</scrolltime>
-						<visible allowhiddenfocus="true">Control.HasFocus(8993)</visible>
+						<visible allowhiddenfocus="true">String.IsEqual(Window(Home).Property(fentastic.open_submenu),8993) + Control.HasFocus(8993)</visible>
 						<focusedlayout height="72">
 							<control type="image">
 								<width>422</width>
@@ -1448,8 +1464,10 @@
 						<onback>9000</onback>
 						<onup>8994</onup>
 						<ondown>8994</ondown>
+						<onfocus condition="!String.IsEqual(Window(Home).Property(fentastic.open_submenu),8994)">SetFocus(9000)</onfocus>
+						<onunfocus>ClearProperty(fentastic.open_submenu,home)</onunfocus>
 						<scrolltime tween="cubic" easing="out">300</scrolltime>
-						<visible allowhiddenfocus="true">Control.HasFocus(8994)</visible>
+						<visible allowhiddenfocus="true">String.IsEqual(Window(Home).Property(fentastic.open_submenu),8994) + Control.HasFocus(8994)</visible>
 						<focusedlayout height="72">
 							<control type="image">
 								<width>422</width>
@@ -1494,8 +1512,10 @@
 						<onback>9000</onback>
 						<onup>8995</onup>
 						<ondown>8995</ondown>
+						<onfocus condition="!String.IsEqual(Window(Home).Property(fentastic.open_submenu),8995)">SetFocus(9000)</onfocus>
+						<onunfocus>ClearProperty(fentastic.open_submenu,home)</onunfocus>
 						<scrolltime tween="cubic" easing="out">300</scrolltime>
-						<visible allowhiddenfocus="true">Control.HasFocus(8995)</visible>
+						<visible allowhiddenfocus="true">String.IsEqual(Window(Home).Property(fentastic.open_submenu),8995) + Control.HasFocus(8995)</visible>
 						<focusedlayout height="72">
 							<control type="image">
 								<width>422</width>
@@ -1540,8 +1560,10 @@
 						<onback>9000</onback>
 						<onup>8996</onup>
 						<ondown>8996</ondown>
+						<onfocus condition="!String.IsEqual(Window(Home).Property(fentastic.open_submenu),8996)">SetFocus(9000)</onfocus>
+						<onunfocus>ClearProperty(fentastic.open_submenu,home)</onunfocus>
 						<scrolltime tween="cubic" easing="out">300</scrolltime>
-						<visible allowhiddenfocus="true">Control.HasFocus(8996)</visible>
+						<visible allowhiddenfocus="true">String.IsEqual(Window(Home).Property(fentastic.open_submenu),8996) + Control.HasFocus(8996)</visible>
 						<focusedlayout height="72">
 							<control type="image">
 								<width>422</width>
@@ -1586,8 +1608,10 @@
 						<onback>9000</onback>
 						<onup>8997</onup>
 						<ondown>8997</ondown>
+						<onfocus condition="!String.IsEqual(Window(Home).Property(fentastic.open_submenu),8997)">SetFocus(9000)</onfocus>
+						<onunfocus>ClearProperty(fentastic.open_submenu,home)</onunfocus>
 						<scrolltime tween="cubic" easing="out">300</scrolltime>
-						<visible allowhiddenfocus="true">Control.HasFocus(8997)</visible>
+						<visible allowhiddenfocus="true">String.IsEqual(Window(Home).Property(fentastic.open_submenu),8997) + Control.HasFocus(8997)</visible>
 						<focusedlayout height="72">
 							<control type="image">
 								<width>422</width>
@@ -1632,8 +1656,10 @@
 						<onback>9000</onback>
 						<onup>8998</onup>
 						<ondown>8998</ondown>
+						<onfocus condition="!String.IsEqual(Window(Home).Property(fentastic.open_submenu),8998)">SetFocus(9000)</onfocus>
+						<onunfocus>ClearProperty(fentastic.open_submenu,home)</onunfocus>
 						<scrolltime tween="cubic" easing="out">300</scrolltime>
-						<visible allowhiddenfocus="true">Control.HasFocus(8998)</visible>
+						<visible allowhiddenfocus="true">String.IsEqual(Window(Home).Property(fentastic.open_submenu),8998) + Control.HasFocus(8998)</visible>
 						<focusedlayout height="72">
 							<control type="image">
 								<width>422</width>

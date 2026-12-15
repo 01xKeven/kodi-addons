@@ -2,36 +2,36 @@
 <includes>
     <include name="TVShowWidgets">
         <include condition="System.HasAddon(plugin.video.themoviedb.helper)" content="WidgetListBigPoster">
-            <param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=trending_week&amp;tmdb_type=tv" />
-            <param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.22011)]" />
-            <param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.22011))" />
-            <param name="widget_header" value="Tendencia esta semana" />
-            <param name="widget_target" value="videos" />
-            <param name="list_id" value="22011" />
+            <param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=trending_week&amp;tmdb_type=tv"/>
+            <param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.22011)]"/>
+            <param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.22011))"/>
+            <param name="widget_header" value="Tendencia esta semana"/>
+            <param name="widget_target" value="videos"/>
+            <param name="list_id" value="22011"/>
         </include>
         <include condition="System.HasAddon(plugin.video.themoviedb.helper)" content="WidgetListBigPoster">
-            <param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=popular&amp;tmdb_type=tv" />
-            <param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.22012)]" />
-            <param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.22012))" />
-            <param name="widget_header" value="Popular" />
-            <param name="widget_target" value="videos" />
-            <param name="list_id" value="22012" />
+            <param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=popular&amp;tmdb_type=tv"/>
+            <param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.22012)]"/>
+            <param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.22012))"/>
+            <param name="widget_header" value="Popular"/>
+            <param name="widget_target" value="videos"/>
+            <param name="list_id" value="22012"/>
         </include>
         <include condition="System.HasAddon(plugin.video.themoviedb.helper)" content="WidgetListBigPoster">
-            <param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=top_rated&amp;tmdb_type=tv" />
-            <param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.22013)]" />
-            <param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.22013))" />
-            <param name="widget_header" value="Los más valorados" />
-            <param name="widget_target" value="videos" />
-            <param name="list_id" value="22013" />
+            <param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=top_rated&amp;tmdb_type=tv"/>
+            <param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.22013)]"/>
+            <param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.22013))"/>
+            <param name="widget_header" value="Los más valorados"/>
+            <param name="widget_target" value="videos"/>
+            <param name="list_id" value="22013"/>
         </include>
         <include condition="System.HasAddon(plugin.video.themoviedb.helper)" content="WidgetListBigPoster">
-            <param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=most_voted&amp;tmdb_type=tv" />
-            <param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.22014)]" />
-            <param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.22014))" />
-            <param name="widget_header" value="Más votada" />
-            <param name="widget_target" value="videos" />
-            <param name="list_id" value="22014" />
+            <param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=most_voted&amp;tmdb_type=tv"/>
+            <param name="content_url" value="$INFO[Window(Home).Property(fentastic.widget_path.22014)]"/>
+            <param name="empty_ready" value="!String.IsEmpty(Window(Home).Property(fentastic.widget_path.22014))"/>
+            <param name="widget_header" value="Más votada"/>
+            <param name="widget_target" value="videos"/>
+            <param name="list_id" value="22014"/>
         </include>
     </include>
 </includes>
