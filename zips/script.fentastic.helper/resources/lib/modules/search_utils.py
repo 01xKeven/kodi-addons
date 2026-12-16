@@ -137,6 +137,7 @@ class SPaths:
 
         search_term = search_term.strip()
         encoded = quote(search_term)
+        already_open = xbmcgui.getCurrentWindowId() in (WINDOW_SEARCH_RESULTS, 11121)
 
         # Save history & set search strings BEFORE opening/updating results
         self.add_spath(search_term)
@@ -144,11 +145,15 @@ class SPaths:
 
         xbmc.executebuiltin("Skin.Reset(SearchBusy)")
         xbmc.executebuiltin(f"Skin.SetString(SearchInput,{search_term})")
+        if already_open:
+            # Briefly toggle SearchInputEncoded so Kodi cleanly reloads even repeat queries
+            xbmc.executebuiltin("Skin.Reset(SearchInputEncoded)")
+            xbmc.sleep(50)
         xbmc.executebuiltin(f"Skin.SetString(SearchInputEncoded,{encoded})")
         xbmc.executebuiltin(f"Skin.SetString(SearchInputTraktEncoded,{encoded})")
 
         # Open results window if needed
-        if xbmcgui.getCurrentWindowId() not in (WINDOW_SEARCH_RESULTS, 11121):
+        if not already_open:
             xbmc.executebuiltin(f"ActivateWindow({WINDOW_SEARCH_RESULTS})")
             xbmc.sleep(150)
 
@@ -164,8 +169,7 @@ class SPaths:
 
         xbmc.executebuiltin("SetProperty(fentastic.results,1,1121)")
 
-        # Trigger widget refresh
-        xbmc.executebuiltin("Container(27001).Update()")
+        # Focus search history list so user can navigate immediately while rows load
         xbmc.sleep(50)
         xbmc.executebuiltin("SetFocus(9000)")
 
