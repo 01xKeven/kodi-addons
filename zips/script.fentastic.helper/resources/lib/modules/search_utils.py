@@ -115,6 +115,7 @@ class SPaths:
             xbmc.executebuiltin(f'Skin.SetString(SearchInputTraktEncoded,{encoded})')
             xbmc.executebuiltin('SetProperty(fentastic.results,1,1121)')
 
+        xbmc.executebuiltin('Skin.Reset(SearchBusy)')
         xbmc.executebuiltin('ActivateWindow(1121)')
         xbmc.sleep(150)
         if rows:
@@ -137,30 +138,36 @@ class SPaths:
         search_term = search_term.strip()
         encoded = quote(search_term)
 
-        # Set search strings FIRST
+        # Save history & set search strings BEFORE opening/updating results
+        self.add_spath(search_term)
+        self.apply_search_history_to_skin()
+
+        xbmc.executebuiltin("Skin.Reset(SearchBusy)")
         xbmc.executebuiltin(f"Skin.SetString(SearchInput,{search_term})")
         xbmc.executebuiltin(f"Skin.SetString(SearchInputEncoded,{encoded})")
         xbmc.executebuiltin(f"Skin.SetString(SearchInputTraktEncoded,{encoded})")
 
-        # Show spinner
-        xbmc.executebuiltin("Skin.SetString(SearchBusy,1)")
-
         # Open results window if needed
-        if xbmcgui.getCurrentWindowId() != WINDOW_SEARCH_RESULTS:
+        if xbmcgui.getCurrentWindowId() not in (WINDOW_SEARCH_RESULTS, 11121):
             xbmc.executebuiltin(f"ActivateWindow({WINDOW_SEARCH_RESULTS})")
             xbmc.sleep(150)
 
-        self.add_spath(search_term)
-        self.apply_search_history_to_skin()
+        for prop in (
+            "fentastic.27017.path",
+            "fentastic.27017.label",
+            "fentastic.27018.path",
+            "fentastic.27018.label",
+            "fentastic.27019.path",
+            "fentastic.27019.label",
+        ):
+            xbmc.executebuiltin(f"ClearProperty({prop},1121)")
 
         xbmc.executebuiltin("SetProperty(fentastic.results,1,1121)")
 
         # Trigger widget refresh
-        xbmc.executebuiltin("Skin.SetString(SearchBusy,1)")
         xbmc.executebuiltin("Container(27001).Update()")
-
-        # Wait for widgets to settle
-        xbmc.executebuiltin("Skin.Reset(SearchBusy)")
+        xbmc.sleep(50)
+        xbmc.executebuiltin("SetFocus(9000)")
 
     def re_search(self):
         term = ""
@@ -199,6 +206,7 @@ class SPaths:
             return
 
         # Reopen the search results window using the existing SearchInput/SearchInputEncoded
+        xbmc.executebuiltin('Skin.Reset(SearchBusy)')
         xbmc.executebuiltin('ActivateWindow(1121)')
 
     def change_search_provider(self):
