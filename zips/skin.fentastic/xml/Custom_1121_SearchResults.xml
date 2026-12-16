@@ -59,6 +59,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),0)
 									   + System.AddonIsEnabled(plugin.video.themoviedb.helper)">
 								<param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=movie&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=movie&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="$LOCALIZE[342]"/>
 						  		<param name="widget_target" value="videos"/>
@@ -70,6 +71,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),1)
 									   + System.AddonIsEnabled(plugin.video.fenlight)">
 								<param name="content_path" value="plugin://plugin.video.fenlight/?mode=build_movie_list&amp;action=tmdb_movies_search&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.fenlight/?mode=build_movie_list&amp;action=tmdb_movies_search&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="$LOCALIZE[342]"/>
 						  		<param name="widget_target" value="videos"/>
@@ -81,6 +83,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),2)
 									   + System.AddonIsEnabled(plugin.video.umbrella)">
 								<param name="content_path" value="plugin://plugin.video.umbrella/?action=movieSearchterm&amp;name=$INFO[Skin.String(SearchInputEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.umbrella/?action=movieSearchterm&amp;name=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="$LOCALIZE[342]"/>
 						  		<param name="widget_target" value="videos"/>
@@ -92,6 +95,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),3)
 									   + System.AddonIsEnabled(plugin.video.pov)">
 								<param name="content_path" value="plugin://plugin.video.pov/?mode=build_movie_list&amp;action=tmdb_movies_search&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.pov/?mode=build_movie_list&amp;action=tmdb_movies_search&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="$LOCALIZE[342]"/>
 						  		<param name="widget_target" value="videos"/>
@@ -103,6 +107,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),4)
 									   + System.AddonIsEnabled(plugin.video.gears)">
 								<param name="content_path" value="plugin://plugin.video.gears/?mode=build_movie_list&amp;action=tmdb_movies_search&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.gears/?mode=build_movie_list&amp;action=tmdb_movies_search&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="$LOCALIZE[342]"/>
 						  		<param name="widget_target" value="videos"/>
@@ -114,6 +119,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),5)
 									   + System.AddonIsEnabled(plugin.video.redlight)">
 								<param name="content_path" value="plugin://plugin.video.redlight/?mode=build_movie_list&amp;action=tmdb_movies_search&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.redlight/?mode=build_movie_list&amp;action=tmdb_movies_search&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="$LOCALIZE[342]"/>
 						  		<param name="widget_target" value="videos"/>
@@ -128,6 +134,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),0)
 									   + System.AddonIsEnabled(plugin.video.themoviedb.helper)">
 								<param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=tv&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=tv&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="Series"/>
 						  		<param name="widget_target" value="videos"/>
@@ -139,6 +146,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),1)
 									   + System.AddonIsEnabled(plugin.video.fenlight)">
 								<param name="content_path" value="plugin://plugin.video.fenlight/?mode=build_tvshow_list&amp;action=tmdb_tv_search&amp;isFolder=true&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.fenlight/?mode=build_tvshow_list&amp;action=tmdb_tv_search&amp;isFolder=true&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="Series"/>
 						  		<param name="widget_target" value="videos"/>
@@ -150,6 +158,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),2)
 									   + System.AddonIsEnabled(plugin.video.umbrella)">
 								<param name="content_path" value="plugin://plugin.video.umbrella/?action=tvSearchterm&amp;name=$INFO[Skin.String(SearchInputEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.umbrella/?action=tvSearchterm&amp;name=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="Series"/>
 						  		<param name="widget_target" value="videos"/>
@@ -161,6 +170,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),3)
 									   + System.AddonIsEnabled(plugin.video.pov)">
 								<param name="content_path" value="plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=tmdb_tv_search&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=tmdb_tv_search&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="Series"/>
 						  		<param name="widget_target" value="videos"/>
@@ -172,6 +182,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),4)
 									   + System.AddonIsEnabled(plugin.video.gears)">
 								<param name="content_path" value="plugin://plugin.video.gears/?mode=build_tvshow_list&amp;action=tmdb_tv_search&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.gears/?mode=build_tvshow_list&amp;action=tmdb_tv_search&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="Series"/>
 						  		<param name="widget_target" value="videos"/>
@@ -183,6 +194,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),5)
 									   + System.AddonIsEnabled(plugin.video.redlight)">
 								<param name="content_path" value="plugin://plugin.video.redlight/?mode=build_tvshow_list&amp;action=tmdb_tv_search&amp;isFolder=true&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.redlight/?mode=build_tvshow_list&amp;action=tmdb_tv_search&amp;isFolder=true&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="Series"/>
 						  		<param name="widget_target" value="videos"/>
@@ -194,6 +206,7 @@
 							<!-- ========================================================= -->
 							<include content="WidgetListPoster" condition="!Skin.HasSetting(HideAnimeResults) + String.IsEqual(Skin.String(current_search_provider),1) + System.AddonIsEnabled(plugin.video.fenlight)">
 							<param name="content_path" value="plugin://plugin.video.fenlight/?mode=build_tvshow_list&amp;action=tmdb_tv_search&amp;is_anime_list=true&amp;query=$INFO[Skin.String(SearchInputEncoded)]&amp;key_id=$INFO[Skin.String(SearchInputEncoded)]&amp;name=Search Results for $INFO[Skin.String(SearchInputEncoded)]"/>
+							<param name="content_url" value="plugin://plugin.video.fenlight/?mode=build_tvshow_list&amp;action=tmdb_tv_search&amp;is_anime_list=true&amp;query=$INFO[Skin.String(SearchInputEncoded)]&amp;key_id=$INFO[Skin.String(SearchInputEncoded)]&amp;name=Search Results for $INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="Anime"/>
 						  		<param name="widget_target" value="videos"/>
@@ -205,6 +218,7 @@
 							<!-- ========================================================= -->
 							<include content="WidgetListPoster" condition="!Skin.HasSetting(HideAnimeResults) + String.IsEqual(Skin.String(current_search_provider),4) + System.AddonIsEnabled(plugin.video.gears)">
 								<param name="content_path" value="plugin://plugin.video.gears/?mode=build_tvshow_list&amp;action=trakt_anime_search&amp;is_anime_list=true&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.gears/?mode=build_tvshow_list&amp;action=trakt_anime_search&amp;is_anime_list=true&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="Anime"/>
 						  		<param name="widget_target" value="videos"/>
@@ -216,6 +230,7 @@
 							<!-- ========================================================= -->
 							<include content="WidgetListPoster" condition="!Skin.HasSetting(HideAnimeResults) + String.IsEqual(Skin.String(current_search_provider),5) + System.AddonIsEnabled(plugin.video.redlight)">
 							<param name="content_path" value="plugin://plugin.video.redlight/?mode=build_tvshow_list&amp;action=tmdb_tv_search&amp;is_anime_list=true&amp;query=$INFO[Skin.String(SearchInputEncoded)]&amp;key_id=$INFO[Skin.String(SearchInputEncoded)]&amp;name=Search Results for $INFO[Skin.String(SearchInputEncoded)]"/>
+							<param name="content_url" value="plugin://plugin.video.redlight/?mode=build_tvshow_list&amp;action=tmdb_tv_search&amp;is_anime_list=true&amp;query=$INFO[Skin.String(SearchInputEncoded)]&amp;key_id=$INFO[Skin.String(SearchInputEncoded)]&amp;name=Search Results for $INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="Anime"/>
 						  		<param name="widget_target" value="videos"/>
@@ -230,6 +245,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),0)
 									   + System.AddonIsEnabled(plugin.video.themoviedb.helper)">
 								<param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=collection&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=collection&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="Colecciones"/>
 						  		<param name="widget_target" value="videos"/>
@@ -241,6 +257,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),3)
 									   + System.AddonIsEnabled(plugin.video.pov)">
 								<param name="content_path" value="plugin://plugin.video.pov/?mode=build_movie_list&amp;action=tmdb_movies_search_collections&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.pov/?mode=build_movie_list&amp;action=tmdb_movies_search_collections&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="Colecciones"/>
 						  		<param name="widget_target" value="videos"/>
@@ -255,6 +272,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),0)
 									   + System.AddonIsEnabled(plugin.video.themoviedb.helper)">
 								<param name="content_path" value="plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=keyword&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=keyword&amp;query=$INFO[Skin.String(SearchInputEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="Palabras clave - TMDb"/>
 						  		<param name="widget_target" value="videos"/>
@@ -314,6 +332,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),0)
 									   + System.AddonIsEnabled(plugin.video.themoviedb.helper)">
 								<param name="content_path" value="$INFO[Skin.String(TMDBH.AllowTrakt),plugin://plugin.video.themoviedb.helper/?info=trakt_searchlists&amp;tmdb_type=both&amp;query=$INFO[Skin.String(SearchInputTraktEncoded)],]"/>
+								<param name="content_url" value="$INFO[Skin.String(TMDBH.AllowTrakt),plugin://plugin.video.themoviedb.helper/?info=trakt_searchlists&amp;tmdb_type=both&amp;query=$INFO[Skin.String(SearchInputTraktEncoded)],]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="Listas de Trakt"/>
 						  		<param name="widget_target" value="videos"/>
@@ -334,6 +353,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),1)
 									   + System.AddonIsEnabled(plugin.video.fenlight)">
 								<param name="content_path" value="plugin://plugin.video.fenlight/?mode=trakt.list.search_trakt_lists&amp;query=$INFO[Skin.String(SearchInputTraktEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.fenlight/?mode=trakt.list.search_trakt_lists&amp;query=$INFO[Skin.String(SearchInputTraktEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="Listas de Trakt"/>
 								<param name="widget_target" value="videos"/>
@@ -353,6 +373,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),5)
 									   + System.AddonIsEnabled(plugin.video.redlight)">
 								<param name="content_path" value="plugin://plugin.video.redlight/?mode=trakt.list.search_trakt_lists&amp;query=$INFO[Skin.String(SearchInputTraktEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.redlight/?mode=trakt.list.search_trakt_lists&amp;query=$INFO[Skin.String(SearchInputTraktEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="Listas de Trakt"/>
 								<param name="widget_target" value="videos"/>
@@ -372,6 +393,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),3)
 									   + System.AddonIsEnabled(plugin.video.pov)">
 								<param name="content_path" value="plugin://plugin.video.pov/?mode=build_trakt_list.search_trakt_lists&amp;search_title=$INFO[Skin.String(SearchInputTraktEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.pov/?mode=build_trakt_list.search_trakt_lists&amp;search_title=$INFO[Skin.String(SearchInputTraktEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="Listas de Trakt"/>
 								<param name="widget_target" value="videos"/>
@@ -391,6 +413,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),2)
 									   + System.AddonIsEnabled(plugin.video.umbrella)">
 								<param name="content_path" value="plugin://plugin.video.umbrella/?action=trakt_search_lists&amp;media_type=movies&amp;name=$INFO[Skin.String(SearchInputTraktEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.umbrella/?action=trakt_search_lists&amp;media_type=movies&amp;name=$INFO[Skin.String(SearchInputTraktEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="Listas de Trakt (Películas)"/>
 						  		<param name="widget_target" value="videos"/>
@@ -410,6 +433,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),2)
 									   + System.AddonIsEnabled(plugin.video.umbrella)">
 								<param name="content_path" value="plugin://plugin.video.umbrella/?action=trakt_search_lists&amp;media_type=tvshows&amp;name=$INFO[Skin.String(SearchInputTraktEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.umbrella/?action=trakt_search_lists&amp;media_type=tvshows&amp;name=$INFO[Skin.String(SearchInputTraktEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="Listas de Trakt (Series)"/>
 						  		<param name="widget_target" value="videos"/>
@@ -429,6 +453,7 @@
 									   + String.IsEqual(Skin.String(current_search_provider),4)
 									   + System.AddonIsEnabled(plugin.video.gears)">
 								<param name="content_path" value="plugin://plugin.video.gears/?mode=trakt.list.search_trakt_lists&amp;query=$INFO[Skin.String(SearchInputTraktEncoded)]"/>
+								<param name="content_url" value="plugin://plugin.video.gears/?mode=trakt.list.search_trakt_lists&amp;query=$INFO[Skin.String(SearchInputTraktEncoded)]"/>
 						  		<param name="onleft" value="SetFocus(700)" />
 						  		<param name="widget_header" value="Listas de Trakt"/>
 						  		<param name="widget_target" value="videos"/>
