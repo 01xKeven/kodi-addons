@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <window type="SearchResults" id="1121">
 	<onunload>ClearProperty(fentastic.results)</onunload>
-	<defaultcontrol>2000</defaultcontrol>
+	<defaultcontrol>9000</defaultcontrol>
 	<backgroundcolor>background</backgroundcolor>
 	<controls>
 		<control type="group" id="70900">
-			<visible>!String.IsEqual(Skin.String(SearchBusy),1)</visible>
 			<include>DefaultBackground</include>
 			<control type="image">
 				<depth>DepthBackground</depth>

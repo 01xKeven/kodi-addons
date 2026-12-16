@@ -737,7 +737,7 @@
 				<orientation>horizontal</orientation>
 				<movement>5</movement>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>!Window.IsActive(home) | Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<width>2312</width>
 				<height>410</height>
 				<onclick condition="$PARAM[onclick_condition]">$PARAM[onclick_action]</onclick>
@@ -805,7 +805,7 @@
 				<orientation>horizontal</orientation>
 				<movement>4</movement>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>!Window.IsActive(home) | Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<width>2312</width>
 				<height>465</height>
 				<onclick condition="$PARAM[onclick_condition]">$PARAM[onclick_action]</onclick>
@@ -872,7 +872,7 @@
 				<orientation>horizontal</orientation>
 				<movement>5</movement>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>!Window.IsActive(home) | Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<include content="WidgetListCommonStacked">
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
@@ -936,7 +936,7 @@
 				<orientation>horizontal</orientation>
 				<movement>4</movement>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>!Window.IsActive(home) | Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<include content="WidgetListCommonStacked">
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
@@ -1001,7 +1001,7 @@
 				<orientation>horizontal</orientation>
 				<movement>3</movement>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>!Window.IsActive(home) | Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<width>2312</width>
 				<height>307</height>
 				<onclick condition="$PARAM[onclick_condition]">$PARAM[onclick_action]</onclick>
@@ -1069,7 +1069,7 @@
 				<orientation>horizontal</orientation>
 				<movement>2</movement>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>!Window.IsActive(home) | Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<width>2312</width>
 				<height>366</height>
 				<onclick condition="$PARAM[onclick_condition]">$PARAM[onclick_action]</onclick>
@@ -1137,7 +1137,7 @@
 				<width>2312</width>
 				<height>307</height>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>!Window.IsActive(home) | Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<include content="WidgetListCommonStacked">
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
@@ -1203,7 +1203,7 @@
 				<width>2312</width>
 				<height>366</height>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>!Window.IsActive(home) | Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<include content="WidgetListCommonStacked">
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
@@ -1280,7 +1280,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>!Window.IsActive(home) | Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="337" height="550">
 					<control type="group">
 						<left>70</left>
@@ -1361,7 +1361,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>!Window.IsActive(home) | Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="448" height="550">
 					<control type="group">
 						<left>70</left>
@@ -1440,7 +1440,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>!Window.IsActive(home) | Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="337" height="550">
 					<control type="group">
 						<left>70</left>
@@ -1519,7 +1519,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>!Window.IsActive(home) | Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="448" height="550">
 					<control type="group">
 						<left>70</left>
@@ -1600,7 +1600,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>!Window.IsActive(home) | Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="337" height="340">
 					<control type="group">
 						<left>70</left>
@@ -1756,7 +1756,7 @@
 				<onfocus>SetProperty(fentastic.category_widget_focus,true,home)</onfocus>
 				<onunfocus>ClearProperty(fentastic.category_widget_focus,home)</onunfocus>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>!Window.IsActive(home) | Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="337" height="340">
 					<control type="group">
 						<left>70</left>
@@ -1966,7 +1966,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>!Window.IsActive(home) | Integer.IsGreater(Container($PARAM[list_id]).NumItems,0) | [Container($PARAM[list_id]).IsUpdating + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="270" height="500">
 					<control type="group">
 						<left>70</left>
@@ -2041,7 +2041,7 @@
 					<param name="list_id" value="$PARAM[list_id]"/>
 				</include>
 				<visible>$PARAM[visible]</visible>
-				<visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,$PARAM[item_treshold]) | [Container($PARAM[list_id]).IsUpdating + Integer.IsEqual(Container($PARAM[list_id]).NumItems,0) + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
+				<visible>!Window.IsActive(home) | Integer.IsGreater(Container($PARAM[list_id]).NumItems,$PARAM[item_treshold]) | [Container($PARAM[list_id]).IsUpdating + Integer.IsEqual(Container($PARAM[list_id]).NumItems,0) + String.IsEmpty(Window(Home).Property(fentastic.widget_empty.$PARAM[list_id]))] | !String.IsEmpty(Window(Home).Property(fentastic.widget_kick.$PARAM[list_id]))</visible>
 				<itemlayout width="267" height="500" infoupdate="$PARAM[info_update]">
 					<control type="group">
 						<left>70</left>
@@ -2603,14 +2603,14 @@
 	<include name="WidgetListCommon">
 		<scrolltime tween="cubic" easing="out">280</scrolltime>
 		<orientation>horizontal</orientation>
-		<onleft condition="[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)">$PARAM[list_id]</onleft>
-		<onleft condition="![[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)]">9000</onleft>
+		<onleft condition="Window.IsActive(home) + [Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)">$PARAM[list_id]</onleft>
+		<onleft condition="![Window.IsActive(home) + [Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)]">9000</onleft>
 		<onright>$PARAM[list_id]</onright>
-		<onback condition="Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)">SetFocus(1700)</onback>
-		<onback condition="[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true) + !Skin.HasSetting(CinemaLookFeel)">SetFocus(9000)</onback>
-		<onback condition="[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)">ClearProperty(fentastic.widget_focus,home)</onback>
-		<onback condition="![[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)]">SetFocus($PARAM[list_id],0,absolute)</onback>
-		<onback condition="![[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)]">9000</onback>
+		<onback condition="Window.IsActive(home) + Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)">SetFocus(1700)</onback>
+		<onback condition="Window.IsActive(home) + [Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true) + !Skin.HasSetting(CinemaLookFeel)">SetFocus(9000)</onback>
+		<onback condition="Window.IsActive(home) + [Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)">ClearProperty(fentastic.widget_focus,home)</onback>
+		<onback condition="![Window.IsActive(home) + [Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)]">SetFocus($PARAM[list_id],0,absolute)</onback>
+		<onback condition="![Window.IsActive(home) + [Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !String.IsEqual(Window(Home).Property(fentastic.disable_infopanel),true)]">9000</onback>
 		<onfocus>Control.Move($PARAM[list_id],-$INFO[Container($PARAM[list_id]).Position])</onfocus>
 		<onunfocus>SetProperty(listposition,$INFO[Container($PARAM[list_id]).Position],home)</onunfocus>
 		<onfocus condition="String.IsEqual(Container($PARAM[list_id]).ListItem.Property(IsFavouriteWidget),true)">SetProperty(fentastic.disable_infopanel,true,home)</onfocus>
@@ -2622,14 +2622,14 @@
 	<include name="WidgetListCommonStacked">
 		<scrolltime tween="cubic" easing="out">280</scrolltime>
 		<orientation>horizontal</orientation>
-		<onleft condition="[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)">$PARAM[list_id]</onleft>
-		<onleft condition="![[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)]">9000</onleft>
+		<onleft condition="Window.IsActive(home) + [Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)">$PARAM[list_id]</onleft>
+		<onleft condition="![Window.IsActive(home) + [Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)]">9000</onleft>
 		<onright>$PARAM[list_id]</onright>
-		<onback condition="Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)">SetFocus(1700)</onback>
-		<onback condition="[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !Skin.HasSetting(CinemaLookFeel)">SetFocus(9000)</onback>
-		<onback condition="[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)">ClearProperty(fentastic.widget_focus,home)</onback>
-		<onback condition="![[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)]">9000</onback>
-		<onback condition="![[Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)]">SetFocus($PARAM[list_id],0,absolute)</onback>
+		<onback condition="Window.IsActive(home) + Skin.HasSetting(CinemaLookFeel) + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)">SetFocus(1700)</onback>
+		<onback condition="Window.IsActive(home) + [Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true) + !Skin.HasSetting(CinemaLookFeel)">SetFocus(9000)</onback>
+		<onback condition="Window.IsActive(home) + [Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)">ClearProperty(fentastic.widget_focus,home)</onback>
+		<onback condition="![Window.IsActive(home) + [Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)]">9000</onback>
+		<onback condition="![Window.IsActive(home) + [Skin.HasSetting(Enable.FullscreenWidgets) | Skin.HasSetting(CinemaLookFeel)] + String.IsEqual(Window(Home).Property(fentastic.widget_focus),true)]">SetFocus($PARAM[list_id],0,absolute)</onback>
 		<onfocus>RunScript(script.fentastic.helper,mode=widget_monitor&amp;list_id=$PARAM[list_id])</onfocus>
 		<onfocus>SetProperty(fentastic.widget_focus,true,home)</onfocus>
 		<onunfocus>ClearProperty(fentastic.widget_focus,home)</onunfocus>
